@@ -554,10 +554,10 @@ function aplicar0(E, a, agora) {
         const alvo = E.jog[a.alvo]; if (!alvo || a.alvo === j) return 'escolha alguém';
         const it = alvo.equip.find(k => k.id === a.item && !k.grande); if (!it) return 'escolha um item pequeno';
         if (!descartaDaMao(a.id)) return 'descarte uma carta da mão';
-        if (c && emCombate(E, a.alvo)) c.janela = null; // mexeu na luta: quem luta pode reagir
-        const d = d6(); E.dado = { j, v: d, n: E.n + 1, ok: d >= 4 };
+        const d = d6();
+        if (d >= 4 && c && emCombate(E, a.alvo)) c.janela = null; // mexeu na luta: quem luta pode reagir E.dado = { j, v: d, n: E.n + 1, ok: d >= 4 };
         if (d >= 4) { tirar(alvo.equip, it.id); p.mao.push(it); log(E, `🎲 ${p.nome} tirou ${d} e roubou ${it.nome} de ${alvo.nome}!`); }
-        else { p.nivel = Math.max(1, p.nivel - 1); log(E, `🎲 ${p.nome} tirou ${d}, foi pego roubando ${alvo.nome} e perdeu 1 nível.`); }
+        else { const caiu = p.nivel > 1; p.nivel = Math.max(1, p.nivel - 1); log(E, `🎲 ${p.nome} tirou ${d} e foi pego roubando ${alvo.nome}${caiu ? ' (perdeu 1 nível)' : ''}.`); }
         return '';
       }
       case 'ajuda': {
@@ -674,6 +674,7 @@ function aplicar0(E, a, agora) {
         if (x.ef === 'roubaNivel') {
           const alvo = E.jog[a.alvo]; if (!alvo || a.alvo === j) return 'escolha alguém';
           if (p.nivel >= meta(E) - 1) return `não serve para chegar ao ${meta(E)}`;
+          if (alvo.nivel <= 1) return 'ninguém tem nível para emprestar';
           usar(); descartar(E, x); alvo.nivel = Math.max(1, alvo.nivel - 1); subir(E, j, 1, false);
           if (c && emCombate(E, a.alvo)) c.janela = null;
           log(E, `🫴 ${p.nome} pegou emprestado um nível de ${alvo.nome}.`); return '';
@@ -714,7 +715,7 @@ function podeInterferir(E, j) {
   if (temCl(p, 'ladino') && p.mao.length && !c.punhal[j]) return true;
   // ladrão rouba item de quem luta; nível emprestado de quem luta
   if (temCl(p, 'ladino') && p.mao.length && participantes(c).some(i => E.jog[i].equip.some(k => !k.grande && k.bonus))) return true;
-  if (p.nivel < meta(E) - 1 && p.mao.some(k => k.ef === 'roubaNivel')) return true;
+  if (p.nivel < meta(E) - 1 && p.mao.some(k => k.ef === 'roubaNivel') && participantes(c).some(i => E.jog[i].nivel > 1)) return true;
   return p.mao.some(k => k.tipo === 'reforco' || k.tipo === 'maldicao' || (k.tipo === 'uso' && !['anel', 'dado', 'bau', 'roubaNivel', 'fumaca', 'duplicador'].includes(k.ef)) || (k.tipo === 'errante' && p.mao.some(x => x.tipo === 'monstro')));
 }
 // passagem do tempo: fecha a última chance do combate
@@ -954,7 +955,7 @@ function botTurno(E, j) {
   const nv = p.mao.find(k => k.tipo === 'nivel'); if (nv && p.nivel < mt - 1) return { t: 'jogar', j, id: nv.id };
   const alvoRuim = outros.filter(i => ameaca(E, i, j)).sort((a, b) => E.jog[b].nivel - E.jog[a].nivel)[0];
   const l = alvoRuim != null ? alvoRuim : lider(E, j);
-  const rn = p.mao.find(k => k.ef === 'roubaNivel'); if (rn && p.nivel < mt - 1) return { t: 'jogar', j, id: rn.id, alvo: l };
+  const rn = p.mao.find(k => k.ef === 'roubaNivel'); if (rn && p.nivel < mt - 1 && E.jog[l].nivel > 1) return { t: 'jogar', j, id: rn.id, alvo: l };
   const sobra = p.mao.length > limiteMao(p);
   // vender: só o que não está servindo; com a mão cheia, também poções
   if (p.nivel < mt - 1) {
