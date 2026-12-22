@@ -175,7 +175,7 @@ function validar(a) { const m = meu(); if (m < 0 || !E) return 'agora não'; try
 function aviso(t) { const el = $('aviso'); el.textContent = t[0].toUpperCase() + t.slice(1); el.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => el.classList.remove('on'), 2600); }
 
 // laço do anfitrião: tempo da última chance e jogadas dos bots (uma por vez, com tempo para ver)
-let botPend = null, janelaVista = null;
+let botPend = null, janelaVista = null, negVista = '', negDesde = 0;
 const ocioso = () => !fila.length && Date.now() >= mostrandoAte;
 const humanoDeFora = () => E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i));
 function passo() {
@@ -185,8 +185,11 @@ function passo() {
   // última chance: mais tempo para quem está lendo
   if (c && c.janela && c.janela !== janelaVista) {
     janelaVista = c.janela;
-    if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i))) c.janela.ate += { lenta: 5000, normal: 1500, rapida: 0 }[vel];
+    if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i))) c.janela.ate += { lenta: 30000, normal: 20000, rapida: 10000 }[vel];
   }
+  // cada oferta nova de ajuda reinicia o tempo de negociar
+  const neg = c ? JSON.stringify([c.ofertas, c.contras]) : '';
+  if (neg !== negVista) { negVista = neg; negDesde = agora; }
   // "deixar passar" dos bots é na hora; as outras jogadas esperam a vez
   if (!botPend) for (let i = 0; i < 12; i++) {
     const a = R.botAgir(E, agora); if (!a) break;
@@ -197,7 +200,7 @@ function passo() {
     const a = botPend.a, cc = E.combate;
     // bot que vai fugir espera um pouco: um humano pode querer ajudar
     const espera = cc && a.j === cc.quem && !cc.janela && cc.ajudante == null && ['fugir', 'encantar'].includes(a.t) && humanoDeFora()
-      && agora - cc.inicio < { lenta: 14000, normal: 9000, rapida: 5000 }[vel];
+      && agora - Math.max(cc.inicio, negDesde) < { lenta: 40000, normal: 30000, rapida: 15000 }[vel];
     if (espera) botPend = null;
     else if (validarBot(a)) botPend = null;
     else { botPend.fase = 1; botPend.ate = agora + 600 * fator(); anteciparBot(a); }
