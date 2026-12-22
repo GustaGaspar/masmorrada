@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Galeria de arte - Masmorrada</title>
+<style>
+  body { margin: 0; padding: 16px; font: 13px Georgia, serif; color: #f0e0c0; background: #1a120c; }
+  h2 { margin: 18px 0 8px; color: #ffd77a; }
+  .g { display: flex; flex-wrap: wrap; gap: 10px; }
+  .c { width: 170px; border-radius: 10px; padding: 6px; box-sizing: border-box; box-shadow: 0 4px 10px rgba(0,0,0,.6); }
+  .c img { width: 100%; display: block; border-radius: 6px; border: 2px solid rgba(0,0,0,.5); }
+  .c b { display: block; text-align: center; padding: 4px 2px; border-radius: 4px; margin-bottom: 5px; color: #fff; font-size: 12px; }
+  .ex img { height: 240px; margin-right: 10px; border-radius: 10px; }
+  .av img { width: 96px; border-radius: 50%; margin: 4px; }
+  #mesa { height: 120px; border-radius: 10px; }
+</style>
+</head>
+<body>
+<h2>Versos, mesa e tocha</h2>
+<div class="ex" id="ex"></div>
+<div id="mesa"></div>
+<h2>Retratos</h2>
+<div class="av" id="av"></div>
+<div id="cartas"></div>
+<script src="../regras.js"></script>
+<script src="../arte.js"></script>
+<script>
+const ex = document.getElementById('ex');
+ex.innerHTML = `<img src="${Arte.verso('porta')}"><img src="${Arte.verso('tes')}"><img src="${Arte.tocha()}" style="height:128px">`;
+document.getElementById('mesa').style.background = `url(${Arte.mesa()})`;
+const nomes = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fabio', 'Gabi', 'Heitor', 'Iris', 'João', 'Kátia', 'Leo'];
+document.getElementById('av').innerHTML = nomes.map((n, i) => `<img title="${n}" src="${Arte.avatar(n, i % 2 ? 'm' : 'f')}">`).join('');
+const t0 = performance.now();
+const { portas, tes } = R.baralhos(), vistos = new Set(), grupos = {};
+for (const c of [...portas, ...tes, { tipo: 'monstro', nome: 'Carta Nova Sem Mapa', e: '🦄', nivel: 3 }, { tipo: 'item', nome: 'Espada Desconhecida', e: '⚔️' }]) {
+  const k = c.tipo + c.nome; if (vistos.has(k)) continue; vistos.add(k);
+  (grupos[c.tipo] = grupos[c.tipo] || []).push(c);
+}
+let html = '';
+for (const t in grupos) {
+  const m = Arte.moldura(t);
+  html += `<h2>${t} (${grupos[t].length})</h2><div class="g">` + grupos[t].map(c =>
+    `<div class="c" style="background:${m.fundo};border:3px solid ${m.borda}"><b style="background:${m.faixa}">${c.nome}</b><img src="${Arte.ilustracao(c)}"></div>`).join('') + '</div>';
+}
+document.getElementById('cartas').innerHTML = html;
+console.log('galeria: ' + vistos.size + ' cartas em ' + Math.round(performance.now() - t0) + ' ms');
+</script>
+</body>
+</html>

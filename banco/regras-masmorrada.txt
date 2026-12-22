@@ -1,0 +1,189 @@
+// Regras da Masmorrada no Realtime Database do projeto hexastra-9b819 (Realtime Database > Regras).
+// Dentro de "rules": troque a chave "masmorrada" antiga por tudo abaixo (e acrescente as 3 chaves novas).
+// Cuidado com a vírgula entre as chaves vizinhas ao colar.
+"masmorrada": {
+  "$sala": {
+    ".read": "auth != null",
+    ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && (!data.exists() || (!newData.exists() && (data.child('host').val() === auth.uid || now - data.child('at').val() > 10800000)))",
+    ".validate": "$sala.matches(/^[A-Z0-9]{5}$/) && newData.hasChildren(['host', 't', 'at'])",
+    "host": {
+      ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && newData.val() === auth.uid && root.child('masmorrada').child($sala).child('lugares').child(auth.uid).exists()",
+      ".validate": "newData.isString()"
+    },
+    "nome": {
+      ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid",
+      ".validate": "newData.isString() && newData.val().length <= 24"
+    },
+    "pub": {
+      ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid",
+      ".validate": "newData.isBoolean()"
+    },
+    "rapida": {
+      ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid",
+      ".validate": "newData.isBoolean()"
+    },
+    "t": {
+      ".validate": "newData.isNumber() && newData.val() <= now"
+    },
+    "at": {
+      ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid",
+      ".validate": "newData.isNumber() && newData.val() <= now"
+    },
+    "ini": {
+      ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid && !data.exists()",
+      ".validate": "newData.val() === now"
+    },
+    "estado": {
+      ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid",
+      ".validate": "newData.isString() && newData.val().length < 400000"
+    },
+    "lugares": {
+      "$uid": {
+        ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && (auth.uid === $uid || (!newData.exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['nome', 't'])",
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "sexo": {
+          ".validate": "newData.val() === 'm' || newData.val() === 'f'"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "on": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$o": {
+          ".validate": false
+        }
+      }
+    },
+    "acoes": {
+      "$id": {
+        ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && ((!data.exists() && newData.child('uid').val() === auth.uid) || (!newData.exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['uid', 't'])"
+      }
+    },
+    "chat": {
+      "$id": {
+        ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && !data.exists()",
+        ".validate": "newData.hasChildren(['uid', 'nome', 'txt', 't'])",
+        "uid": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "txt": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+        },
+        "t": {
+          ".validate": "newData.val() === now"
+        },
+        "$o": {
+          ".validate": false
+        }
+      }
+    },
+    "res": {
+      "$uid": {
+        ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid && !data.exists()",
+        ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 6 && root.child('masmorrada').child($sala).child('lugares').child($uid).exists() && root.child('masmorrada').child($sala).child('ini').exists() && now - root.child('masmorrada').child($sala).child('ini').val() >= 120000"
+      }
+    },
+    "pago": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && !root.child('banidos').child('contas').child(auth.uid).exists() && !data.exists()",
+        ".validate": "newData.val() === true"
+      }
+    },
+    "$campo": {
+      ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && root.child('masmorrada').child($sala).child('host').val() === auth.uid"
+    }
+  }
+},
+"masmorradaSalas": {
+  ".read": true,
+  ".indexOn": [
+    "at"
+  ],
+  "$cod": {
+    ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && (!data.exists() || data.child('uid').val() === auth.uid || root.child('masmorrada').child($cod).child('host').val() === auth.uid || (!newData.exists() && now - data.child('at').val() > 10800000))",
+    ".validate": "$cod.matches(/^[A-Z0-9]{5}$/) && newData.hasChildren(['nome', 'uid', 'at'])",
+    "nome": {
+      ".validate": "newData.isString() && newData.val().length <= 24"
+    },
+    "uid": {
+      ".validate": "newData.isString()"
+    },
+    "at": {
+      ".validate": "newData.isNumber() && newData.val() <= now"
+    },
+    "dentro": {
+      ".validate": "newData.isNumber()"
+    },
+    "vagas": {
+      ".validate": "newData.isNumber()"
+    },
+    "$o": {
+      ".validate": false
+    }
+  }
+},
+"masmorradaFila": {
+  ".read": "auth != null",
+  "$uid": {
+    ".write": "auth != null && auth.uid === $uid && !root.child('banidos').child('contas').child(auth.uid).exists()",
+    ".validate": "newData.hasChildren(['nome', 't'])",
+    "nome": {
+      ".validate": "newData.isString() && newData.val().length <= 16"
+    },
+    "sexo": {
+      ".validate": "newData.val() === 'm' || newData.val() === 'f'"
+    },
+    "t": {
+      ".validate": "newData.isNumber() && newData.val() <= now"
+    },
+    "v": {
+      ".validate": "newData.isNumber() && newData.val() <= now"
+    },
+    "sala": {
+      ".write": "auth != null && !root.child('banidos').child('contas').child(auth.uid).exists() && (!data.exists() || auth.uid === $uid)",
+      ".validate": "newData.isString() && newData.val().matches(/^([A-Z0-9]{5}|eu)$/)"
+    },
+    "$o": {
+      ".validate": false
+    }
+  }
+},
+"masmorradaRank": {
+  ".read": true,
+  ".indexOn": [
+    "pontos"
+  ],
+  "$uid": {
+    ".write": "auth != null && auth.uid === $uid && !root.child('banidos').child('contas').child(auth.uid).exists()",
+    ".validate": "newData.hasChildren(['nome', 'pontos', 'vitorias', 'partidas']) && ((!data.exists() && newData.child('pontos').val() === 1000 && newData.child('vitorias').val() === 0 && newData.child('partidas').val() === 0 && !newData.child('ultima').exists() && !newData.child('par').exists()) || (data.exists() && newData.child('pontos').val() === data.child('pontos').val() && newData.child('vitorias').val() === data.child('vitorias').val() && newData.child('partidas').val() === data.child('partidas').val() && newData.child('ultima').val() === data.child('ultima').val() && newData.child('par').val() === data.child('par').val()) || (data.exists() && newData.child('ultima').isString() && newData.child('ultima').val() !== data.child('ultima').val() && root.child('masmorrada').child(newData.child('ultima').val()).child('res').child($uid).isNumber() && !root.child('masmorrada').child(newData.child('ultima').val()).child('pago').child($uid).exists() && newData.parent().parent().child('masmorrada').child(newData.child('ultima').val()).child('pago').child($uid).val() === true && newData.child('par').isString() && newData.child('par').val() !== $uid && root.child('masmorrada').child(newData.child('ultima').val()).child('res').child(newData.child('par').val()).exists() && newData.child('partidas').val() === data.child('partidas').val() + 1 && ((root.child('masmorrada').child(newData.child('ultima').val()).child('res').child($uid).val() === 1 && newData.child('vitorias').val() === data.child('vitorias').val() + 1) || (root.child('masmorrada').child(newData.child('ultima').val()).child('res').child($uid).val() !== 1 && newData.child('vitorias').val() === data.child('vitorias').val())) && ((root.child('masmorrada').child(newData.child('ultima').val()).child('res').child($uid).val() === 1 && newData.child('pontos').val() === data.child('pontos').val() + 30) || (root.child('masmorrada').child(newData.child('ultima').val()).child('res').child($uid).val() === 2 && newData.child('pontos').val() === data.child('pontos').val() + 10) || (root.child('masmorrada').child(newData.child('ultima').val()).child('res').child($uid).val() === 3 && newData.child('pontos').val() === data.child('pontos').val() - 5) || (root.child('masmorrada').child(newData.child('ultima').val()).child('res').child($uid).val() >= 4 && newData.child('pontos').val() === data.child('pontos').val() - 10))))",
+    "nome": {
+      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+    },
+    "pontos": {
+      ".validate": "newData.isNumber()"
+    },
+    "vitorias": {
+      ".validate": "newData.isNumber()"
+    },
+    "partidas": {
+      ".validate": "newData.isNumber()"
+    },
+    "ultima": {
+      ".validate": "newData.isString()"
+    },
+    "par": {
+      ".validate": "newData.isString()"
+    },
+    "$o": {
+      ".validate": false
+    }
+  }
+}

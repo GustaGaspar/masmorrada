@@ -1,26 +1,158 @@
-// Tela, bots e online da Masmorrada (as regras ficam em regras.js)
+// Tela da Masmorrada: mesa, cartas, animações, arrastar e soltar e tutorial (as regras ficam em regras.js)
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TIPO = { monstro: 'Monstro', maldicao: 'Maldição', classe: 'Classe', raca: 'Raça', reforco: 'Reforço', errante: 'Porta', especial: 'Porta', item: 'Item', uso: 'Uso único', nivel: 'Nível' };
 const ehTes = c => ['item', 'uso', 'nivel'].includes(c.tipo);
 
-let E = null, ultimoN = -1, ultimoDado = -1, ultimaVez = -1, ultimoLog = '', ultBot = 0, abertoMenu = null;
+let E = null, ultimoN = -1, fimMostrado = false;
+let V = null; // estado que está na tela (pode estar um passo atrás de E)
+let ant = null; // foto do estado anterior, para descobrir o que mudou
+const meta = () => (E && E.meta) || 10;
+const temF = (o, f) => !!o && typeof o[f] === 'function';
+function som(nome, reserva) {
+  if (typeof Som === 'undefined') return;
+  try { if (temF(Som, nome)) Som[nome](); else if (reserva && temF(Som, reserva)) Som[reserva](); } catch (e) { /* som é enfeite */ }
+}
+// imagens da Arte: geradas uma vez só e guardadas
+const memoArte = new Map();
+function arte(fn, ...a) {
+  const k = fn + '|' + a.map(x => x && typeof x === 'object' ? `${x.nome}#${x.tipo}#${x.e}` : x).join('|');
+  if (memoArte.has(k)) return memoArte.get(k);
+  let r = null;
+  try { r = typeof Arte !== 'undefined' && temF(Arte, fn) ? Arte[fn](...a) : null; } catch (e) { r = null; }
+  memoArte.set(k, r); return r;
+}
+
+// ===== Velocidade =====
+const VEL = { lenta: [1.6, '🐢', 'Lenta'], normal: [1, '▶', 'Normal'], rapida: [0.5, '⏩', 'Rápida'] };
+let vel = (() => { try { return VEL[localStorage.getItem('masmorrada.vel')] ? localStorage.getItem('masmorrada.vel') : 'normal'; } catch (e) { return 'normal'; } })();
+const fator = () => VEL[vel][0];
+function mudarVel(v) {
+  vel = VEL[v] ? v : 'normal';
+  try { localStorage.setItem('masmorrada.vel', vel); } catch (e) { /* sem armazenamento */ }
+  const b = $('bVel'); if (b) b.innerHTML = `${VEL[vel][1]}<span class="rot"> ${VEL[vel][2]}</span>`;
+  const s = $('nVel'); if (s) s.value = vel;
+}
+function trocarVel() { const k = Object.keys(VEL); mudarVel(k[(k.indexOf(vel) + 1) % k.length]); aviso('Velocidade: ' + VEL[vel][2]); }
+const urlCss = u => `url('${esc(String(u).replace(/'/g, '%27'))}')`;
+// imagem da Arte: URL vira fundo; SVG em texto entra direto
+function imgArte(u, cls, resto = '') {
+  if (!u) return '';
+  return String(u).trim().startsWith('<') ? `<div class="${cls}">${u}${resto}</div>` : `<div class="${cls}" style="background-image:${urlCss(u)}">${resto}</div>`;
+}
+// ===== Atualização sem piscar: só mexe no que mudou =====
+// classes postas por efeitos ficam mesmo quando o HTML muda
+const TRANS = ['sobe', 'desce', 'surge', 'arrastando', 'pode-soltar', 'sobre', 'tuto-alvo', 'age', 'escondida', 'reaparece'];
+function set(el, h) {
+  if (!el || el._h === h) return false;
+  el._h = h;
+  const t = document.createElement('template'); t.innerHTML = h;
+  morphFilhos(el, t.content); return true;
+}
+const chaveNo = n => n.nodeType === 1 ? (n.getAttribute('data-k') || n.getAttribute('data-cid') || n.id || '') : '';
+function morphFilhos(velho, novo) {
+  const antigos = [...velho.childNodes], porChave = new Map(), usados = new Set(), novos = [...novo.childNodes];
+  antigos.forEach(n => { const k = chaveNo(n); if (k) porChave.set(n.nodeName + k, n); });
+  let i = 0;
+  novos.forEach((nn, idx) => {
+    const k = chaveNo(nn); let o = null;
+    if (k) { o = porChave.get(nn.nodeName + k) || null; if (o && usados.has(o)) o = null; }
+    else {
+      while (i < antigos.length && (chaveNo(antigos[i]) || usados.has(antigos[i]))) i++;
+      if (i < antigos.length && antigos[i].nodeName === nn.nodeName) o = antigos[i++];
+    }
+    if (o) { usados.add(o); atualizarNo(o, nn); } else o = nn;
+    const atual = velho.childNodes[idx];
+    if (atual !== o) velho.insertBefore(o, atual || null);
+  });
+  while (velho.childNodes.length > novos.length) velho.lastChild.remove();
+}
+function atualizarNo(o, n) {
+  if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  if (o.hasAttribute('data-vivo')) return; // atualizado por código (relógio)
+  const tr = TRANS.filter(c => o.classList.contains(c));
+  for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+  for (const a of n.attributes) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+  tr.forEach(c => o.classList.add(c));
+  if (o.nodeName === 'SELECT' && o.options.length === n.querySelectorAll('option').length) return;
+  morphFilhos(o, n);
+}
 
 // ===== Cartas =====
-function cartaHTML(c, cls = '', extra = '') {
-  let info = '';
-  if (c.tipo === 'monstro') info = `Nível ${c.nivel} · ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}${c.nv > 1 ? ` · +${c.nv} níveis` : ''}`;
-  else if (c.tipo === 'item') info = (c.bonus ? `+${c.bonus} de força` : '') + (c.fugaB && !c.bonus ? `+${c.fugaB} na fuga` : '');
-  else if (c.tipo === 'uso' && c.bonus) info = `+${c.bonus}`;
+const CORES = { // borda, faixa, fundo, fundo da ilustração
+  monstro: ['#6e1a10', '#8e2b1b', '#f2e3c7', '#b98a5e'], maldicao: ['#45205f', '#5f2f84', '#ece0f3', '#9a76b8'],
+  classe: ['#1c3a6b', '#2b5597', '#e6edf7', '#7d9cc9'], raca: ['#21512a', '#2f7339', '#e6f1de', '#86b47c'],
+  reforco: ['#7d360d', '#a8501a', '#f6e5d2', '#d79a5f'], errante: ['#124f4f', '#1d7272', '#def0ef', '#6fb3b0'],
+  especial: ['#124f4f', '#1d7272', '#def0ef', '#6fb3b0'], item: ['#7c5809', '#a77a16', '#fbf1d3', '#d9b45a'],
+  uso: ['#6f420b', '#9a5f12', '#fbecd0', '#e0a54e'], nivel: ['#1a5e48', '#25866a', '#dff3eb', '#6fc2a3'],
+};
+function moldura(t) {
+  const m = arte('moldura', t); if (m && m.borda) return m;
+  const c = CORES[t] || CORES.item; return { borda: c[0], faixa: c[1], fundo: c[2], il: c[3], texto: '#2b1d10' };
+}
+function cartaHTML(c, cls = '', extra = '', estilo = '') {
+  const mo = moldura(c.tipo), il = arte('ilustracao', c);
+  const st = `--borda:${mo.borda};--faixa:${mo.faixa};--fundo:${mo.fundo};--tx:${mo.texto || '#2b1d10'};--il:${mo.il || mo.faixa};${estilo}`;
+  let badge = '', info = '';
+  if (c.tipo === 'monstro') {
+    badge = `<div class="cb mon" title="Nível do monstro">${c.nivel}</div>`;
+    info = `<span>💰 ${c.tes}</span>${c.nv > 1 ? `<span>⬆ ${c.nv} níveis</span>` : ''}${c.mv ? '<span>💀 morto-vivo</span>' : ''}`;
+  } else if ((c.tipo === 'item' || c.tipo === 'uso') && c.bonus) badge = `<div class="cb">+${c.bonus}</div>`;
+  else if (c.tipo === 'reforco' && c.bonus) badge = `<div class="cb mon">${c.bonus > 0 ? '+' : ''}${c.bonus}</div>`;
+  else if (c.tipo === 'nivel') badge = '<div class="cb nv">+1</div>';
+  if (c.tipo === 'item' && c.fugaB) info = `<span>🏃 +${c.fugaB} na fuga</span>`;
   const txt = c.tipo === 'monstro' ? `${c.esp ? '<b>' + esc(c.esp) + '</b> ' : ''}<i>Coisa ruim:</i> ${esc(c.txt)}` : esc(c.txt || '');
-  return `<div class="carta ${ehTes(c) ? 'tes' : 'porta'} t-${c.tipo} ${cls}" ${extra} title="${esc(c.nome)}">
-    <div class="ctp">${TIPO[c.tipo]}</div><div class="cn">${esc(c.nome)}</div><div class="ce">${c.e}</div>
-    ${info ? `<div class="ci">${info}</div>` : ''}<div class="ct">${txt}</div>${c.valor ? `<div class="cv">${c.valor} 🪙</div>` : ''}</div>`;
+  const img = il ? imgArte(il, 'cimg') : `<div class="cimg emo"><span>${c.e}</span></div>`;
+  return `<div class="carta ${ehTes(c) ? 'tes' : 'porta'} t-${c.tipo} ${cls}" data-cid="${c.id}" style="${st}" ${extra} title="${esc(c.nome)}">${img}${badge}<div class="ctp">${TIPO[c.tipo] || ''}</div>
+    <div class="cn">${esc(c.nome)}</div>${info ? `<div class="ci">${info}</div>` : ''}<div class="ct">${txt}</div>${c.valor ? `<div class="cv">${c.valor} 🪙</div>` : ''}</div>`;
+}
+function versoHTML(q, cls = '') {
+  const u = arte('verso', q);
+  return u ? imgArte(u, `verso ${q} img ${cls}`) : `<div class="verso ${q} ${cls}"><span>${q === 'porta' ? 'PORTA' : 'TESOURO'}</span></div>`;
+}
+function avatarHTML(p, cls = '') {
+  const u = arte('avatar', p.nome, p.sexo);
+  if (u) return imgArte(u, 'av ' + cls);
+  let h = 0; for (const ch of p.nome) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  const ini = (p.nome.replace(/[^\p{L}\p{N}]/gu, '')[0] || '?').toUpperCase();
+  return `<div class="av ${cls}" style="--h:${h}"><span>${esc(ini)}</span><i>${p.sexo === 'f' ? '♀' : '♂'}</i></div>`;
+}
+function acharCarta(id) {
+  if (!E) return null;
+  const listas = [E.descPorta, E.descTes];
+  if (E.aberta) listas.push([E.aberta.c]);
+  if (E.combate) listas.push(E.combate.monstros.map(x => x.carta), ...E.combate.monstros.map(x => x.ref));
+  E.jog.forEach(p => listas.push(p.mao, p.equip, p.classes, p.racas, [p.super, p.mestico].filter(Boolean)));
+  for (const l of listas) { const k = l.find(x => x && x.id === id); if (k) return k; }
+  return null;
+}
+
+// ===== Contas de força =====
+function textoConta(L, total) {
+  if (!L || !L.length) return String(total);
+  return L.map((x, i) => { const v = x.valor; return i === 0 ? `${x.rotulo} ${v}` : (v < 0 ? ` − ${x.rotulo} ${-v}` : ` + ${x.rotulo} ${v}`); }).join('') + ` = ${total}`;
+}
+function contaForca(j) {
+  let L = null;
+  if (temF(R, 'detalheForca')) try { L = R.detalheForca(E, j); } catch (e) { L = null; }
+  if (!Array.isArray(L)) {
+    const p = E.jog[j]; L = [{ rotulo: 'Nível', valor: p.nivel }];
+    if (!p.espelho) p.equip.forEach(it => { if (it.bonus && R.reqOk(p, it)) L.push({ rotulo: it.nome, valor: it.bonus }); });
+    if (p.penal) L.push({ rotulo: 'Penalidade', valor: p.penal });
+    if (p.galinha) L.push({ rotulo: 'Galinha', valor: -1 });
+  }
+  return textoConta(L, R.forcaJog(E, j));
+}
+function contaMonstro(x) {
+  let L = null;
+  if (temF(R, 'detalheMonstro')) try { L = R.detalheMonstro(E, x); } catch (e) { L = null; }
+  if (!Array.isArray(L)) { L = [{ rotulo: 'Nível', valor: x.carta.nivel }]; x.ref.forEach(r => { if (r.bonus) L.push({ rotulo: r.nome, valor: r.bonus }); }); }
+  return textoConta(L, R.forcaMonstro(E, x));
 }
 
 // ===== Quem sou eu =====
-function meu() { if (!E) return -1; return ON ? E.jog.findIndex(p => p.uid === eu.uid) : E.jog.findIndex(p => !p.bot); }
-const souHost = () => !ON || ON.host;
+function meu() { if (!E) return -1; return typeof ON !== 'undefined' && ON ? E.jog.findIndex(p => p.uid === eu.uid) : E.jog.findIndex(p => !p.bot); }
+const souHost = () => typeof ON === 'undefined' || !ON || ON.host;
 
 // ===== Executar ações =====
 function executar(a) {
@@ -29,177 +161,885 @@ function executar(a) {
   if (souHost()) {
     const r = R.aplicar(E, a, Date.now());
     if (r) return aviso(r);
-    desenhar();
+    minhaJogada = Date.now(); desenhar();
   } else {
     // confere numa cópia antes de mandar para o anfitrião
     const copia = JSON.parse(JSON.stringify(E)), r = R.aplicar(copia, a, Date.now());
     if (r) return aviso(r);
+    minhaJogada = Date.now();
     ON.ref.child('acoes').push({ ...a, uid: eu.uid }).catch(e => aviso('Falha ao enviar: ' + e.message));
   }
 }
+// testa a jogada numa cópia: '' = pode
+function validar(a) { const m = meu(); if (m < 0 || !E) return 'agora não'; try { return R.aplicar(JSON.parse(JSON.stringify(E)), { ...a, j: m }, Date.now()) || ''; } catch (e) { return 'agora não'; } }
 function aviso(t) { const el = $('aviso'); el.textContent = t[0].toUpperCase() + t.slice(1); el.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => el.classList.remove('on'), 2600); }
 
-// laço do anfitrião: tempo da última chance e jogadas dos bots
+// laço do anfitrião: tempo da última chance e jogadas dos bots (uma por vez, com tempo para ver)
+let botPend = null, janelaVista = null;
+const ocioso = () => !fila.length && Date.now() >= mostrandoAte;
+const humanoDeFora = () => E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i));
 function passo() {
-  if (!E || E.fim || !souHost()) { if (E && E.combate && E.combate.janela) desenharRelogio(); return; }
+  if (!E || E.fim || !souHost()) { desenharRelogio(); return; }
   const agora = Date.now(); let mudou = R.tique(E, agora);
-  // "deixar passar" dos bots é na hora; as outras jogadas têm um intervalo para dar tempo de ver
-  for (let i = 0; i < 12; i++) {
+  const c = E.combate;
+  // última chance: mais tempo para quem está lendo
+  if (c && c.janela && c.janela !== janelaVista) {
+    janelaVista = c.janela;
+    if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i))) c.janela.ate += { lenta: 5000, normal: 1500, rapida: 0 }[vel];
+  }
+  // "deixar passar" dos bots é na hora; as outras jogadas esperam a vez
+  if (!botPend) for (let i = 0; i < 12; i++) {
     const a = R.botAgir(E, agora); if (!a) break;
-    if (a.t !== 'ok' && agora - ultBot < 1100) break;
-    if (R.aplicar(E, a, agora)) break;
-    mudou = true; if (a.t !== 'ok') { ultBot = agora; break; }
+    if (a.t === 'ok') { if (R.aplicar(E, a, agora)) break; mudou = true; continue; }
+    botPend = { a, fase: 0 }; break;
+  }
+  if (botPend && botPend.fase === 0 && ocioso() && agora >= proxBot) {
+    const a = botPend.a, cc = E.combate;
+    // bot que vai fugir espera um pouco: um humano pode querer ajudar
+    const espera = cc && a.j === cc.quem && !cc.janela && cc.ajudante == null && ['fugir', 'encantar'].includes(a.t) && humanoDeFora()
+      && agora - cc.inicio < { lenta: 14000, normal: 9000, rapida: 5000 }[vel];
+    if (espera) botPend = null;
+    else if (validarBot(a)) botPend = null;
+    else { botPend.fase = 1; botPend.ate = agora + 600 * fator(); anteciparBot(a); }
+  }
+  if (botPend && botPend.fase === 1 && agora >= botPend.ate) {
+    const a = botPend.a; botPend = null;
+    if (!R.aplicar(E, a, Date.now())) { mudou = true; proxBot = Date.now() + 350 * fator(); }
   }
   if (R.tique(E, agora)) mudou = true;
   if (mudou) desenhar(); else desenharRelogio();
 }
+let proxBot = 0;
+function validarBot(a) { try { return R.aplicar(JSON.parse(JSON.stringify(E)), a, Date.now()) || ''; } catch (e) { return 'erro'; } }
 setInterval(passo, 250);
 
-// ===== Desenho =====
+// ===== Fila de apresentação: cada mudança aparece uma de cada vez =====
+const fila = []; let mostrandoAte = 0, tFila = 0, ultimoTxtFila = '', minhaJogada = 0;
 function desenhar() {
-  if (!E) { ['outros', 'montes', 'arena', 'log', 'eu'].forEach(k => $(k).innerHTML = ''); return; }
-  const m = meu(), eu_ = E.jog[m];
-  sons();
-  // outros jogadores
-  $('outros').innerHTML = E.jog.map((p, i) => i === m ? '' : `<div class="op-j ${i === E.vez && !E.fim ? 'vez' : ''} ${E.combate && R.emCombate(E, i) ? 'luta' : ''}" onclick="verJogador(${i})">
-    <div class="lin"><div class="nv">${p.nivel}<small>NÍVEL</small></div><b>${esc(p.nome)} ${p.sexo === 'f' ? '♀' : '♂'}${p.bot ? ' <small class="tag">bot</small>' : ''}</b><span class="tag" title="Força">💪${R.forcaJog(E, i)}</span><span class="tag" title="Cartas na mão">🂠${p.mao.length}</span></div>
-    <div class="chips">${chipsJog(p)}</div></div>`).join('');
-  // montes
-  const minhaVez = E.vez === m && !E.fim;
-  $('montes').innerHTML = `<div class="monte ${minhaVez && E.fase === 'inicio' ? 'clic' : ''}" onclick="${minhaVez && E.fase === 'inicio' ? "executar({t:'porta'})" : ''}" title="Portas"><div class="verso porta"><span>🚪</span>PORTAS<i>${E.portas.length}</i></div></div>
-    <div class="monte" title="Tesouros"><div class="verso tes"><span>💰</span>TESOUROS<i>${E.tesouros.length}</i></div></div>`;
-  $('arena').innerHTML = E.combate ? htmlCombate(m) : htmlMesa(m);
-  // registro
-  const lg = $('log'); lg.innerHTML = E.log.slice(-40).map(t => `<div>${esc(t)}</div>`).join(''); lg.scrollTop = lg.scrollHeight;
-  $('msg').textContent = E.fim ? `${E.jog[E.venceu].nome} venceu!` : E.log[E.log.length - 1] || '';
-  // eu
-  $('eu').className = minhaVez ? 'vez' : '';
-  $('eu').innerHTML = m < 0 ? '' : htmlEu(m, eu_);
-  if (E.fim && !fimMostrado) mostrarFim();
-  enviar();
+  if (!E) {
+    fila.length = 0; V = null; ultimoTxtFila = ''; clearTimeout(tFila); botPend = null;
+    ['outros', 'montes', 'arena', 'logL', 'euFicha', 'euEquip', 'leque', 'maoRot'].forEach(k => set($(k), ''));
+    document.body.classList.remove('jogando'); ant = null; esconderTuto(); calarNarra(); return;
+  }
+  const novo = ultimoN < 0;
+  if (novo) { fila.length = 0; ant = null; V = null; mostrandoAte = 0; botPend = null; clearTimeout(tFila); }
+  const t = JSON.stringify(E);
+  if (t !== ultimoTxtFila) {
+    ultimoTxtFila = t;
+    const meuAgora = Date.now() - minhaJogada < 2500; if (meuAgora) minhaJogada = 0;
+    fila.push({ s: JSON.parse(t), meu: meuAgora });
+  }
+  ultimoN = E.n;
+  if (typeof enviar === 'function') enviar();
+  tocarFila();
 }
-function chipsJog(p) {
-  return [...p.classes, ...p.racas].map(k => `<span class="chip cl">${k.e} ${esc(k.nome)}</span>`).join('') +
-    (p.super ? '<span class="chip cl" title="Pode ter 2 classes">🦸</span>' : '') + (p.mestico ? '<span class="chip cl" title="Pode ter 2 raças">🧬</span>' : '') +
-    p.equip.map(k => `<span class="chip ${R.reqOk(p, k) ? '' : 'inativo'}" title="${esc(k.nome)} (+${k.bonus})">${k.e}</span>`).join('') +
-    (p.galinha ? '<span class="chip mal" title="Galinha na cabeça: −1">🐓</span>' : '') + (p.espelho ? '<span class="chip mal" title="Próxima luta só conta o nível">🪞</span>' : '') + (p.penal ? `<span class="chip mal" title="Próxima luta">${p.penal}</span>` : '');
+function tocarFila() {
+  clearTimeout(tFila);
+  if (!fila.length) return;
+  // minha jogada não espera: o que estava na frente passa depressa, mas passa
+  const iu = fila.map(x => x.meu).lastIndexOf(true);
+  if (iu >= 0) fila.forEach((x, k) => { if (k < iu) x.rapido = true; });
+  else if (Date.now() < mostrandoAte) { tFila = setTimeout(tocarFila, mostrandoAte - Date.now()); return; }
+  if (fila.length > 8) fila.splice(0, fila.length - 1); // aba ficou parada: pula para o fim
+  const it = fila.shift(), d0 = mostrar(it), d = it.rapido ? Math.min(d0, 450) : d0;
+  mostrandoAte = Date.now() + d;
+  if (fila.length) tFila = setTimeout(tocarFila, d);
+}
+// desenha usando o estado da tela (V) no lugar de E
+function comV(fn) { if (!V) return fn(); const real = E; E = V; try { return fn(); } finally { E = real; } }
+function mostrar(it) {
+  V = it.s; let d = 0;
+  comV(() => {
+    document.body.classList.add('jogando');
+    const m = meu(), ev = ant ? eventos(ant, m) : null;
+    if (ev) antesDeTrocar(ev);
+    set($('outros'), E.jog.map((p, i) => i === m ? '' : htmlOutro(p, i)).join(''));
+    set($('montes'), htmlMontes(m));
+    const modo = E.combate ? 'c' + E.combate.inicio : 'mesa';
+    set($('arena'), E.combate ? htmlCombate(m) : htmlMesa(m));
+    if (modo !== mostrar.modo) { const a = $('arena'); a.classList.remove('surge'); void a.offsetWidth; a.classList.add('surge'); mostrar.modo = modo; }
+    desenharRelogio();
+    desenharLog();
+    const msg = E.fim ? `${E.jog[E.venceu].nome} venceu!` : E.log[E.log.length - 1] || '';
+    if ($('msg').textContent !== msg) $('msg').textContent = msg;
+    $('eu').classList.toggle('some', m < 0);
+    if (m >= 0) desenharEu(m);
+    if (ev) { d = duracao(ev, it.meu); depoisDeTrocar(ev, m); if (!it.meu) apresentar(ev, m, d); }
+    ant = foto(m);
+    if (arr && arr.ativo) marcarZonas();
+    tutorial();
+    if (E.fim && !fimMostrado) { fimMostrado = true; setTimeout(() => { if (E && E.fim) mostrarFim(); }, ev ? Math.max(2600, d) : 0); }
+  });
+  return d;
+}
+// quanto tempo cada mudança fica na tela antes da próxima
+function duracao(ev, meu_) {
+  let d = 0;
+  if (ev.linhas.length) d = 1200;
+  if (ev.vez) d = Math.max(d, 1500);
+  if (ev.niv.length || ev.dano || ev.maldicao) d = Math.max(d, 2100);
+  if (ev.jogadas.length) d = Math.max(d, 1800 + (ev.jogadas.length - 1) * 650);
+  if (ev.combateFim) d = Math.max(d, 2500);
+  if (ev.combateNovo) d = Math.max(d, 2600);
+  if (ev.porta) d = Math.max(d, ev.porta.c.tipo === 'monstro' ? 3000 : 2400);
+  if (ev.dado) d = Math.max(d, 2700);
+  if (ev.fim) d = 3000;
+  if (meu_) d = Math.min(d, ev.dado ? 2300 : ev.porta ? 1500 : ev.combateFim ? 1400 : 450);
+  return d * fator();
+}
+function marcasHTML(p) {
+  return (p.super ? '<span class="chip cl" title="Super-Herói: pode ter 2 classes">🦸</span>' : '') + (p.mestico ? '<span class="chip cl" title="Mestiço: pode ter 2 raças">🧬</span>' : '') +
+    (p.galinha ? '<span class="chip mal" title="Galinha na cabeça: −1 em todas as lutas">🐓 −1</span>' : '') + (p.espelho ? '<span class="chip mal" title="Próxima luta só conta o nível">🪞 só nível</span>' : '') +
+    (p.penal ? `<span class="chip mal" title="Na próxima luta">${p.penal}</span>` : '');
+}
+function miniItem(k, p) {
+  const il = arte('ilustracao', k);
+  return `<span class="mi ${R.reqOk(p, k) ? '' : 'inativo'}" data-k="${k.id}" title="${esc(k.nome)}${k.bonus ? ' (+' + k.bonus + ')' : ''}">${il ? imgArte(il, 'mii') : `<span class="mie">${k.e}</span>`}${k.bonus ? `<b>+${k.bonus}</b>` : ''}</span>`;
+}
+function htmlOutro(p, i) {
+  const c = E.combate, luta = c && R.emCombate(E, i), vez = i === E.vez && !E.fim;
+  const ids = [...p.classes, ...p.racas].map(k => `<span>${k.e} ${esc(k.nome)}</span>`).join('') || '<span class="vazio">sem classe nem raça</span>';
+  const n = p.mao.length, nl = Math.min(n, 7);
+  const leque = Array.from({ length: nl }, (_, k) => `<i style="--k:${k - (nl - 1) / 2}"></i>`).join('');
+  return `<div class="op-j ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente ? 'ausente' : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">
+    <div class="selo">${luta ? '⚔️ lutando' : 'vez'}</div>
+    <div class="op-top">${avatarHTML(p)}<div class="nvg" data-nv="${i}">${p.nivel}<small>nível</small></div>
+      <div class="op-nome"><b>${esc(p.nome)}</b>${p.ausente ? '<em>(ausente)</em>' : ''}<div class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</div></div>
+      <div class="mleque" title="${n} ${n === 1 ? 'carta' : 'cartas'} na mão">${leque}<b>${n}</b></div></div>
+    <div class="op-id">${ids}${marcasHTML(p)}</div><div class="op-eq">${p.equip.map(k => miniItem(k, p)).join('') || '<span class="vazio">sem itens</span>'}</div></div>`;
+}
+function sombraPilha(n) {
+  const k = Math.min(10, Math.ceil(n / 4)), s = [];
+  for (let i = 1; i <= k; i++) s.push(`${i * .8}px ${i * 1.4}px 0 ${i % 2 ? '#1c0f06' : '#4a2c15'}`);
+  s.push(`${k + 4}px ${k * 1.4 + 8}px 14px rgba(0,0,0,.55)`); return s.join(',');
+}
+function htmlMontes(m) {
+  const pode = E.vez === m && !E.fim && E.fase === 'inicio' && !E.combate;
+  const topo = l => l.length ? cartaHTML(l[l.length - 1], 'mini') : '';
+  return `<div class="monte ${pode ? 'clic' : ''}" id="montePorta" ${pode ? `onclick="executar({t:'porta'})"` : ''} title="Portas (${E.portas.length})">
+      <div class="pilha" style="box-shadow:${sombraPilha(E.portas.length)}">${versoHTML('porta')}</div><i class="cont">${E.portas.length}</i>${pode ? '<b class="chama">ABRA!</b>' : ''}</div>
+    <div class="monte" id="monteTes" title="Tesouros (${E.tesouros.length})"><div class="pilha" style="box-shadow:${sombraPilha(E.tesouros.length)}">${versoHTML('tes')}</div><i class="cont">${E.tesouros.length}</i></div>
+    <div class="descs" data-solta="descarte" title="Descarte"><div class="desc" id="descPorta">${topo(E.descPorta)}</div><div class="desc" id="descTes">${topo(E.descTes)}</div><small>descarte</small></div>`;
 }
 function htmlMesa(m) {
-  const p = E.jog[E.vez];
-  let h = E.aberta ? cartaHTML(E.aberta.c, 'inativo') : '';
-  if (E.fim) return h + `<div class="estado bom">🏆 ${esc(E.jog[E.venceu].nome)} venceu!</div>`;
-  if (E.vez !== m) return h + `<div class="dica">Vez de <b>${esc(p.nome)}</b>${{ inicio: '', porta2: ': a porta já foi aberta', depois: ': terminando o turno', caridade: ': doando cartas' }[E.fase]}.</div>`;
+  const p = E.jog[E.vez], ab = E.aberta && E.aberta.c;
+  const carta = ab ? `<div class="aberta">${cartaHTML(ab, 'arena-c clic', `onclick="verCartaId('${ab.id}')"`)}<small>Última porta aberta</small></div>` : '<div class="aberta vazia"><span>🚪</span><small>Nenhuma porta aberta ainda</small></div>';
+  if (E.fim) return `<div class="mesa">${carta}<div class="estado bom">🏆 ${esc(E.jog[E.venceu].nome)} venceu!</div></div>`;
+  if (E.vez !== m) {
+    const f = { inicio: 'vai abrir a porta', porta2: 'já abriu a porta', depois: 'está terminando o turno', caridade: 'está doando cartas' }[E.fase] || '';
+    return `<div class="mesa">${carta}<div class="dica grande">${avatarHTML(p, 'p')}<span><b>${esc(p.nome)}</b> ${f}.</span></div></div>`;
+  }
+  const temMonstro = E.jog[m].mao.some(k => k.tipo === 'monstro');
   const dica = {
-    inicio: 'Sua vez! Abra a porta (clique no monte de portas). Antes disso você pode equipar itens, assumir classe e raça ou vender itens.',
-    porta2: 'Nenhum monstro apareceu. Jogue um monstro da sua mão para <b>procurar encrenca</b>, ou <b>saqueie a sala</b> (pega 1 porta escondida).',
-    depois: 'Arrume seus itens e encerre o turno.',
-    caridade: `Você tem cartas demais (limite ${R.limiteMao(E.jog[m])}). Clique nas cartas da mão para doar ao jogador de nível mais baixo.`,
-  }[E.fase];
-  return h + `<div class="dica">${dica}</div>`;
+    inicio: 'Sua vez! <b>Abra a porta</b>: toque no monte de portas. Antes disso, dá para equipar itens, assumir classe e raça ou vender itens.',
+    porta2: `Nenhum monstro apareceu. ${temMonstro ? '<b>Arraste um monstro</b> da mão para cá para procurar encrenca, ou ' : ''}<b>saqueie a sala</b> (pega 1 carta de porta escondida).`,
+    depois: 'Arrume seus itens e <b>encerre o turno</b>.',
+    caridade: `Cartas demais (limite ${R.limiteMao(E.jog[m])}). Toque nas cartas da mão para <b>doar</b> ao jogador de nível mais baixo.`,
+  }[E.fase] || '';
+  return `<div class="mesa ${E.fase === 'porta2' && temMonstro ? 'zona' : ''}" ${E.fase === 'porta2' ? 'data-solta="arena"' : ''}>${carta}<div class="dica grande"><span>${dica}</span></div></div>`;
 }
 function htmlCombate(m) {
   const c = E.combate, H = R.forcaHerois(E), M = R.forcaMonstros(E), v = R.vence(E), part = R.emCombate(E, m), quem = E.jog[c.quem];
-  const her = R.participantes(c).map(j => `<div>${esc(E.jog[j].nome)} <b>${R.forcaJog(E, j)}</b>${c.dobro[j] ? ' 👯' : ''}</div>`).join('') + (c.her ? `<div class="tag">efeitos ${c.her > 0 ? '+' : ''}${c.her}</div>` : '');
-  const mons = c.monstros.map((x, i) => `<div>${cartaHTML(x.carta, 'clic', `onclick="verCarta(this)" data-c='${esc(JSON.stringify(x.carta))}'`).replace('</div>', `</div><div class="forca">${R.forcaMonstro(E, x)}</div>`)}
-    ${x.ref.length ? `<div class="refs">${x.ref.map(r => r.e + ' ' + esc(r.nome)).join(', ')}</div>` : ''}</div>`).join('');
-  let barra = '';
+  const her = R.participantes(c).map(j => `<div class="heroi">${avatarHTML(E.jog[j], 'p')}<div><b>${esc(E.jog[j].nome)}</b> <span class="fz">${R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}<div class="conta">${esc(contaForca(j))}</div></div></div>`).join('');
+  const efH = (c.ef || []).filter(x => x.lado === 'her'), efM = (c.ef || []).filter(x => x.lado === 'mon');
+  const efTxt = (L, tot) => L.length ? L.map(x => `${esc(x.rotulo)} ${x.valor > 0 ? '+' : ''}${x.valor}`).join(' · ') : (tot ? `cartas e poderes ${tot > 0 ? '+' : ''}${tot}` : '');
+  const eh = efTxt(efH, c.her), em = efTxt(efM, c.mon);
+  const mons = c.monstros.map((x, i) => `<div class="mon" data-solta="monstro:${i}" data-mid="${x.carta.id}">${cartaHTML(x.carta, 'arena-c clic', `onclick="verCartaId('${x.carta.id}')"`)}<div class="fzm">${R.forcaMonstro(E, x)}</div>
+    ${x.ref.length ? `<div class="refs">${x.ref.map(r => r.e + ' ' + esc(r.nome)).join(', ')}</div>` : ''}<div class="conta">${esc(contaMonstro(x))}</div></div>`).join('');
+  const falta = M - H + (R.participantes(c).some(j => R.temCl(E.jog[j], 'barbaro')) ? 0 : 1);
+  const estado = v ? `<div class="estado bom">Os heróis vencem por ${H - M > 0 ? H - M : 'empate (Guerreiro)'} · ${R.tesourosCombate(E)} 💰 em jogo</div>` : `<div class="estado ruim">Os monstros vencem · faltam ${falta} de força</div>`;
+  const perda = `<div class="perda"><b>Se perder e não fugir:</b> ${c.monstros.map(x => `${x.carta.e} ${esc(x.carta.txt)}${x.carta.poupa ? ` <small>(não persegue nível ${x.carta.poupa} ou menos)</small>` : ''}`).join(' ')}</div>`;
+  let barra = '', ult = '';
   if (c.janela) {
-    const falta = Math.max(0, c.janela.ate - Date.now());
-    barra += `<div style="width:260px"><div class="dica">${esc(quem.nome)} vai atacar! Última chance de atrapalhar.</div><div class="relogio" id="relogio" style="width:${falta / 90}%"></div></div>`;
-    if (!part && m >= 0 && !c.janela.ok[m]) barra += `<button onclick="executar({t:'ok'})">Deixar passar</button>`;
+    const fl = Math.max(0, c.janela.ate - Date.now()), pode = !part && m >= 0 && !c.janela.ok[m];
+    ult = `<div id="ultima" class="ultima"><div class="ucont" id="ucont" data-vivo>${Math.ceil(fl / 1000)}</div><div class="utxt"><b>${esc(quem.nome)} vai vencer!</b><span>Última chance para atrapalhar a luta.</span><div class="relogio"><i id="relogio" data-vivo></i></div></div>
+      ${pode ? `<div class="ubot"><button class="perigo grande" onclick="telaAtrapalhar()">😈 Atrapalhar!</button><button onclick="executar({t:'ok'})">Deixar passar</button></div>` : `<span class="uesp">${part ? 'Segure firme…' : 'Você deixou passar.'}</span>`}</div>`;
   } else if (c.quem === m) {
-    barra += `<button class="pri" ${v ? '' : 'disabled'} onclick="executar({t:'lutar'})">⚔️ Lutar!</button><button class="perigo" onclick="executar({t:'fugir'})">🏃 Fugir (dado 5+)</button>`;
+    const b = R.bonusFuga(E, m, c.monstros[0]), precisa = Math.max(1, 5 - b);
+    barra += `<button class="pri grande" ${v ? '' : 'disabled'} onclick="executar({t:'lutar'})">⚔️ Lutar!</button><button class="perigo grande" onclick="clicarFugir()">🏃 Fugir <small>(dado ${precisa >= 6 ? '6' : precisa + '+'})</small></button>`;
     if (R.temCl(E.jog[m], 'feiticeiro') && c.monstros.length === 1) barra += `<button ${E.jog[m].mao.length >= 3 ? '' : 'disabled'} onclick="confirmarEncanto()">🔮 Encantar</button>`;
-  }
+  } else if (part) barra += '<span class="tag">Você está ajudando nesta luta.</span>';
+  const contras = c.contras || {};
   if (!part && m >= 0 && c.ajudante == null && !c.janela) {
-    const t = R.tesourosCombate(E);
-    barra += c.ofertas[m] != null ? `<span class="tag">Você ofereceu ajuda.</span>` :
-      `<span class="oferta">🤝 Ajudar por <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option>${i}</option>`).join('')}</select> tesouros <button class="mini" onclick="executar({t:'ajuda',pede:+$('pede').value})">Oferecer</button></span>`;
+    if (contras[m] != null) barra += `<div class="oferta destaque">🤝 ${esc(quem.nome)} quer sua ajuda por <b>${contras[m]} ${contras[m] === 1 ? 'tesouro' : 'tesouros'}</b>
+      <button class="mini pri" onclick="executar({t:'aceitarContra'})">Topar</button><button class="mini" onclick="executar({t:'recusarContra'})">Recusar</button></div>`;
+    else if (c.ofertas[m] != null) barra += `<span class="tag">Você ofereceu ajuda por ${c.ofertas[m]} 💰. Esperando resposta…</span>`;
+    else {
+      const t = R.tesourosCombate(E);
+      barra += `<span class="oferta">🤝 Ajudar por <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.ceil(t / 2) ? 'selected' : ''}>${i}</option>`).join('')}</select> tesouros <button class="mini pri" onclick="executar({t:'ajuda',pede:+$('pede').value})">Oferecer</button></span>`;
+    }
   }
-  const ofertas = c.quem === m ? Object.keys(c.ofertas).map(k => `<div class="oferta">🤝 ${esc(E.jog[k].nome)} (força ${R.forcaJog(E, +k)}) ajuda por ${c.ofertas[k]} ${c.ofertas[k] === 1 ? 'tesouro' : 'tesouros'}
-     <button class="mini pri" onclick="executar({t:'aceitar',de:${k}})">Aceitar</button><button class="mini" onclick="executar({t:'recusar',de:${k}})">Recusar</button></div>`).join('') : '';
-  const estado = v ? `<div class="estado bom">Os heróis estão vencendo (${c.monstros.length > 1 ? c.monstros.length + ' monstros, ' : ''}${R.tesourosCombate(E)} tesouros em jogo)</div>` : `<div class="estado ruim">Os monstros estão vencendo</div>`;
-  return `<div class="combate"><div class="lado her"><h4>HERÓIS</h4><div class="total">${H}</div><div class="herois">${her}</div></div>
-    <div class="vs">×</div><div class="lado mon"><h4>MONSTROS</h4><div class="total">${M}</div><div class="mons">${mons}</div>${c.mon ? `<div class="tag">efeitos +${c.mon}</div>` : ''}</div></div>
-    ${estado}${ofertas}<div class="barra">${barra}</div>
-    <div class="dica">${part ? 'Use cartas da mão para se fortalecer, peça ajuda ou fuja.' : 'Clique nas cartas da sua mão para ajudar ou atrapalhar.'}</div>`;
+  const t = R.tesourosCombate(E);
+  const ofertas = c.quem === m && c.ajudante == null ? Object.keys(c.ofertas).map(k => `<div class="oferta destaque" data-k="of${k}">${avatarHTML(E.jog[k], 'p')} <span><b>${esc(E.jog[k].nome)}</b> (força ${R.forcaJog(E, +k)}) ajuda por <b>${c.ofertas[k]}</b> 💰${contras[k] != null ? ` · você propôs ${contras[k]}` : ''}</span>
+     <button class="mini pri" onclick="executar({t:'aceitar',de:${k}})">Aceitar</button><button class="mini" onclick="executar({t:'recusar',de:${k}})">Recusar</button>
+     <span class="contra">ou <select id="contra${k}">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.max(0, c.ofertas[k] - 1) ? 'selected' : ''}>${i}</option>`).join('')}</select><button class="mini" onclick="executar({t:'contra',de:${k},pede:+$('contra${k}').value})">Contraoferta</button></span></div>`).join('') : '';
+  const dica = c.janela ? '' : part ? (c.quem === m ? 'Use poções da mão (arraste para o lado dos heróis), espere ajuda ou fuja.' : '') : 'Arraste cartas da mão até o monstro para atrapalhar, ou ofereça ajuda.';
+  return `<div class="cmb"><div class="cmb-topo"><div class="combate"><div class="lado her" data-solta="her"><h4>HERÓIS</h4><div class="total" id="totH">${H}</div><div class="herois">${her}</div>${eh ? `<div class="efeito">${eh}</div>` : ''}</div>
+    <div class="vs">VS</div><div class="lado mon" data-solta="mon"><h4>MONSTROS</h4><div class="total" id="totM">${M}</div><div class="mons">${mons}</div>${em ? `<div class="efeito">${em}</div>` : ''}</div></div>
+    ${dica ? `<div class="dica">${dica}</div>` : ''}</div>
+    <div class="cmb-acoes">${estado}${perda}${ult}${ofertas}${barra ? `<div class="barra">${barra}</div>` : ''}</div></div>`;
 }
 function confirmarEncanto() {
   abrir(`<h3>🔮 Encantar o monstro?</h3><p class="sub">Você descarta a mão inteira, o monstro vai embora e você fica com os tesouros dele (sem ganhar nível).</p><div class="op">${botao('Encantar', { t: 'encantar' }, 'pri')}<button onclick="fechar()">Cancelar</button></div>`);
 }
-function desenharRelogio() { const el = $('relogio'), c = E && E.combate; if (el && c && c.janela) el.style.width = Math.max(0, c.janela.ate - Date.now()) / 90 + '%'; }
-function htmlEu(m, p) {
-  const minhaVez = E.vez === m && !E.fim, foraLuta = !E.combate || !R.emCombate(E, m);
+// Halfling: escolhe a carta que descarta se a primeira fuga falhar
+function clicarFugir() {
+  const m = meu(), p = E.jog[m], c = E.combate;
+  const usou = c.gnomo && (typeof c.gnomo === 'object' ? c.gnomo[m] : c.gnomo);
+  if (R.temRa(p, 'gnomo') && p.mao.length && !usou) {
+    abrir(`<h3>🦶 Fuga de Halfling</h3><p class="sub">Se a primeira rolagem falhar, você descarta uma carta e rola de novo. Qual carta descartar?</p>
+    <div class="grade">${p.mao.map(k => cartaHTML(k, 'p clic', `onclick='executar({t:"fugir",descarte:"${k.id}"})'`)).join('')}</div>
+    <div class="op"><button onclick="executar({t:'fugir'})">Tanto faz</button><button onclick="fechar()">Cancelar</button></div>`);
+  } else executar({ t: 'fugir' });
+}
+// cartas que servem para mexer na luta de outra pessoa
+function serveNaLuta(p, k) {
+  if (k.tipo === 'reforco' || k.tipo === 'maldicao') return true;
+  if (k.tipo === 'errante') return p.mao.some(x => x.tipo === 'monstro');
+  if (k.tipo === 'uso') return (!k.ef && k.bonus > 0) || ['lampada', 'polimorfo', 'amizade'].includes(k.ef);
+  return false;
+}
+function telaAtrapalhar() {
+  const m = meu(), p = E.jog[m], c = E.combate; if (!c) return;
+  const ladino = R.temCl(p, 'ladino') && !c.punhal[m];
+  const cartas = p.mao.filter(k => serveNaLuta(p, k));
+  abrir(`<h3>😈 Atrapalhar ${esc(E.jog[c.quem].nome)}</h3><p class="sub">Toque numa carta para jogar. Arrastar a carta até o monstro também funciona.</p>
+  <div class="grade">${cartas.map(k => cartaHTML(k, 'p clic', `onclick="menuMao('${k.id}')"`)).join('') || '<p class="tag">Nenhuma carta sua serve agora.</p>'}</div>
+  ${ladino && p.mao.length ? `<p class="sub">Ladrão: descarte uma carta para dar −2 em quem luta.</p><div class="op">${botao('🗡️ Punhalada (descarta a carta mais fraca)', { t: 'punhalada', id: cartaMaisFraca(p).id }, 'perigo')}</div>` : ''}
+  <div class="op"><button onclick="executar({t:'ok'})">Deixar passar</button><button onclick="fechar()">Voltar</button></div>`);
+}
+function cartaMaisFraca(p) {
+  const v = k => k.tipo === 'nivel' ? 12 : k.tipo === 'uso' ? 6 + (k.bonus || 0) : k.tipo === 'item' ? 5 + k.bonus : k.tipo === 'monstro' ? 2 : 1;
+  return [...p.mao].sort((a, b) => v(a) - v(b))[0];
+}
+function desenharRelogio() {
+  const S = V || E, c = S && S.combate; if (!c || !c.janela) return;
+  // o anfitrião pode ter esticado o prazo depois da foto
+  const real = E && E.combate && E.combate.janela, ate = real && E.combate.inicio === c.inicio ? real.ate : c.janela.ate;
+  const fl = Math.max(0, ate - Date.now()), el = $('relogio'), n = $('ucont'), k = c.inicio + ':' + c.janela.ate;
+  if (desenharRelogio.k !== k) { desenharRelogio.k = k; desenharRelogio.max = 9000; }
+  desenharRelogio.max = Math.max(desenharRelogio.max, fl);
+  if (el) el.style.width = (100 * fl / desenharRelogio.max).toFixed(1) + '%';
+  if (n) { const s = String(Math.ceil(fl / 1000)); if (n.textContent !== s) { n.textContent = s; n.classList.remove('bate'); void n.offsetWidth; n.classList.add('bate'); } }
+}
+
+// ===== Minha área =====
+function desenharEu(m) {
+  const p = E.jog[m], minhaVez = E.vez === m && !E.fim;
+  $('eu').classList.toggle('vez', minhaVez);
+  $('euFicha').dataset.solta = 'jog:' + m;
   let ac = '';
   if (minhaVez && !E.combate) {
     if (E.fase === 'inicio') ac += `<button class="pri" onclick="executar({t:'porta'})">🚪 Abrir a porta</button>`;
     if (E.fase === 'porta2') ac += `<button class="pri" onclick="executar({t:'saquear'})">🔍 Saquear a sala</button>`;
-    if (E.fase === 'depois') ac += `<button class="pri" onclick="executar({t:'fimTurno'})">Encerrar turno</button>`;
-    if (['inicio', 'porta2', 'depois'].includes(E.fase) && p.nivel < 9) ac += `<button onclick="telaVenda()">💰 Vender itens</button>`;
+    if (E.fase === 'depois') ac += `<button class="pri" onclick="executar({t:'fimTurno'})">✔ Encerrar turno</button>`;
+    if (['inicio', 'porta2', 'depois'].includes(E.fase) && p.nivel < meta() - 1) ac += `<button id="bVender" data-solta="vender" onclick="telaVenda()">💰 Vender</button>`;
   }
   const minhas = [...p.classes.map(k => ['classe', k]), ...p.racas.map(k => ['raca', k])];
-  return `<div class="ficha"><div class="lin"><div class="nv">${p.nivel}<small>NÍVEL</small></div><div><b>${esc(p.nome)} ${p.sexo === 'f' ? '♀' : '♂'}</b><div class="tag">💪 Força ${R.forcaJog(E, m)} · Fuga +${R.bonusFuga(E, m)}</div></div></div>
-    <div class="chips">${minhas.map(([q, k]) => `<span class="chip cl" style="cursor:pointer" onclick="menuIdentidade('${q}','${k.id}')">${k.e} ${esc(k.nome)}</span>`).join('') || '<span class="tag">Sem classe nem raça</span>'}
-    ${p.super ? '<span class="chip cl">🦸</span>' : ''}${p.mestico ? '<span class="chip cl">🧬</span>' : ''}${p.galinha ? '<span class="chip mal">🐓 −1</span>' : ''}${p.espelho ? '<span class="chip mal">🪞</span>' : ''}${p.penal ? `<span class="chip mal">${p.penal}</span>` : ''}</div>
-    <div class="acoes">${ac}</div></div>
-    <div class="bloco"><small>Equipado</small><div class="linhaCartas">${p.equip.map(k => cartaHTML(k, 'p clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`)).join('') || '<span class="tag">Nada equipado</span>'}</div></div>
-    <div class="bloco mao"><small>Mão (${p.mao.length}/${R.limiteMao(p)})</small><div class="linhaCartas">${p.mao.map(k => cartaHTML(k, 'p clic ' + (destaque(m, p, k) ? 'brilha' : ''), `onclick="menuMao('${k.id}')"`)).join('') || '<span class="tag">Mão vazia</span>'}</div></div>`;
+  set($('euFicha'), `<div class="fic-top">${avatarHTML(p, 'g')}<div class="nvg grande" data-nv="${m}">${p.nivel}<small>nível</small></div>
+    <div class="fic-nome"><b>${esc(p.nome)}</b><div class="forca">💪 ${R.forcaJog(E, m)} <small>· fuga +${R.bonusFuga(E, m)}</small></div></div></div>
+    <div class="conta" title="Como sua força é calculada">${esc(contaForca(m))}</div>
+    <div class="op-id">${minhas.map(([q, k]) => `<span class="clic" onclick="menuIdentidade('${q}','${k.id}')">${k.e} ${esc(k.nome)}</span>`).join('') || '<span class="vazio">sem classe nem raça</span>'}${marcasHTML(p)}</div>
+    <div class="acoes" id="acoes">${ac}</div>`);
+  set($('euEquip'), htmlBoneco(p));
+  const lim = R.limiteMao(p);
+  set($('maoRot'), `<b>Mão ${p.mao.length}/${lim}</b>${p.mao.length > lim ? ' <span class="mal">cartas demais</span>' : ''} <span class="dicaMao">arraste uma carta até onde quer jogar · toque para ver</span>`);
+  set($('leque'), htmlLeque(m, p));
 }
+function htmlBoneco(p) {
+  const slot = (cl, rot, k) => `<div class="slot ${cl} ${k ? 'cheio' : ''}">${k ? cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`) : `<span>${rot}</span>`}</div>`;
+  const ach = s => p.equip.find(k => k.slot === s), maos = p.equip.filter(k => k.slot === 'mao'), ext = p.equip.filter(k => !k.slot);
+  const m1 = maos[0], duas = m1 && m1.maos === 2, m2 = duas ? null : maos[1];
+  ext.push(...maos.slice(duas ? 1 : 2));
+  return `<div class="boneco"><div class="silhueta"></div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
+    ${duas ? '<div class="slot s-m2 duas"><span>duas mãos</span></div>' : slot('s-m2', 'mão', m2)}${slot('s-pes', 'pés', ach('pes'))}
+    <div class="extras">${ext.map(k => `<div class="slot cheio">${cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`)}</div>`).join('') || '<div class="slot"><span>extras</span></div>'}</div>
+    <small class="rotEq">equipado</small></div>`;
+}
+// leque: posições calculadas pela largura da área
+function htmlLeque(m, p) {
+  const n = p.mao.length; if (!n) return '<div class="vazio maoVazia">Mão vazia</div>';
+  const box = $('leque'), W = (box && box.clientWidth) || 600, w = cartaLarg();
+  // giro total limitado e folga nas pontas para nenhuma carta sair da tela
+  const mo = (n - 1) / 2, ang = n > 1 ? Math.min(5, 14 / mo) : 0, folga = 10 + 1.82 * w * Math.sin(mo * ang * Math.PI / 180) * .9;
+  const passo = n > 1 ? Math.max(0, Math.min(w * .82, (W - w - 2 * folga) / (n - 1))) : 0;
+  return p.mao.map((k, i) => {
+    const o = i - mo, y = mo ? -6 * (1 - (o * o) / (mo * mo)) : 0;
+    return cartaHTML(k, 'p ' + (destaque(m, p, k) ? 'brilha' : ''), 'tabindex="0"', `--x:${(o * passo).toFixed(1)}px;--y:${y.toFixed(1)}px;--r:${(o * ang).toFixed(2)}deg;z-index:${i + 1}`);
+  }).join('');
+}
+function cartaLarg() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 118; }
+function arrumarLeque() { if (V && E && E !== V) return comV(arrumarLeque); if (E && meu() >= 0) { $('leque')._h = null; set($('leque'), htmlLeque(meu(), E.jog[meu()])); } }
 // cartas que dá para usar agora ganham brilho
 function destaque(m, p, k) {
   const c = E.combate, minha = E.vez === m;
   if (E.fase === 'caridade' && minha) return true;
   if (k.tipo === 'item') return !R.podeEquipar(p, k) && !R.emCombate(E, m);
   if (k.tipo === 'classe' || k.tipo === 'raca') return !R.emCombate(E, m) && (k.tipo === 'classe' ? !R.temCl(p, k.cl) : !R.temRa(p, k.ra));
-  if (k.tipo === 'nivel') return p.nivel < 9;
+  if (k.tipo === 'nivel') return p.nivel < meta() - 1;
   if (k.tipo === 'monstro') return minha && E.fase === 'porta2';
   if (c && ['reforco', 'errante'].includes(k.tipo)) return true;
   if (c && k.tipo === 'uso' && !['anel', 'dado', 'bau', 'roubaNivel'].includes(k.ef)) return true;
   return false;
 }
-function sons() {
-  if (typeof Som === 'undefined') return;
-  if (E.n === ultimoN) return;
-  const novo = E.log.slice(E.log.lastIndexOf(ultimoLog) + 1).join(' ');
-  if (ultimoN >= 0) {
-    if (/venceu a Masmorrada/.test(novo)) Som.vitoria();
-    else if (/abriu a porta: .*\(nível/.test(novo) || /procurar encrenca|errante/.test(novo)) Som.monstro();
-    else if (/abriu a porta/.test(novo)) Som.porta();
-    else if (/derrotou|derrotaram/.test(novo)) Som.golpe();
-    else if (/perdeu|morreu|maldição|jogou .* em /.test(novo)) Som.ruim();
-    else if (/subiu|sobe/.test(novo)) Som.nivel();
-    else Som.carta();
-  }
-  if (E.vez !== ultimaVez && E.vez === meu() && ultimoN >= 0) setTimeout(() => Som.vez(), 300);
-  if (E.dado && E.dado.n !== ultimoDado && ultimoN >= 0) mostrarDado(E.dado);
-  ultimoN = E.n; ultimaVez = E.vez; ultimoLog = E.log[E.log.length - 1]; if (E.dado) ultimoDado = E.dado.n;
+
+// ===== Registro =====
+function classeLog(t) {
+  if (/venceu a Masmorrada|🏆/.test(t)) return ['vit', '🏆'];
+  if (/morreu|💀/.test(t)) return ['morte', '💀'];
+  if (/derrot|encantou/.test(t)) return ['bom', '⚔️'];
+  if (/🎲/.test(t)) return [/escapou!|roubou|virou 6/.test(t) ? 'bom' : 'ruim', '🎲'];
+  if (/maldição|jogou .* em /.test(t)) return ['mal', '🔮'];
+  if (/perdeu|descartou a mão|ao acaso|esqueceu|deixou de ser|não escapou|trocou de sexo|galinha|virou/.test(t)) return ['ruim', '💥'];
+  if (/subiu|sobe |ganhou .*níve/.test(t)) return ['nivel', '⬆️'];
+  if (/vendeu|💰/.test(t)) return ['ouro', '💰'];
+  if (/🤝|ajuda|proposta/.test(t)) return ['ajuda', '🤝'];
+  if (/🚪|porta|encrenca/.test(t)) return ['porta', '🚪'];
+  if (/^Vez de/.test(t)) return ['vez', '▶'];
+  return ['', '•'];
 }
-function mostrarDado(d) {
-  const el = $('dado'); Som.dado();
-  el.className = ''; void el.offsetWidth; el.textContent = d.v; el.className = 'on ' + (d.ok ? 'ok' : 'nao');
-  clearTimeout(mostrarDado.t); mostrarDado.t = setTimeout(() => el.className = '', 1800);
+function desenharLog() {
+  const h = E.log.slice(-60).map(t => {
+    const [cl, ic] = classeLog(t), temIc = /^\p{Extended_Pictographic}/u.test(t);
+    return `<div class="l-${cl || 'n'}">${temIc ? '' : `<i>${ic}</i>`}${esc(t)}</div>`;
+  }).join('');
+  if (set($('logL'), h)) $('logL').scrollTop = $('logL').scrollHeight;
+}
+function alternarLog() {
+  const ab = !document.body.classList.contains('log-aberto');
+  document.body.classList.toggle('log-aberto', ab);
+  document.body.classList.toggle('log-fechado', !ab);
+  try { localStorage.setItem('masmorrada.log', ab ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+  if (ab) { const l = $('logL'); l.scrollTop = l.scrollHeight; }
+  setTimeout(() => { arrumarLeque(); tutorial(); }, 320);
 }
 
+// ===== O que mudou entre um desenho e outro =====
+function foto(m) {
+  const c = E.combate;
+  return {
+    n: E.n, aberta: E.aberta && E.aberta.n, comb: !!c, inicio: c && c.inicio, mons: c ? c.monstros.map(x => x.carta.id) : [],
+    niv: E.jog.map(p => p.nivel), maoN: E.jog.map(p => p.mao.length), equip: E.jog.map(p => p.equip.map(k => k.id)), maos: E.jog.map(p => p.mao.map(k => k.id)),
+    minha: m >= 0 ? E.jog[m].mao.map(k => k.id) : [], log: E.log.slice(), vez: E.vez, fim: E.fim, dado: E.dado && E.dado.n,
+    ofertas: c ? Object.keys(c.ofertas).join(',') : '', contra: c && c.contras && m >= 0 ? c.contras[m] : null,
+    portas: E.portas.length, tes: E.tesouros.length, nJog: E.jog.length,
+  };
+}
+function linhasNovas(velho, novo) {
+  if (!velho.length) return novo.slice(-3);
+  const ult = velho[velho.length - 1], pen = velho[velho.length - 2];
+  for (let i = novo.length - 1; i >= 0; i--) if (novo[i] === ult && (pen === undefined || i === 0 || novo[i - 1] === pen)) return novo.slice(i + 1);
+  return novo.slice(-4);
+}
+function eventos(a, m) {
+  if (a.nJog !== E.jog.length || E.n < a.n) return null;
+  const c = E.combate, ev = { a, linhas: linhasNovas(a.log, E.log), niv: [], maoMais: [], novasMinhas: [] };
+  ev.porta = E.aberta && E.aberta.n !== a.aberta ? E.aberta : null;
+  ev.combateNovo = !!c && (!a.comb || a.inicio !== c.inicio);
+  ev.combateFim = a.comb && (!c || a.inicio !== c.inicio);
+  ev.venceu = ev.combateFim && ev.linhas.some(l => /derrot|encantou/.test(l));
+  ev.monsSairam = c && !ev.combateNovo ? a.mons.filter(id => !c.monstros.some(x => x.carta.id === id)) : [];
+  ev.monsEntraram = c && !ev.combateNovo ? c.monstros.filter(x => !a.mons.includes(x.carta.id)).map(x => x.carta.id) : [];
+  E.jog.forEach((p, i) => {
+    if (p.nivel !== a.niv[i]) ev.niv.push([i, p.nivel - a.niv[i]]);
+    const d = p.mao.length - a.maoN[i]; if (d > 0 && i !== m) ev.maoMais.push([i, d]);
+  });
+  if (m >= 0) { const eq = a.equip[m] || []; ev.novasMinhas = E.jog[m].mao.filter(k => !a.minha.includes(k.id) && !eq.includes(k.id)).map(k => k.id); }
+  ev.dado = E.dado && E.dado.n !== a.dado ? E.dado : null;
+  ev.vez = E.vez !== a.vez; ev.fim = E.fim && !a.fim;
+  ev.ator = acharAtor(ev.linhas);
+  // cartas que os outros jogaram (o nome aparece no registro): mostradas grandes
+  ev.jogadas = [];
+  E.jog.forEach((p, i) => {
+    if (i === m) return;
+    (a.maos[i] || []).forEach(id => {
+      if (p.mao.some(k => k.id === id) || ev.jogadas.length >= 2) return;
+      const k = acharCarta(id); if (!k || !ev.linhas.some(l => l.includes(k.nome))) return;
+      ev.jogadas.push({ i, id, k, para: destinoCarta(id, i, ev.linhas, m) });
+    });
+  });
+  ev.embaralhou = E.portas.length > a.portas + 2 || E.tesouros.length > a.tes + 2;
+  if (m >= 0) {
+    const nome = E.jog[m].nome, eqPerdeu = (a.equip[m] || []).some(id => !E.jog[m].equip.some(k => k.id === id) && !E.jog[m].mao.some(k => k.id === id));
+    const re = new RegExp(`^(\\S+ )?${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (perdeu|morreu|descartou a mão|descartou \\d+ cartas? ao acaso|esqueceu|deixou de ser|trocou de sexo)`);
+    ev.dano = (ev.niv.some(([i, d]) => i === m && d < 0)) || eqPerdeu || ev.linhas.some(l => re.test(l) || l.includes(`cabeça de ${nome}`));
+    ev.morri = ev.linhas.some(l => l.includes(`${nome} morreu`));
+    ev.maldicao = ev.linhas.find(l => l.endsWith(` em ${nome}!`) || l.includes(`${nome} abriu a porta e caiu numa maldição`));
+    ev.anel = ev.linhas.find(l => l.includes('cancelou a maldição') && l.includes(nome));
+    if (c && c.quem === m) ev.ofertaNova = Object.keys(c.ofertas).find(k => !a.ofertas.split(',').includes(k));
+    ev.contraNova = c && c.contras && c.contras[m] != null && a.contra !== c.contras[m] ? c.contras[m] : null;
+  }
+  return ev;
+}
+// antes de trocar o HTML: copia os monstros que vão sumir para animar a saída
+function antesDeTrocar(ev) {
+  const sair = ev.combateFim ? ev.a.mons : ev.monsSairam;
+  if (!sair || !sair.length) return;
+  sair.forEach((id, k) => {
+    const el = document.querySelector(`#arena .mon[data-mid="${id}"] .carta`); if (!el) return;
+    const r = el.getBoundingClientRect(), g = el.cloneNode(true);
+    g.classList.add('fantasma-m', ev.venceu ? 'golpeado' : 'sumindo');
+    Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', position: 'fixed', margin: 0, animationDelay: k * 120 + 'ms' });
+    g.style.setProperty('--w', r.width + 'px');
+    $('fx').appendChild(g);
+    if (ev.venceu) { const s = document.createElement('div'); s.className = 'corte'; Object.assign(s.style, { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px' }); $('fx').appendChild(s); setTimeout(() => s.remove(), 900); }
+    setTimeout(() => g.remove(), 1400);
+  });
+}
+function depoisDeTrocar(ev, m) {
+  const arena = $('arena');
+  // porta abrindo e carta voando até a mesa
+  if (ev.porta) {
+    portaAbrindo();
+    const alvo = arena.querySelector(`[data-cid="${ev.porta.c.id}"]`);
+    if (alvo) voar($('montePorta'), alvo, { virar: 'porta', atraso: 260, dur: 700, esconder: true });
+  } else if (ev.combateNovo) {
+    const alvo = arena.querySelector('.mon .carta'), de = E.combate.quem === m ? $('leque') : $('op' + E.combate.quem);
+    if (alvo) voar(de, alvo, { dur: 600, esconder: true });
+  }
+  ev.monsEntraram.forEach(id => { const el = arena.querySelector(`.mon[data-mid="${id}"]`); if (el) el.classList.add('surge'); });
+  // cartas novas na minha mão
+  let k = 0;
+  ev.novasMinhas.forEach(id => {
+    const alvo = document.querySelector(`#leque [data-cid="${id}"]`); if (!alvo) return;
+    const daPorta = ev.porta && ev.porta.c.id === id, card = acharCarta(id);
+    const de = daPorta ? arena.querySelector(`[data-cid="${id}"]`) || $('montePorta') : (card && ehTes(card) ? $('monteTes') : $('montePorta'));
+    voar(de, alvo, { virar: daPorta ? null : (card && ehTes(card) ? 'tes' : 'porta'), atraso: (daPorta ? 950 : 120) + k++ * 140, dur: 620, esconder: true });
+  });
+  // cartas que outros ganharam: versos voando até o painel
+  const tesCaiu = E.tesouros.length < ev.a.tes;
+  ev.maoMais.forEach(([i, d]) => {
+    const alvo = document.querySelector(`#op${i} .mleque`); if (!alvo) return;
+    const de = ev.porta && E.vez === i && !E.combate ? arena.querySelector('.aberta .carta') || $('montePorta') : tesCaiu ? $('monteTes') : $('montePorta');
+    for (let x = 0; x < Math.min(d, 4); x++) voarVerso(de, alvo, tesCaiu ? 'tes' : 'porta', x * 130);
+  });
+  // níveis
+  ev.niv.forEach(([i, d]) => {
+    document.querySelectorAll(`[data-nv="${i}"]`).forEach(el => {
+      el.classList.remove('sobe', 'desce'); void el.offsetWidth; el.classList.add(d > 0 ? 'sobe' : 'desce');
+      const r = el.getBoundingClientRect(); flutuar(r.left + r.width / 2, r.top, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'ouro' : 'sangue');
+    });
+  });
+  if (ev.dado) mostrarDado(ev.dado);
+  if (ev.dano) tremor();
+  // avisos grandes e sons
+  const mt = meta();
+  const ganheiTes = ev.novasMinhas.some(id => { const c = acharCarta(id); return c && ehTes(c); });
+  if (ev.porta) som(ev.porta.c.tipo === 'monstro' ? 'monstro' : ev.porta.c.tipo === 'maldicao' ? 'maldicao' : 'porta', ev.porta.c.tipo === 'maldicao' ? 'ruim' : 'porta');
+  if (ev.venceu) som('golpe');
+  if (ganheiTes) setTimeout(() => som('tesouro', 'carta'), ev.venceu ? 450 : 100);
+  if (ev.embaralhou) som('embaralhar');
+  if (ev.linhas.some(l => /vendeu/.test(l))) som('moedas', 'carta');
+  if (ev.niv.some(([, d]) => d > 0)) setTimeout(() => som('nivel'), 300);
+  if (ev.morri) { som('morte', 'ruim'); anunciar('💀 Você morreu!', 'Perdeu a mão e os itens, mas mantém nível, classe e raça.', 'ruim'); }
+  else if (ev.maldicao) { som('maldicao', 'ruim'); anunciar('🔮 Maldição!', esc(ev.maldicao.replace(/^\S+ /, '')), 'mal'); }
+  else if (ev.dano) som('ruim');
+  if (ev.anel) anunciar('💫 Salvo pelo anel!', 'A maldição foi cancelada.', 'bom');
+  ev.niv.forEach(([i, d]) => { if (d > 0 && E.jog[i].nivel === mt - 1 && !E.fim) { som('alerta'); anunciar(i === m ? '⚠️ Você está no nível ' + (mt - 1) + '!' : `⚠️ ${esc(E.jog[i].nome)} chegou ao nível ${mt - 1}!`, i === m ? 'Falta 1: só derrotando um monstro.' : 'Falta 1 nível para vencer. Atrapalhe!', 'alerta'); } });
+  if (ev.ofertaNova != null) { som('alerta', 'vez'); anunciar('🤝 Oferta de ajuda', `${esc(E.jog[ev.ofertaNova].nome)} ajuda por ${E.combate.ofertas[ev.ofertaNova]} 💰`, 'ajuda'); }
+  if (ev.contraNova != null) { som('alerta', 'vez'); anunciar('🤝 Contraproposta', `${esc(E.jog[E.combate.quem].nome)} quer sua ajuda por ${ev.contraNova} 💰`, 'ajuda'); }
+  if (ev.vez && E.vez === m && !E.fim) setTimeout(() => som('vez'), 350);
+  if (ev.fim) {
+    if (E.venceu === m) { som('vitoria'); anunciar('🏆 Vitória!', `Você chegou ao nível ${mt}!`, 'vit'); }
+    else { som('ruim'); anunciar(`🏆 ${esc(E.jog[E.venceu].nome)} venceu`, `Chegou ao nível ${mt}.`, 'vit'); }
+  }
+  if (!ev.porta && !ev.venceu && !ev.dano && !ev.dado && !ev.fim && !ganheiTes && ev.linhas.length) som('carta');
+}
+
+// ===== Efeitos =====
+function voar(de, para, o = {}) {
+  if (!de || !para) return;
+  const r1 = de.getBoundingClientRect(), r2 = para.getBoundingClientRect(); if (!r2.width || !r1.width) return;
+  const el = document.createElement('div'); el.className = 'voo';
+  Object.assign(el.style, { left: r2.left + 'px', top: r2.top + 'px', width: r2.width + 'px', height: r2.height + 'px' });
+  const face = para.cloneNode(true); face.style.cssText += ';position:absolute;left:0;top:0;transform:none;margin:0;opacity:1;--w:' + r2.width + 'px';
+  face.classList.remove('brilha');
+  if (o.virar) { el.innerHTML = `<div class="vira"><div class="face frente"></div><div class="face tras">${versoHTML(o.virar)}</div></div>`; el.querySelector('.frente').appendChild(face); }
+  else el.appendChild(face);
+  $('fx').appendChild(el);
+  const dx = r1.left + r1.width / 2 - (r2.left + r2.width / 2), dy = r1.top + r1.height / 2 - (r2.top + r2.height / 2), s = Math.max(.25, Math.min(1.6, r1.width / r2.width));
+  if (o.esconder) esconder(para);
+  const t = { duration: o.dur || 600, delay: o.atraso || 0, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'both' };
+  const an = el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${s}) rotate(-10deg)`, opacity: 0 }, { opacity: 1, offset: .1 }, { transform: 'none', opacity: 1 }], t);
+  if (o.virar) el.firstElementChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: .3 }, { transform: 'rotateY(0)' }], t);
+  an.onfinish = () => {
+    if (o.esconder) mostrarDeNovo(para);
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }).onfinish = () => el.remove();
+  };
+}
+// esconde o lugar de chegada enquanto a carta voa (classe sobrevive às atualizações)
+function esconder(el) { el.classList.remove('reaparece'); el.classList.add('escondida'); clearTimeout(el._tv); el._tv = setTimeout(() => mostrarDeNovo(el), 4000); }
+function mostrarDeNovo(el) {
+  clearTimeout(el._tv); if (!el.classList.contains('escondida')) return;
+  el.classList.remove('escondida'); el.classList.add('reaparece'); setTimeout(() => el.classList.remove('reaparece'), 300);
+}
+
+// ===== Narração: o que os outros estão fazendo =====
+// quem fez: o primeiro nome de jogador que aparece na linha do registro
+function acharAtor(linhas) {
+  for (const l of linhas) {
+    let best = -1, pos = 1e9;
+    E.jog.forEach((p, i) => { const k = l.indexOf(p.nome); if (k >= 0 && (k < pos || (k === pos && p.nome.length > E.jog[best].nome.length))) { pos = k; best = i; } });
+    if (best >= 0 && pos <= 4) return best;
+  }
+  return -1;
+}
+const semIcone = l => l.replace(/^[^\p{L}\p{N}]+/u, '');
+function destinoCarta(id, i, linhas, m) {
+  const p = E.jog[i], c = E.combate, carta = q => `[data-cid="${q}"]`;
+  if (p.equip.some(k => k.id === id)) return { sel: `#op${i} .mi[data-k="${id}"]`, alt: `#op${i}`, some: true };
+  if ([...p.classes, ...p.racas, p.super, p.mestico].some(k => k && k.id === id)) return { sel: `#op${i} .op-id`, alt: `#op${i}` };
+  if (c) for (const x of c.monstros) {
+    if (x.carta.id === id) return { sel: `#arena .mon ${carta(id)}`, some: true };
+    if (x.ref.some(r => r.id === id)) return { sel: `#arena .mon[data-mid="${x.carta.id}"] .carta` };
+  }
+  for (let x = 0; x < E.jog.length; x++) if (x !== i && E.jog[x].mao.some(k => k.id === id)) return { sel: x === m ? '#leque' : `#op${x}` };
+  const k = acharCarta(id);
+  if (k && k.tipo === 'maldicao') {
+    const alvo = E.jog.findIndex((q, x) => linhas.some(l => l.includes(' em ' + q.nome)));
+    if (alvo >= 0) return { sel: alvo === m ? '#euFicha' : `#op${alvo}` };
+  }
+  return { sel: k && ehTes(k) ? '#descTes' : '#descPorta' };
+}
+// mostra o que aconteceu: painel aceso, faixa no centro, balão e carta jogada em destaque
+function apresentar(ev, m, d) {
+  const i = ev.ator, linhas = ev.linhas.filter(l => !/^Vez de/.test(l));
+  if (i >= 0 && i !== m && linhas.length) {
+    acender(i, d);
+    // ação simples já anunciada antes: só mantém a faixa, sem repetir a frase
+    if (preBot && preBot.j === i && preBot.simples && Date.now() < preBot.ate) { preBot = null; manterNarra(d); }
+    else {
+      // até 3 linhas: na fuga que falha, a coisa ruim vem logo depois do dado
+      const txt = linhas.slice(0, 3).map(semIcone);
+      narrar(i, txt.join(' · '), d);
+      balao(i, txt[0].startsWith(E.jog[i].nome) ? txt[0].slice(E.jog[i].nome.length).trim() : txt[0], d);
+    }
+  } else if (ev.vez && !E.fim && E.vez !== m) narrar(E.vez, `Vez de ${E.jog[E.vez].nome}`, Math.min(d || 1500, 1800));
+  ev.jogadas.forEach((jg, k) => mostrarJogada(jg, k * 700 * Math.min(1, fator())));
+}
+// antes de o bot agir: diz o que ele vai fazer
+function anteciparBot(a) {
+  const t = textoAcao(a); if (!t) return;
+  const nome = E.jog[a.j].nome, d = 600 * fator() + 400;
+  const k = a.id ? [...E.jog[a.j].mao, ...E.jog[a.j].equip].find(x => x.id === a.id) : null;
+  const simples = !['porta', 'saquear', 'lutar', 'fugir', 'encantar', 'roubar', 'punhalada'].includes(a.t) && !(a.t === 'jogar' && k && ['maldicao', 'monstro', 'especial'].includes(k.tipo)) && !(k && k.ef);
+  preBot = { j: a.j, simples, ate: Date.now() + d + 4000 };
+  acender(a.j, d + 1500); narrar(a.j, `${nome} ${t}`, d + 1500, true); balao(a.j, t, d + 1800);
+}
+let preBot = null;
+function manterNarra(d) {
+  const el = $('narra'); if (!el) return;
+  el.classList.remove('espera'); el.classList.add('on');
+  clearTimeout(narrar.t); narrar.t = setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('narrando'); }, Math.max(1200, d));
+}
+function textoAcao(a) {
+  const p = E.jog[a.j], c = E.combate, m = meu();
+  const k = a.id ? [...p.mao, ...p.equip].find(x => x.id === a.id) : null, nm = k ? k.nome : '';
+  const quem = j => j === m ? 'você' : E.jog[j].nome, mon = i => c && c.monstros[i || 0] ? c.monstros[i || 0].carta.nome : 'o monstro';
+  const seu = c && c.quem === m ? 'seu monstro' : mon(a.alvo);
+  switch (a.t) {
+    case 'porta': return 'abre a porta…';
+    case 'saquear': return 'saqueia a sala…';
+    case 'fimTurno': return 'encerra o turno.';
+    case 'equipar': return `equipa ${nm}.`;
+    case 'desequipar': return `guarda ${nm} na mão.`;
+    case 'lutar': return 'ataca o monstro!';
+    case 'fugir': return 'tenta fugir…';
+    case 'encantar': return 'encanta o monstro…';
+    case 'ajuda': return `oferece ajuda por ${a.pede} ${a.pede === 1 ? 'tesouro' : 'tesouros'}.`;
+    case 'aceitar': return `aceita a ajuda de ${quem(a.de)}.`;
+    case 'recusar': return `recusa a ajuda de ${quem(a.de)}.`;
+    case 'contra': return `pede para ${quem(a.de)} ajudar por ${a.pede}.`;
+    case 'aceitarContra': return 'topa a proposta.';
+    case 'recusarContra': return 'recusa a proposta.';
+    case 'vender': return 'vende itens…';
+    case 'dar': return 'doa cartas que sobraram.';
+    case 'descartar': return 'descarta uma carta.';
+    case 'furia': return 'entra em fúria!';
+    case 'voo': return 'prepara o voo para fugir.';
+    case 'expulsar': return 'expulsa os mortos-vivos!';
+    case 'punhalada': return `dá uma punhalada em ${quem(c ? c.quem : 0)}!`;
+    case 'roubar': return `tenta roubar ${quem(a.alvo)}…`;
+    case 'abandonar': return 'larga uma carta.';
+    case 'jogar':
+      if (!k) return 'joga uma carta.';
+      if (k.tipo === 'monstro' && !c) return `procura encrenca com ${nm}!`;
+      if (k.tipo === 'maldicao') return `joga ${nm} em ${quem(a.alvo != null ? a.alvo : a.j)}!`;
+      if (k.tipo === 'reforco') return `joga ${nm} em ${seu} (${k.bonus > 0 ? '+' : ''}${k.bonus})!`;
+      if (k.tipo === 'errante') return 'solta um monstro errante na luta!';
+      if (k.tipo === 'classe' || k.tipo === 'raca') return `vira ${nm}.`;
+      if (k.tipo === 'nivel') return `usa ${nm} e sobe 1 nível.`;
+      if (k.tipo === 'uso' && a.lado) return `usa ${nm} (+${k.bonus} para ${a.lado === 'her' ? 'os heróis' : seu})!`;
+      if (a.alvo != null && k.ef === 'roubaNivel') return `usa ${nm} em ${quem(a.alvo)}!`;
+      return `joga ${nm}.`;
+  }
+  return '';
+}
+function acender(i, d) {
+  document.querySelectorAll('.op-j.age').forEach(x => { if (x.id !== 'op' + i) x.classList.remove('age'); });
+  const el = $('op' + i); if (!el) return;
+  el.classList.add('age'); clearTimeout(acender.t); acender.t = setTimeout(() => el.classList.remove('age'), d + 300);
+}
+function narrar(i, txt, d, espera) {
+  const el = $('narra'), p = E.jog[i]; if (!el) return;
+  el.innerHTML = `${p ? avatarHTML(p, 'p') : ''}<span>${esc(txt)}</span>`;
+  el.classList.toggle('espera', !!espera); el.classList.add('on');
+  document.body.classList.add('narrando');
+  clearTimeout(narrar.t); narrar.t = setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('narrando'); }, Math.max(1200, d));
+}
+function calarNarra() { const el = $('narra'); if (el) el.classList.remove('on'); document.body.classList.remove('narrando'); document.querySelectorAll('.balao').forEach(b => b.remove()); }
+function balao(i, txt, d) {
+  if (i === meu()) return;
+  const op = $('op' + i); if (!op || !txt) return;
+  document.querySelectorAll('.balao').forEach(b => b.remove());
+  const r = op.getBoundingClientRect(), b = document.createElement('div');
+  b.className = 'balao'; b.textContent = txt;
+  b.style.left = Math.max(110, Math.min(innerWidth - 110, r.left + r.width / 2)) + 'px'; b.style.top = r.bottom - 16 + 'px';
+  $('fx').appendChild(b); void b.offsetWidth; b.classList.add('on');
+  setTimeout(() => { b.classList.remove('on'); setTimeout(() => b.remove(), 300); }, Math.max(1200, d));
+}
+// carta jogada por outro: sai do painel, aparece grande no centro e voa até onde foi parar
+function mostrarJogada(jg, atraso) {
+  const html = cartaHTML(jg.k, 'palcoC'), f = Math.min(1, fator()), segura = 700 * fator();
+  palcoAte = Math.max(palcoAte, Date.now() + atraso + 380 * f + segura + 520 * f + 200);
+  setTimeout(() => {
+    const el = document.createElement('div'); el.className = 'palco'; el.innerHTML = html; $('fx').appendChild(el);
+    const w = el.offsetWidth, h = el.offsetHeight, ar = $('arena').getBoundingClientRect(), x0 = ar.left + ar.width / 2 - w / 2, y0 = Math.max(50, Math.min(innerHeight - h - 10, ar.top + ar.height / 2 - h / 2 + 20));
+    Object.assign(el.style, { left: x0 + 'px', top: y0 + 'px' });
+    const de = $('op' + jg.i), rd = de && de.getBoundingClientRect();
+    const ini = rd && rd.width ? `translate(${rd.left + rd.width / 2 - (x0 + w / 2)}px,${rd.top + rd.height / 2 - (y0 + h / 2)}px) scale(.2)` : 'scale(.6)';
+    el.animate([{ transform: ini, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380 * f, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+    setTimeout(() => {
+      const alvo = document.querySelector(jg.para.sel) || (jg.para.alt && document.querySelector(jg.para.alt)), ra = alvo && alvo.getBoundingClientRect();
+      if (!ra || !ra.width) { el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'both' }).onfinish = () => el.remove(); return; }
+      const some = jg.para.some && alvo.matches('.carta,.mi'); if (some) esconder(alvo);
+      const dx = ra.left + ra.width / 2 - (x0 + w / 2), dy = ra.top + ra.height / 2 - (y0 + h / 2), s = Math.max(.12, Math.min(1, ra.width / w));
+      el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(${s})`, opacity: some ? 1 : .35 }], { duration: 520 * f, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' }).onfinish = () => {
+        if (some) mostrarDeNovo(alvo);
+        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'both' }).onfinish = () => el.remove();
+      };
+    }, 380 * f + segura);
+  }, atraso);
+}
+function voarVerso(de, para, q, atraso) {
+  if (!de || !para) return;
+  const r1 = de.getBoundingClientRect(), r2 = para.getBoundingClientRect(); if (!r1.width) return;
+  const el = document.createElement('div'); el.className = 'voo verso-voo'; el.innerHTML = versoHTML(q);
+  const w = 34, h = 48; Object.assign(el.style, { left: r2.left + r2.width / 2 - w / 2 + 'px', top: r2.top + r2.height / 2 - h / 2 + 'px', width: w + 'px', height: h + 'px' });
+  $('fx').appendChild(el);
+  const dx = r1.left + r1.width / 2 - (r2.left + r2.width / 2), dy = r1.top + r1.height / 2 - (r2.top + r2.height / 2);
+  el.animate([{ transform: `translate(${dx}px,${dy}px) scale(1.6) rotate(-20deg)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: 'scale(.8) rotate(8deg)', opacity: 1, offset: .85 }, { transform: 'scale(.6)', opacity: 0 }],
+    { duration: 700, delay: atraso, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }).onfinish = () => el.remove();
+}
+function portaAbrindo() {
+  const p = $('montePorta'); if (!p) return;
+  const r = p.querySelector('.pilha').getBoundingClientRect(), el = document.createElement('div');
+  el.className = 'abre'; el.innerHTML = '<b class="luz"></b><i class="folha e"></i><i class="folha d"></i>';
+  Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  $('fx').appendChild(el); setTimeout(() => el.remove(), 1100);
+}
+function flutuar(x, y, txt, cls = '') {
+  const el = document.createElement('div'); el.className = 'flut ' + cls; el.textContent = txt;
+  Object.assign(el.style, { left: x + 'px', top: y + 'px' }); $('fx').appendChild(el); setTimeout(() => el.remove(), 1500);
+}
+function tremor() {
+  const b = document.body; b.classList.remove('tremor'); void b.offsetWidth; b.classList.add('tremor');
+  clearTimeout(tremor.t); tremor.t = setTimeout(() => b.classList.remove('tremor'), 900);
+}
+const filaAn = []; let anOcupado = false;
+function anunciar(tit, sub = '', tipo = '') { filaAn.push([tit, sub, tipo]); if (!anOcupado) proxAn(); }
+let palcoAte = 0;
+function proxAn() {
+  // espera a carta em destaque sair do centro
+  if (Date.now() < palcoAte) { anOcupado = true; return setTimeout(proxAn, palcoAte - Date.now()); }
+  const x = filaAn.shift(); if (!x) { anOcupado = false; return; }
+  anOcupado = true; const el = $('anuncio'); document.body.classList.add('anunciando');
+  el.className = 'an-' + x[2]; el.innerHTML = `<b>${x[0]}</b>${x[1] ? `<span>${x[1]}</span>` : ''}`;
+  void el.offsetWidth; el.classList.add('on');
+  setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('anunciando'); setTimeout(proxAn, 380); }, filaAn.length ? 1500 : 2300);
+}
+const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+const pips = v => Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[v].includes(i + 1) ? 'p' : ''}"></i>`).join('');
+function mostrarDado(d) {
+  const el = $('dado'), cubo = $('cubo'), tx = $('dtxt'), p = E.jog[d.j];
+  som('dado'); clearInterval(mostrarDado.i); clearTimeout(mostrarDado.t);
+  el.className = 'on rolando'; tx.textContent = `${p ? p.nome : ''} rola o dado…`;
+  const linha = [...E.log].reverse().find(l => l.includes('🎲'));
+  let k = 0;
+  mostrarDado.i = setInterval(() => {
+    cubo.innerHTML = pips(1 + (Math.random() * 6 | 0));
+    if (++k < 11) return;
+    clearInterval(mostrarDado.i); cubo.innerHTML = pips(d.v);
+    el.className = 'on ' + (d.ok ? 'ok' : 'nao');
+    tx.textContent = linha ? linha.replace(/^🎲\s*/, '') : (d.ok ? 'Deu certo!' : 'Não deu!');
+    mostrarDado.t = setTimeout(() => { el.className = ''; }, 2200);
+  }, 70);
+}
+
+// ===== Arrastar e soltar =====
+let arr = null, acabouArrasto = 0;
+addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('#leque .carta[data-cid]');
+  if (!el || !E || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  arr = { id: el.dataset.cid, el, x0: e.clientX, y0: e.clientY, pid: e.pointerId, ativo: false };
+});
+addEventListener('pointermove', e => {
+  if (!arr || e.pointerId !== arr.pid) return;
+  if (!arr.ativo) { if (Math.hypot(e.clientX - arr.x0, e.clientY - arr.y0) < 10) return; if (!comecarArrasto()) return; }
+  moverFantasma(e.clientX, e.clientY);
+});
+addEventListener('pointerup', e => { if (!arr || e.pointerId !== arr.pid) return; const a = arr; arr = null; if (a.ativo) soltar(a, e.clientX, e.clientY); });
+addEventListener('pointercancel', () => { if (arr && arr.ativo) devolver(arr); arr = null; });
+addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('#leque .carta[data-cid]');
+  if (el && Date.now() - acabouArrasto > 150) menuMao(el.dataset.cid);
+});
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('fundo').classList.contains('on') && E) fechar();
+  const el = document.activeElement;
+  if ((e.key === 'Enter' || e.key === ' ') && el && el.matches && el.matches('#leque .carta[data-cid]')) { e.preventDefault(); menuMao(el.dataset.cid); }
+});
+function comecarArrasto() {
+  const m = meu(), k = m >= 0 && E.jog[m].mao.find(x => x.id === arr.id);
+  if (!k) { arr = null; return false; }
+  arr.ativo = true; arr.k = k;
+  const g = document.createElement('div'); g.className = 'fantasma'; g.innerHTML = cartaHTML(k, 'p'); $('fx').appendChild(g); arr.g = g;
+  arr.el.classList.add('arrastando'); document.body.classList.add('arrastando');
+  marcarZonas(); return true;
+}
+function marcarZonas() {
+  document.querySelectorAll('[data-solta]').forEach(z => {
+    const a = jogadaSolta(arr.k, z.dataset.solta);
+    z.classList.toggle('pode-soltar', !!a && (typeof a === 'string' || !validar(a)));
+  });
+}
+function zonaEm(x, y) { const el = document.elementFromPoint(x, y); return el && el.closest('[data-solta]'); }
+function moverFantasma(x, y) {
+  const g = arr.g; g.style.transform = `translate(${x - 45}px,${y - 90}px) rotate(-5deg)`;
+  const z = zonaEm(x, y);
+  if (z !== arr.z) { if (arr.z) arr.z.classList.remove('sobre'); if (z) z.classList.add('sobre'); arr.z = z; }
+}
+function limparArrasto(a) {
+  document.querySelectorAll('.pode-soltar,.sobre').forEach(z => z.classList.remove('pode-soltar', 'sobre'));
+  document.body.classList.remove('arrastando'); if (a.el) a.el.classList.remove('arrastando');
+  acabouArrasto = Date.now();
+}
+function devolver(a) {
+  limparArrasto(a);
+  const g = a.g, r = a.el && a.el.isConnected ? a.el.getBoundingClientRect() : null;
+  if (r) g.animate([{}, { transform: `translate(${r.left}px,${r.top}px)`, opacity: .2 }], { duration: 260, easing: 'ease-in', fill: 'both' }).onfinish = () => g.remove();
+  else g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }).onfinish = () => g.remove();
+}
+function soltar(a, x, y) {
+  const z = zonaEm(x, y), jog = z && jogadaSolta(a.k, z.dataset.solta);
+  const erro = !jog ? (z ? 'essa carta não serve aí' : '') : typeof jog === 'string' ? '' : validar(jog);
+  if (!jog || erro) { if (erro) aviso(erro); devolver(a); return; }
+  limparArrasto(a);
+  a.g.animate([{ opacity: 1 }, { opacity: 0, transform: a.g.style.transform + ' scale(.7)' }], { duration: 240, fill: 'both' }).onfinish = () => a.g.remove();
+  if (jog === 'venda') telaVenda(a.k.id); else if (jog === 'menu') menuMao(a.k.id); else executar(jog);
+}
+// que jogada faz soltar a carta k na zona; 'menu' = precisa escolher
+function jogadaSolta(k, chave) {
+  const m = meu(), p = E.jog[m], c = E.combate, [z, n] = chave.split(':'), i = n == null ? null : +n, minha = E.vez === m;
+  if (z === 'descarte') return E.fase === 'caridade' && minha ? { t: 'dar', id: k.id } : { t: 'descartar', id: k.id };
+  if (z === 'vender') return k.valor > 0 && minha && !c ? 'venda' : null;
+  if (z === 'equip' || (z === 'jog' && i === m)) {
+    if (k.tipo === 'item') return { t: 'equipar', id: k.id };
+    if (['classe', 'raca', 'nivel'].includes(k.tipo)) return { t: 'jogar', id: k.id };
+    if (k.tipo === 'especial') return k.ef === 'jeitinho' ? 'menu' : { t: 'jogar', id: k.id };
+    if (k.ef === 'bau') return { t: 'jogar', id: k.id };
+    if (z === 'jog' && k.tipo === 'maldicao') return { t: 'jogar', id: k.id, alvo: i };
+    if (c && ['fumaca', 'duplicador'].includes(k.ef)) return { t: 'jogar', id: k.id };
+    return null;
+  }
+  if (z === 'jog') return k.tipo === 'maldicao' || k.ef === 'roubaNivel' ? { t: 'jogar', id: k.id, alvo: i } : null;
+  if (z === 'arena') return k.tipo === 'monstro' ? { t: 'jogar', id: k.id } : null;
+  if (!c) return null;
+  if (z === 'monstro' || z === 'mon') {
+    const alvo = i == null ? 0 : i;
+    if (z === 'mon' && c.monstros.length > 1 && (k.tipo === 'reforco' || k.ef === 'lampada' || k.ef === 'polimorfo')) return 'menu';
+    if (k.tipo === 'reforco' || k.ef === 'lampada' || k.ef === 'polimorfo') return { t: 'jogar', id: k.id, alvo };
+    if (k.tipo === 'uso' && !k.ef && k.bonus) return { t: 'jogar', id: k.id, lado: 'mon' };
+    if (k.ef === 'amizade') return { t: 'jogar', id: k.id };
+    if (k.tipo === 'errante') { const ms = p.mao.filter(x => x.tipo === 'monstro'); return ms.length === 1 ? { t: 'jogar', id: k.id, id2: ms[0].id } : ms.length ? 'menu' : null; }
+    if (k.tipo === 'monstro') { const er = p.mao.find(x => x.tipo === 'errante'); return er ? { t: 'jogar', id: er.id, id2: k.id } : null; }
+    if (k.tipo === 'maldicao') return { t: 'jogar', id: k.id, alvo: c.quem };
+    return null;
+  }
+  if (z === 'her') {
+    if (k.tipo === 'uso' && !k.ef && k.bonus) return { t: 'jogar', id: k.id, lado: 'her' };
+    if (['fumaca', 'duplicador', 'amizade'].includes(k.ef)) return { t: 'jogar', id: k.id };
+    return null;
+  }
+  return null;
+}
+
+// ===== Tutorial =====
+const TUTO_K = 'masmorrada.tuto';
+let tutoVistos = (() => { try { return JSON.parse(localStorage.getItem(TUTO_K)) || {}; } catch (e) { return {}; } })();
+const guardarTuto = () => { try { localStorage.setItem(TUTO_K, JSON.stringify(tutoVistos)); } catch (e) { /* sem armazenamento */ } };
+const TUTO = [
+  { k: 'porta', alvo: '#montePorta', se: (m) => E.vez === m && E.fase === 'inicio' && !E.combate, txt: 'Sua vez! Toque no monte de <b>PORTAS</b> para abrir a porta e ver o que tem lá dentro.' },
+  { k: 'lutar', alvo: '.combate', se: (m) => E.combate && E.combate.quem === m && !E.combate.janela, txt: 'Combate! Sua força (verde) precisa ser <b>maior</b> que a do monstro (vermelho). Mais forte? <b>Lutar!</b> Mais fraco? Use poções, aceite ajuda ou <b>Fuja</b> no dado.' },
+  { k: 'ultima', alvo: '#ultima', se: (m) => E.combate && E.combate.janela && !R.emCombate(E, m), txt: 'Última chance: alguém vai vencer. <b>Atrapalhar!</b> joga cartas contra ele; ou deixe passar.' },
+  { k: 'ajudar', alvo: '.barra', se: (m) => E.combate && !R.emCombate(E, m) && !E.combate.janela && E.combate.ajudante == null, txt: 'Outro jogador está lutando. Ofereça <b>ajuda</b> em troca de tesouros, ou arraste cartas até o monstro para atrapalhar.' },
+  { k: 'equipar', alvo: '#euEquip', se: (m, p) => !R.emCombate(E, m) && p.mao.some(k => k.tipo === 'item' && !R.podeEquipar(p, k)), txt: 'Itens dão força. <b>Arraste</b> um item da mão até o seu boneco (ou toque no item e escolha Equipar).' },
+  { k: 'porta2', alvo: '#acoes', se: (m) => E.vez === m && E.fase === 'porta2' && !E.combate, txt: 'Nenhum monstro? <b>Saqueie a sala</b> para pegar uma carta, ou arraste um monstro da mão até a mesa para procurar encrenca.' },
+  { k: 'vender', alvo: '#bVender', pos: '#acoes', se: (m, p) => E.vez === m && !E.combate && p.nivel < meta() - 1 && R.totalVenda(p, [...p.mao, ...p.equip].filter(k => k.valor > 0)) >= 1000, txt: 'Seus itens somam 1000 de ouro: <b>venda</b> para subir 1 nível.' },
+  { k: 'caridade', alvo: '#leque', se: (m) => E.vez === m && E.fase === 'caridade', txt: 'Cartas demais! Toque nas cartas (ou arraste para o descarte) para <b>doar</b> ao jogador de nível mais baixo.' },
+  { k: 'fim', alvo: '#acoes', se: (m) => E.vez === m && E.fase === 'depois' && !E.combate, txt: 'Arrume seus itens e toque em <b>Encerrar turno</b>.' },
+];
+function esconderTuto() { const el = $('tuto'); if (el) el.classList.remove('on'); document.querySelectorAll('.tuto-alvo').forEach(x => x.classList.remove('tuto-alvo')); }
+function tutorial() {
+  if (V && E && E !== V) return comV(tutorial);
+  const m = meu();
+  if (!E || E.fim || m < 0 || tutoVistos.pular || $('fundo').classList.contains('on')) return esconderTuto();
+  const p = E.jog[m], t = TUTO.find(x => !tutoVistos[x.k] && x.se(m, p)), alvo = t && document.querySelector(t.alvo);
+  if (!t || !alvo || !alvo.getClientRects().length) return esconderTuto();
+  const el = $('tuto');
+  if (el.dataset.k !== t.k) {
+    el.dataset.k = t.k;
+    el.innerHTML = `<p>${t.txt}</p><div class="op"><button class="mini pri" onclick="tutoOk('${t.k}')">Entendi</button><button class="mini" onclick="tutoPular()">Pular tutorial</button></div>`;
+  }
+  document.querySelectorAll('.tuto-alvo').forEach(x => { if (x !== alvo) x.classList.remove('tuto-alvo'); });
+  alvo.classList.add('tuto-alvo');
+  const r = ((t.pos && document.querySelector(t.pos)) || alvo).getBoundingClientRect(), w = Math.min(300, innerWidth - 20), h = el.offsetHeight || 120;
+  const emCima = r.top > h + 24, top = emCima ? r.top - h - 14 : Math.min(innerHeight - h - 8, r.bottom + 14);
+  const left = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2));
+  Object.assign(el.style, { left: left + 'px', top: top + 'px', width: w + 'px' });
+  el.style.setProperty('--seta', Math.max(16, Math.min(w - 16, r.left + r.width / 2 - left)) + 'px');
+  el.classList.toggle('baixo', !emCima); el.classList.add('on');
+}
+function tutoOk(k) { tutoVistos[k] = 1; guardarTuto(); $('tuto').dataset.k = ''; esconderTuto(); setTimeout(tutorial, 400); }
+function tutoPular() { tutoVistos.pular = 1; guardarTuto(); esconderTuto(); }
+
 // ===== Menus de carta =====
+function verCartaId(id) { const c = acharCarta(id); if (c) abrir(cartaHTML(c, 'g') + `<div class="op"><button onclick="fechar()">Fechar</button></div>`); }
 function verCarta(el) { const c = JSON.parse(el.dataset.c); abrir(cartaHTML(c, 'g') + `<div class="op"><button onclick="fechar()">Fechar</button></div>`); }
 function verJogador(i) {
   const p = E.jog[i];
-  abrir(`<h3>${esc(p.nome)} ${p.sexo === 'f' ? '♀' : '♂'} — nível ${p.nivel}</h3><p class="sub">Força ${R.forcaJog(E, i)} · ${p.mao.length} cartas na mão</p>
+  abrir(`<div class="perfilJ">${avatarHTML(p, 'g')}<div><h3>${esc(p.nome)} ${p.sexo === 'f' ? '♀' : '♂'} — nível ${p.nivel}</h3><p class="sub">💪 ${esc(contaForca(i))}<br>${p.mao.length} ${p.mao.length === 1 ? 'carta' : 'cartas'} na mão</p></div></div>
   <div class="grade">${[...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : []), ...p.equip].map(k => cartaHTML(k, R.reqOk(p, k) ? '' : 'inativo')).join('') || '<p class="tag">Nada na mesa.</p>'}</div>
   <div class="op"><button onclick="fechar()">Fechar</button></div>`);
 }
-function botao(rotulo, acao, cls = '') { return `<button class="${cls}" onclick='executar(${JSON.stringify(acao)})'>${rotulo}</button>`; }
+function botao(rotulo, acao, cls = '') { return `<button class="${cls}" onclick='executar(${JSON.stringify(acao).replace(/'/g, '&#39;')})'>${rotulo}</button>`; }
 function menuMao(id) {
-  const m = meu(), p = E.jog[m], k = p.mao.find(x => x.id === id); if (!k) return;
-  const c = E.combate, minha = E.vez === m, part = c && R.emCombate(E, m), outros = E.jog.map((q, i) => i).filter(i => i !== m);
+  const m = meu(); if (m < 0) return;
+  const p = E.jog[m], k = p.mao.find(x => x.id === id); if (!k) return;
+  const c = E.combate, minha = E.vez === m, part = c && R.emCombate(E, m), outros = E.jog.map((q, i) => i).filter(i => i !== m), mt = meta();
   let b = '', motivo = '';
-  if (E.fase === 'caridade' && minha) b += botao('Doar / descartar', { t: 'dar', id }, 'pri');
+  // caridade: a única coisa a fazer é doar
+  if (E.fase === 'caridade' && minha && !c) {
+    const menor = Math.min(...outros.map(i => E.jog[i].nivel)), eu_ = p.nivel <= menor;
+    return abrir(`<div class="menuCarta">${cartaHTML(k, 'g')}<div class="menuOp"><p class="motivo">Cartas demais: ${eu_ ? 'você é o nível mais baixo, então a carta vai para o descarte' : 'doe ao jogador de nível mais baixo'}.</p>
+      <div class="op col">${botao('🎁 Doar', { t: 'dar', id }, 'pri')}<button onclick="fechar()">Cancelar</button></div></div></div>`);
+  }
   switch (k.tipo) {
     case 'item': { const r = R.podeEquipar(p, k); if (part) motivo = 'Não dá para trocar de item no meio da luta.'; else if (r) motivo = 'Não dá para equipar: ' + r + '.'; else b += botao('Equipar', { t: 'equipar', id }, 'pri'); break; }
     case 'classe': case 'raca': b += botao('Assumir', { t: 'jogar', id }, 'pri'); break;
-    case 'nivel': b += botao('Subir 1 nível', { t: 'jogar', id }, 'pri'); break;
+    case 'nivel': if (p.nivel >= mt - 1) motivo = `Carta de nível não serve para chegar ao nível ${mt}.`; else b += botao('Subir 1 nível', { t: 'jogar', id }, 'pri'); break;
     case 'maldicao': b += `<p class="sub">Amaldiçoar quem?</p>` + E.jog.map((q, i) => botao(esc(q.nome) + (i === m ? ' (você)' : ''), { t: 'jogar', id, alvo: i }, i === m ? '' : 'perigo')).join(''); break;
-    case 'monstro': if (minha && E.fase === 'porta2') b += botao('Procurar encrenca', { t: 'jogar', id }, 'pri'); else motivo = 'Monstros da mão servem para procurar encrenca no seu turno ou para jogar com Monstro Errante.'; break;
+    case 'monstro': if (minha && E.fase === 'porta2' && !c) b += botao('Procurar encrenca', { t: 'jogar', id }, 'pri'); else motivo = 'Monstros da mão servem para procurar encrenca no seu turno ou para jogar com Monstro Errante.'; break;
     case 'errante': if (c) { const ms = p.mao.filter(x => x.tipo === 'monstro'); b += ms.length ? '<p class="sub">Qual monstro entra na luta?</p>' + ms.map(x => botao(`${x.e} ${esc(x.nome)} (${x.nivel})`, { t: 'jogar', id, id2: x.id }, 'perigo')).join('') : ''; if (!ms.length) motivo = 'Você precisa de um monstro na mão.'; } else motivo = 'Só serve durante um combate.'; break;
     case 'reforco': if (c) b += c.monstros.map((x, i) => botao(`Jogar em ${esc(x.carta.nome)}`, { t: 'jogar', id, alvo: i }, 'perigo')).join(''); else motivo = 'Só serve durante um combate.'; break;
     case 'especial':
@@ -209,7 +1049,7 @@ function menuMao(id) {
     case 'uso':
       if (k.ef === 'anel' || k.ef === 'dado') motivo = 'Essa carta age sozinha quando precisar. Deixe na mão.';
       else if (k.ef === 'bau') b += botao('Abrir', { t: 'jogar', id }, 'pri');
-      else if (k.ef === 'roubaNivel') b += outros.map(i => botao(`Tirar de ${esc(E.jog[i].nome)} (${E.jog[i].nivel})`, { t: 'jogar', id, alvo: i }, 'pri')).join('');
+      else if (k.ef === 'roubaNivel') { if (p.nivel >= mt - 1) motivo = `Não serve para chegar ao nível ${mt}.`; else b += outros.map(i => botao(`Tirar de ${esc(E.jog[i].nome)} (${E.jog[i].nivel})`, { t: 'jogar', id, alvo: i }, 'pri')).join(''); }
       else if (!c) motivo = 'Só serve durante um combate.';
       else if (k.ef === 'fumaca' || k.ef === 'duplicador') { if (part) b += botao('Usar', { t: 'jogar', id }, 'pri'); else motivo = 'Só quem está lutando pode usar.'; }
       else if (k.ef === 'amizade') b += botao('Acabar com a luta', { t: 'jogar', id }, 'pri');
@@ -225,8 +1065,9 @@ function menuMao(id) {
   }
   if (c && !part && R.temCl(p, 'ladino') && !c.punhal[m]) b += botao('🗡️ Descartar para Punhalada (−2 nos heróis)', { t: 'punhalada', id });
   if (R.temCl(p, 'ladino') && !part) b += `<button onclick="menuRoubo('${id}')">🗡️ Descartar para tentar roubar</button>`;
+  if (k.valor > 0 && minha && !c && ['inicio', 'porta2', 'depois'].includes(E.fase) && p.nivel < mt - 1) b += `<button onclick="telaVenda('${id}')">💰 Vender</button>`;
   b += botao('Descartar', { t: 'descartar', id });
-  abrir(cartaHTML(k, 'g') + (motivo ? `<p class="motivo">${motivo}</p>` : '') + `<div class="op">${b}<button onclick="fechar()">Cancelar</button></div>`);
+  abrir(`<div class="menuCarta">${cartaHTML(k, 'g')}<div class="menuOp">${motivo ? `<p class="motivo">${motivo}</p>` : ''}<div class="op col">${b}<button onclick="fechar()">Cancelar</button></div></div></div>`);
 }
 function menuRoubo(id) {
   const m = meu(), alvos = E.jog.map((q, i) => [q, i]).filter(([q, i]) => i !== m && q.equip.some(k => !k.grande));
@@ -236,73 +1077,102 @@ function menuRoubo(id) {
 }
 function menuEquip(id) {
   const p = E.jog[meu()], k = p.equip.find(x => x.id === id); if (!k) return;
-  abrir(cartaHTML(k, 'g') + (R.reqOk(p, k) ? '' : '<p class="motivo">Você não cumpre o requisito: este item não conta.</p>') + `<div class="op">${botao('Guardar na mão', { t: 'desequipar', id })}<button onclick="fechar()">Fechar</button></div>`);
+  abrir(`<div class="menuCarta">${cartaHTML(k, 'g')}<div class="menuOp">${R.reqOk(p, k) ? '' : '<p class="motivo">Você não cumpre o requisito: este item não conta.</p>'}<div class="op col">${botao('Guardar na mão', { t: 'desequipar', id })}<button onclick="fechar()">Fechar</button></div></div></div>`);
 }
 function menuIdentidade(qual, id) {
   const p = E.jog[meu()], k = (qual === 'raca' ? p.racas : p.classes).find(x => x.id === id); if (!k) return;
-  abrir(cartaHTML(k, 'g') + `<div class="op">${botao('Largar ' + (qual === 'raca' ? 'raça' : 'classe'), { t: 'abandonar', qual, id }, 'perigo')}<button onclick="fechar()">Fechar</button></div>`);
+  abrir(`<div class="menuCarta">${cartaHTML(k, 'g')}<div class="menuOp"><div class="op col">${botao('Largar ' + (qual === 'raca' ? 'raça' : 'classe'), { t: 'abandonar', qual, id }, 'perigo')}<button onclick="fechar()">Fechar</button></div></div></div>`);
 }
 let vendaSel = new Set();
-function telaVenda() {
+function telaVenda(pre) {
   const p = E.jog[meu()]; vendaSel = new Set();
   const itens = [...p.mao, ...p.equip].filter(k => k.valor > 0);
-  abrir(`<h3>Vender itens</h3><p class="sub">Cada 1000 de ouro = 1 nível (não leva ao nível 10).${R.temRa(p, 'gnomo') && !p.vendeu ? ' Halfling: o item mais caro vale o dobro.' : ''}</p>
+  abrir(`<h3>💰 Vender itens</h3><p class="sub">Cada 1000 de ouro = 1 nível (não leva ao nível ${meta()}).${R.temRa(p, 'gnomo') && !p.vendeu ? ' Halfling: o item mais caro vale o dobro.' : ''}</p>
   <div class="venda">${itens.map(k => cartaHTML(k, 'p', `data-id="${k.id}" onclick="marcarVenda(this)"`)).join('') || '<p>Nenhum item com valor.</p>'}</div>
-  <p id="vTotal" class="sub">Total: 0 de ouro</p><div class="op"><button class="pri" id="bVender" disabled onclick="executar({t:'vender',ids:[...vendaSel]})">Vender</button><button onclick="fechar()">Cancelar</button></div>`);
+  <p id="vTotal" class="sub">Total: 0 de ouro</p><div class="op"><button class="pri" id="bVend" disabled onclick="executar({t:'vender',ids:[...vendaSel]})">Vender</button><button onclick="fechar()">Cancelar</button></div>`);
+  if (pre) { const el = document.querySelector(`.venda [data-id="${pre}"]`); if (el) marcarVenda(el); }
 }
 function marcarVenda(el) {
   const id = el.dataset.id; vendaSel.has(id) ? vendaSel.delete(id) : vendaSel.add(id); el.classList.toggle('marc');
   const p = E.jog[meu()], cartas = [...p.mao, ...p.equip].filter(k => vendaSel.has(k.id)), t = R.totalVenda(p, cartas);
-  $('vTotal').textContent = `Total: ${t} de ouro = ${Math.floor(t / 1000)} ${Math.floor(t / 1000) === 1 ? 'nível' : 'níveis'}`; $('bVender').disabled = t < 1000;
+  $('vTotal').textContent = `Total: ${t} de ouro = ${Math.floor(t / 1000)} ${Math.floor(t / 1000) === 1 ? 'nível' : 'níveis'}`; $('bVend').disabled = t < 1000;
 }
 
-function abrir(h) { $('caixa').innerHTML = h; $('fundo').classList.add('on'); }
-function fechar() { $('fundo').classList.remove('on'); }
-$('fundo').addEventListener('click', e => { if (e.target === $('fundo') && E) fechar(); });
-function alternarSom() { $('bSom').textContent = Som.alternar() ? 'Som: não' : 'Som: sim'; }
+let abertoEm = 0;
+function abrir(h) { $('caixa').innerHTML = h; $('fundo').classList.add('on'); abertoEm = Date.now(); esconderTuto(); }
+function fechar() { $('fundo').classList.remove('on'); setTimeout(tutorial, 300); }
+$('fundo').addEventListener('click', e => { if (e.target === $('fundo') && E && Date.now() - abertoEm > 350) fechar(); });
+function alternarSom() { if (typeof Som === 'undefined') return; const mudo = Som.alternar(); botoesSom(); return mudo; }
+function alternarMusica() {
+  if (typeof Som === 'undefined' || !temF(Som, 'alternarMusica')) return aviso('música ainda não disponível');
+  const off = Som.alternarMusica(); botoesSom(); aviso(off ? 'música desligada' : 'música ligada');
+}
+function botoesSom() {
+  if (typeof Som === 'undefined') return;
+  $('bSom').textContent = Som.mudo ? '🔇' : '🔊'; $('bSom').title = Som.mudo ? 'Som desligado' : 'Som ligado';
+  const b = $('bMus'), off = !!Som.musicaOff;
+  if (b) { b.classList.toggle('off', off || Som.mudo); b.title = off ? 'Música desligada' : 'Música ligada'; }
+}
+addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) som('clique'); }, true);
+addEventListener('resize', () => { clearTimeout(arrumarLeque.t); arrumarLeque.t = setTimeout(() => { arrumarLeque(); tutorial(); }, 120); });
 
 // ===== Menu e fim =====
-let fimMostrado = false;
 function telaInicio() {
   E = null; fimMostrado = false; ultimoN = -1; desenhar(); $('msg').textContent = '';
-  const nome = localStorage.getItem('masmorrada.nome') || 'Você', sx = localStorage.getItem('masmorrada.sexo') || 'm';
-  abrir(`<h2 class="logo">MASMORRADA</h2><p class="sub">Uma masmorra cheia de monstros ridículos. Arrume equipamento, encare o que sair de cada porta, fuja quando precisar e seja o primeiro no nível 10.</p>
-  <label>Seu nome: <input id="nNome" value="${esc(nome)}" maxlength="14" size="12"></label>
-  <label>Herói: <select id="nSexo"><option value="m" ${sx === 'm' ? 'selected' : ''}>♂ Homem</option><option value="f" ${sx === 'f' ? 'selected' : ''}>♀ Mulher</option></select></label>
-  <label>Adversários (bots): <select id="nBots">${[1, 2, 3, 4, 5].map(i => `<option ${i === 3 ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
-  <div class="op"><button class="pri" onclick="iniciar()">Jogar contra bots</button><button onclick="telaOnline()">Online com amigos</button><button onclick="mostrarRegras(true)">Regras</button></div>`);
+  const nome = localStorage.getItem('masmorrada.nome') || 'Você', sx = localStorage.getItem('masmorrada.sexo') || 'm', curta = localStorage.getItem('masmorrada.curta') === '1';
+  abrir(`<h2 class="logo">MASMORRADA</h2><p class="sub">Uma masmorra cheia de monstros ridículos. Arrume equipamento, encare o que sair de cada porta, fuja quando precisar e seja o primeiro a chegar ao nível máximo.</p>
+  <div class="form"><label>Seu nome <input id="nNome" value="${esc(nome)}" maxlength="14" size="12"></label>
+  <label>Herói <select id="nSexo"><option value="m" ${sx === 'm' ? 'selected' : ''}>♂ Homem</option><option value="f" ${sx === 'f' ? 'selected' : ''}>♀ Mulher</option></select></label>
+  <label>Adversários <select id="nBots">${[1, 2, 3, 4, 5].map(i => `<option ${i === 3 ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+  <label>Velocidade dos bots <select id="nVel" onchange="mudarVel(this.value)">${Object.entries(VEL).map(([k, v]) => `<option value="${k}" ${k === vel ? 'selected' : ''}>${v[1]} ${v[2]}</option>`).join('')}</select></label>
+  <label class="chk"><input type="checkbox" id="nCurta" ${curta ? 'checked' : ''}> Partida curta (vence no nível 8)</label>
+  <label class="chk"><input type="checkbox" id="nTuto" ${tutoVistos.pular ? '' : 'checked'}> Dicas de tutorial</label></div>
+  <div class="op"><button class="pri grande" onclick="iniciar()">⚔️ Jogar contra bots</button><button onclick="telaOnline()">🌐 Online</button><button onclick="mostrarRegras(true)">📖 Regras</button></div>`);
 }
 const NOMES_BOT = ['Brutus', 'Dona Zica', 'Tobias', 'Maga Lu', 'Seu Juca', 'Pipoca'];
 function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }
 function iniciar() {
-  const eu_ = guardarPerfil(), n = +$('nBots').value;
+  const eu_ = guardarPerfil(), n = +$('nBots').value, curta = $('nCurta').checked;
+  localStorage.setItem('masmorrada.curta', curta ? '1' : '0');
+  if ($('nTuto').checked && tutoVistos.pular) tutoVistos = {}; else if (!$('nTuto').checked) tutoVistos.pular = 1;
+  guardarTuto();
   const bots = [...NOMES_BOT].sort(() => Math.random() - .5).slice(0, n).map(nome => ({ nome, bot: true }));
-  E = R.novoEstado([{ ...eu_, bot: false }, ...bots]); fimMostrado = false; ultimoN = -1; fechar(); desenhar();
+  E = R.novoEstado([{ ...eu_, bot: false }, ...bots], curta ? { meta: 8 } : undefined); fimMostrado = false; ultimoN = -1; fechar(); desenhar();
+  som('embaralhar');
 }
 function mostrarFim() {
-  fimMostrado = true; const ord = E.jog.map((p, i) => [p, i]).sort((a, b) => b[0].nivel - a[0].nivel);
-  if (E.venceu === meu()) Som.vitoria();
-  abrir(`<h2>🏆 ${esc(E.jog[E.venceu].nome)} venceu!</h2>${ord.map(([p], i) => `<div class="placar"><span>${i + 1}º ${esc(p.nome)}</span><b>nível ${p.nivel}</b></div>`).join('')}
-  <div class="op"><button class="pri" onclick="ON?sairOnline():telaInicio()">${ON ? 'Sair da sala' : 'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
+  fimMostrado = true; const ord = E.jog.map((p, i) => [p, i]).sort((a, b) => (b[1] === E.venceu) - (a[1] === E.venceu) || b[0].nivel - a[0].nivel);
+  const on = typeof ON !== 'undefined' && ON;
+  abrir(`<h2 class="fimT">🏆 ${esc(E.jog[E.venceu].nome)} venceu!</h2>${ord.map(([p, i], k) => `<div class="placar ${i === meu() ? 'eu' : ''}"><span>${k + 1}º ${avatarHTML(p, 'p')} ${esc(p.nome)}</span><b>nível ${p.nivel}</b></div>`).join('')}
+  <div class="op"><button class="pri" onclick="${on ? 'sairOnline()' : 'telaInicio()'}">${on ? 'Sair da sala' : 'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
 }
 function mostrarRegras(voltar) {
+  const mt = meta();
   abrir(`<h3>Regras</h3><div id="regras">
-  <p>Todos começam no <b>nível 1</b> com 4 cartas de Porta e 4 de Tesouro. Vence quem chegar ao <b>nível 10</b> — e o último nível só vem derrotando um monstro.</p>
+  <p>Todos começam no <b>nível 1</b> com 4 cartas de Porta e 4 de Tesouro. Vence quem chegar ao <b>nível ${E ? mt : 10}</b>${E ? '' : ' (8 na partida curta)'} — e o último nível só vem derrotando um monstro.</p>
   <h4>Seu turno</h4><ol><li><b>Abra a porta</b>: a carta vira para cima. Monstro = luta. Maldição = pega você. Outra carta vai para a sua mão.</li>
   <li>Se não apareceu monstro: jogue um monstro da mão para <b>procurar encrenca</b>, ou <b>saqueie a sala</b> (pega 1 porta escondida).</li>
   <li><b>Caridade</b>: no fim do turno, se tiver mais de 5 cartas (6 para Anão), doe o excesso para quem tiver o menor nível (se for você, descarte).</li></ol>
   <p>Fora de combate você pode equipar itens, assumir classe e raça, usar cartas de nível e <b>vender itens</b> (1000 de ouro = 1 nível) no seu turno.</p>
   <h4>Combate</h4><p>Sua força = nível + itens. Precisa ser <b>maior</b> que a do monstro (empate é do monstro, menos para o Guerreiro). Vencendo, sobe 1 nível por monstro (2 nos grandes) e pega os tesouros. Antes do golpe final, os outros têm uns segundos para atrapalhar.</p>
-  <p>Perdendo, você pode <b>pedir ajuda</b> (alguém oferece ajuda em troca de tesouros e você aceita) ou <b>fugir</b>: role o dado, 5 ou 6 escapa. Quem não escapa sofre a <b>coisa ruim</b> do monstro.</p>
+  <p>Perdendo, você pode <b>pedir ajuda</b> (alguém oferece ajuda em troca de tesouros; você aceita, recusa ou faz contraoferta) ou <b>fugir</b>: role o dado, 5 ou 6 escapa. Quem não escapa sofre a <b>coisa ruim</b> do monstro.</p>
   <p>Qualquer um pode jogar poções a favor de qualquer lado, reforçar o monstro, soltar um Monstro Errante e amaldiçoar alguém a qualquer hora.</p>
   <h4>Itens</h4><p>1 na cabeça, 1 armadura, 1 nos pés, até 2 mãos, e só 1 item grande (Anão pode mais). Item com requisito só conta para quem cumpre.</p>
   <h4>Classes e raças</h4><p>${Object.values(R.CLASSES).map(k => `<b>${k[1]} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p><p>${Object.values(R.RACAS).map(k => `<b>${k[1]} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p>
-  <p>Super-Herói permite duas classes; Mestiço, duas raças. Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p></div>
+  <p>Super-Herói permite duas classes; Mestiço, duas raças. Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p>
+  <h4>Controles</h4><p>Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela.</p>
+  <h4>Créditos</h4><p class="creditos">Ícones: game-icons.net (CC BY 3.0). Sons e músicas: Kenney.nl, rubberduck, RandomMind (CC0).</p></div>
   <div class="op"><button onclick="${voltar || !E ? 'telaInicio()' : 'fechar()'}">Voltar</button></div>`);
 }
 
 // ----- começo -----
-if (typeof Som !== 'undefined') $('bSom').textContent = Som.mudo ? 'Som: não' : 'Som: sim';
+botoesSom(); mudarVel(vel);
+{
+  const mesa = arte('mesa'); if (mesa && !String(mesa).trim().startsWith('<')) $('meio').style.setProperty('--mesa', urlCss(mesa));
+  const tocha = arte('tocha'); if (tocha && !String(tocha).trim().startsWith('<')) document.querySelectorAll('.tocha').forEach(t => { t.classList.add('img'); t.style.backgroundImage = urlCss(tocha); });
+}
+try { const l = localStorage.getItem('masmorrada.log'); document.body.classList.add(l === '0' ? 'log-fechado' : 'log-aberto'); } catch (e) { document.body.classList.add('log-aberto'); }
+if (innerWidth <= 700) { document.body.classList.remove('log-aberto'); document.body.classList.add('log-fechado'); }
 const p0 = new URLSearchParams(location.search).get('sala') || localStorage.getItem('masmorrada.sala');
 if (p0 && /^[A-Z0-9]{1,8}$/.test(p0)) { telaInicio(); abrir(`<h3>Voltar para a sala ${p0}?</h3><div class="op"><button class="pri" onclick="entrarSala('${p0}')">Entrar</button><button onclick="sairOnline()">Não</button></div><p id="oErro" class="erro"></p>`); }
 else telaInicio();

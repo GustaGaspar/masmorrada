@@ -1,0 +1,29 @@
+Sons da Masmorrada - origem e licença
+Todos os arquivos desta pasta são CC0 1.0 (domínio público, uso comercial livre, crédito não obrigatório).
+https://creativecommons.org/publicdomain/zero/1.0/
+Os arquivos foram convertidos para OGG mono 32 kHz, normalizados e às vezes cortados.
+
+Kenney (kenney.nl) - CC0
+  RPG Audio        https://kenney.nl/assets/rpg-audio
+    porta1/2 (doorOpen_1/2), rangido1/2 (creak1/3), lamina1/2 (drawKnife1/2), golpe3 (chop),
+    moedas1/2 (handleCoins, handleCoins2), trinco (metalLatch)
+  Casino Audio     https://kenney.nl/assets/casino-audio
+    carta1-3 (card-place-1/2/3), carta4 (card-slide-2), embaralhar1 (card-shuffle, cortado),
+    embaralhar2 (card-fan-1), dado1-3 (dice-throw-1/2/3)
+  Impact Sounds    https://kenney.nl/assets/impact-sounds
+    golpe1/2 (impactPunch_heavy_000/002), queda (impactSoft_heavy_001),
+    alerta1/2 (impactBell_heavy_000/003)
+  Interface Sounds https://kenney.nl/assets/interface-sounds
+    clique1/2 (select_001/002), msg1/2 (pluck_001/002)
+  Music Jingles    https://kenney.nl/assets/music-jingles
+    nivel1 (jingles_PIZZI10), nivel2 (jingles_STEEL10), vitoria (jingles_STEEL02),
+    ruim1 (jingles_PIZZI09), ruim2 (jingles_STEEL09), maldicao1 (jingles_SAX14),
+    maldicao2 (jingles_SAX01), morte (jingles_STEEL01), vez (jingles_PIZZI08)
+
+rubberduck - "80 CC0 creature SFX" - CC0
+  https://opengameart.org/content/80-cc0-creature-sfx
+    monstro1-3 (roar_01/02/03), monstro4 (monster_01)
+
+RandomMind - CC0 (OpenGameArt)
+  musica_taverna    "Medieval: Minstrel Dance" (Loop_Minstrel_Dance)  https://opengameart.org/content/medieval-minstrel-dance
+  musica_exploracao "Medieval: Exploration"                          https://opengameart.org/content/medieval-exploration

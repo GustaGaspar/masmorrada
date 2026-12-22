@@ -3,25 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#140d08">
 <title>Masmorrada</title>
-<link rel="stylesheet" href="estilo.css?v=1">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
-<div id="tochas"></div>
-<div id="topo"><h1>MASMORRADA</h1><div id="msg"></div><button id="bSom" onclick="alternarSom()">Som</button><button onclick="mostrarRegras()">Regras</button><button onclick="ON?sairOnline():telaInicio()">Menu</button></div>
+<div id="parede"></div>
+<div id="topo"><h1>MASMORRADA</h1><div id="msg"></div>
+  <button id="bVel" onclick="trocarVel()" title="Velocidade dos bots">▶<span class="rot"> Normal</span></button>
+  <button id="bMus" onclick="alternarMusica()" title="Música">🎵</button><button id="bSom" onclick="alternarSom()" title="Som">🔊</button>
+  <button id="bLog" onclick="alternarLog()" title="Registro de jogadas">📜<span class="rot"> Registro</span></button>
+  <button onclick="mostrarRegras()" title="Regras">📖<span class="rot"> Regras</span></button>
+  <button onclick="typeof ON!=='undefined'&&ON?sairOnline():telaInicio()" title="Menu">☰<span class="rot"> Menu</span></button></div>
 <div id="outros"></div>
 <div id="meio">
+  <div class="tocha e"><i></i></div><div class="tocha d"><i></i></div>
   <div id="montes"></div>
   <div id="arena"></div>
-  <div id="log"></div>
+  <div id="narra" aria-live="polite"></div>
+  <div id="log"><div class="logT">📜 Registro <button class="mini" onclick="alternarLog()" title="Fechar">✕</button></div><div id="logL"></div></div>
 </div>
-<div id="eu"></div>
-<div id="dado"></div>
+<div id="eu">
+  <div id="euFicha"></div>
+  <div id="euEquip" data-solta="equip"></div>
+  <div id="euMao"><div id="maoRot"></div><div id="leque"></div></div>
+</div>
+<div id="fx"></div>
+<div id="vinheta"></div>
+<div id="anuncio"></div>
+<div id="tuto"></div>
+<div id="dado"><div class="cubo" id="cubo"></div><div class="dtxt" id="dtxt"></div></div>
 <div id="aviso"></div>
 <div id="fundo"><div id="caixa"></div></div>
-<script src="regras.js?v=1"></script>
-<script src="sons.js?v=1"></script>
-<script src="online.js?v=1"></script>
-<script src="jogo.js?v=1"></script>
+<script src="regras.js?v=3"></script>
+<script src="sons.js?v=3"></script>
+<script src="arte.js?v=3"></script>
+<script src="online.js?v=3"></script>
+<script src="jogo.js?v=4"></script>
 </body>
 </html>

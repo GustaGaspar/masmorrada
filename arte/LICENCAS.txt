@@ -1,0 +1,11 @@
+Arte da Masmorrada
+
+Ilustrações das cartas, versos, retratos, mesa e tocha: desenhados por código em canvas (arte.js), feitos para este jogo.
+
+Ícones usados dentro das ilustrações (silhuetas, recoloridas e sombreadas):
+  game-icons.net — https://game-icons.net
+  Licença: Creative Commons Attribution 3.0 (CC BY 3.0) — https://creativecommons.org/licenses/by/3.0/
+  Autores: Lorc, Delapouite, Skoll, Cathelineau, John Redman, Lucas (lucasms), Sbed e demais
+  colaboradores listados em https://game-icons.net/about.html
+  Alterações: caminhos convertidos para coordenadas absolutas arredondadas, cores, contorno e sombreado.
+  Crédito obrigatório: manter esta nota e citar "Ícones: game-icons.net (CC BY 3.0)" nos créditos do jogo.
