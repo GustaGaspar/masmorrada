@@ -185,7 +185,7 @@ function passo() {
   // última chance: mais tempo para quem está lendo
   if (c && c.janela && c.janela !== janelaVista) {
     janelaVista = c.janela;
-    if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i))) c.janela.ate += { lenta: 30000, normal: 20000, rapida: 10000 }[vel];
+    if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && R.podeInterferir(E, i))) c.janela.ate = agora + 120000;
   }
   // cada oferta nova de ajuda reinicia o tempo de negociar
   const neg = c ? JSON.stringify([c.ofertas, c.contras]) : '';
@@ -199,8 +199,9 @@ function passo() {
   if (botPend && botPend.fase === 0 && ocioso() && agora >= proxBot) {
     const a = botPend.a, cc = E.combate;
     // bot que vai fugir espera um pouco: um humano pode querer ajudar
-    const espera = cc && a.j === cc.quem && !cc.janela && cc.ajudante == null && ['fugir', 'encantar'].includes(a.t) && humanoDeFora()
-      && agora - Math.max(cc.inicio, negDesde) < { lenta: 40000, normal: 30000, rapida: 15000 }[vel];
+    const faltaDecidir = cc && E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && cc.ofertas[i] == null && !(cc.semAjuda || {})[i]);
+    const espera = cc && a.j === cc.quem && !cc.janela && cc.ajudante == null && ['fugir', 'encantar', 'aceitar', 'contra'].includes(a.t) && faltaDecidir
+      && agora - Math.max(cc.inicio, negDesde) < { lenta: 90000, normal: 60000, rapida: 40000 }[vel];
     if (espera) botPend = null;
     else if (validarBot(a)) botPend = null;
     else { botPend.fase = 1; botPend.ate = agora + 600 * fator(); anteciparBot(a); }
@@ -355,7 +356,7 @@ function htmlCombate(m) {
   let barra = '', ult = '';
   if (c.janela) {
     const fl = Math.max(0, c.janela.ate - Date.now()), pode = !part && m >= 0 && !c.janela.ok[m];
-    ult = `<div id="ultima" class="ultima"><div class="ucont" id="ucont" data-vivo>${Math.ceil(fl / 1000)}</div><div class="utxt"><b>${esc(quem.nome)} vai vencer!</b><span>Última chance para atrapalhar a luta.</span><div class="relogio"><i id="relogio" data-vivo></i></div></div>
+    ult = `<div id="ultima" class="ultima"><div class="ucont" id="ucont" data-vivo>${tempoTxt(fl)}</div><div class="utxt"><b>${esc(quem.nome)} vai vencer!</b><span>Última chance para atrapalhar a luta.</span><div class="relogio"><i id="relogio" data-vivo></i></div></div>
       ${pode ? `<div class="ubot"><button class="perigo grande" onclick="telaAtrapalhar()">😈 Atrapalhar!</button><button onclick="executar({t:'ok'})">Deixar passar</button></div>` : `<span class="uesp">${part ? 'Segure firme…' : 'Você deixou passar.'}</span>`}</div>`;
   } else if (c.quem === m) {
     const b = R.bonusFuga(E, m, c.monstros[0]), precisa = Math.max(1, 5 - b);
@@ -370,6 +371,7 @@ function htmlCombate(m) {
     else {
       const t = R.tesourosCombate(E);
       barra += `<span class="oferta">🤝 Ajudar por <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.ceil(t / 2) ? 'selected' : ''}>${i}</option>`).join('')}</select> tesouros <button class="mini pri" onclick="executar({t:'ajuda',pede:+$('pede').value})">Oferecer</button></span>`;
+      if (!(c.semAjuda || {})[m]) barra += `<button class="mini" onclick="executar({t:'semAjuda'})">Não vou ajudar</button>`;
     }
   }
   const t = R.tesourosCombate(E);
@@ -415,6 +417,7 @@ function cartaMaisFraca(p) {
   const v = k => k.tipo === 'nivel' ? 12 : k.tipo === 'uso' ? 6 + (k.bonus || 0) : k.tipo === 'item' ? 5 + k.bonus : k.tipo === 'monstro' ? 2 : 1;
   return [...p.mao].sort((a, b) => v(a) - v(b))[0];
 }
+function tempoTxt(ms) { const s = Math.ceil(ms / 1000); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : String(s); }
 function desenharRelogio() {
   const S = V || E, c = S && S.combate; if (!c || !c.janela) return;
   // o anfitrião pode ter esticado o prazo depois da foto
@@ -423,7 +426,7 @@ function desenharRelogio() {
   if (desenharRelogio.k !== k) { desenharRelogio.k = k; desenharRelogio.max = 9000; }
   desenharRelogio.max = Math.max(desenharRelogio.max, fl);
   if (el) el.style.width = (100 * fl / desenharRelogio.max).toFixed(1) + '%';
-  if (n) { const s = String(Math.ceil(fl / 1000)); if (n.textContent !== s) { n.textContent = s; n.classList.remove('bate'); void n.offsetWidth; n.classList.add('bate'); } }
+  if (n) { const s = tempoTxt(fl); if (n.textContent !== s) n.textContent = s; n.classList.toggle('fim', fl < 10000); }
 }
 
 // ===== Minha área =====

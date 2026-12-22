@@ -563,6 +563,11 @@ function aplicar(E, a, agora) {
         c.ajudante = a.de; c.pede = c.ofertas[a.de]; c.ofertas = {}; c.contras = {}; c.janela = null;
         log(E, `${p.nome} aceitou a ajuda de ${E.jog[a.de].nome}.`); return '';
       }
+      case 'semAjuda': {
+        if (!c || emCombate(E, j) || c.ajudante != null) return 'agora não';
+        (c.semAjuda || (c.semAjuda = {}))[j] = 1; delete c.ofertas[j];
+        log(E, `${p.nome} não vai ajudar.`); return '';
+      }
       case 'recusar': { if (!c || c.quem !== j) return 'agora não'; delete c.ofertas[a.de]; delete contras()[a.de]; return ''; }
       // contraoferta: quem luta propõe outro preço a quem ofereceu ajuda
       case 'contra': {
