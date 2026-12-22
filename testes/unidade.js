@@ -62,6 +62,11 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(R.aplicar(E, { t: 'contra', j: 0, de: 1, pede: 1 }, 0) !== '', 'sem oferta não há contra');
   ok(R.aplicar(E, { t: 'ajuda', j: 1, pede: 3 }, 0) === '', 'oferta');
   ok(R.aplicar(E, { t: 'contra', j: 1, de: 1, pede: 1 }, 0) !== '', 'só quem luta faz contra');
+  if (R.faltaVotar(E).length) {
+    ok(R.aplicar(E, { t: 'contra', j: 0, de: 1, pede: 1 }, 0) !== '' && R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0) !== '', 'espera todos responderem');
+    R.faltaVotar(E).forEach(i => R.aplicar(E, { t: 'semAjuda', j: i }, 0));
+  }
+  ok(R.faltaVotar(E).length === 0, 'todos responderam');
   ok(R.aplicar(E, { t: 'contra', j: 0, de: 1, pede: 1 }, 0) === '' && E.combate.contras[1] === 1, 'contra guardada');
   ok(R.aplicar(E, { t: 'recusarContra', j: 1 }, 0) === '' && E.combate.contras[1] == null && E.combate.ofertas[1] === 3, 'recusar mantém a oferta original');
   R.aplicar(E, { t: 'contra', j: 0, de: 1, pede: 2 }, 0);
@@ -76,6 +81,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   R.aplicar(E, { t: 'porta', j: 0 }, 0);
   R.aplicar(E, { t: 'ajuda', j: 1, pede: 3 }, 0);
   ok(E.combate.ofertas[1] === 0, 'joelheira zera oferta');
+  R.faltaVotar(E).forEach(i => R.aplicar(E, { t: 'semAjuda', j: i }, 0));
   R.aplicar(E, { t: 'contra', j: 0, de: 1, pede: 2 }, 0);
   ok(E.combate.contras[1] === 0, 'joelheira zera contra');
 }

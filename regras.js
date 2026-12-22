@@ -327,7 +327,7 @@ function bonusFuga(E, j, m) {
 }
 
 function iniciarCombate(E, j, carta, agora) {
-  E.combate = { quem: j, ajudante: null, pede: 0, ofertas: {}, contras: {}, monstros: [{ carta, ref: [] }], her: 0, mon: 0, ef: [], usados: [], fumaca: {}, gasto: {}, punhal: {}, voo: {}, dobro: {}, gnomo: {}, janela: null, inicio: agora, pensou: {} };
+  E.combate = { quem: j, ajudante: null, pede: 0, ofertas: {}, contras: {}, monstros: [{ carta, ref: [] }], her: 0, mon: 0, ef: [], usados: [], fumaca: {}, gasto: {}, punhal: {}, voo: {}, dobro: {}, gnomo: {}, janela: null, inicio: agora, pensou: {}, voto: {} };
   E.fase = 'combate';
 }
 function fimCombate(E) {
@@ -442,7 +442,10 @@ const maxClasses = p => p.super ? 2 : 1, maxRacas = p => p.mestico ? 2 : 1;
 // ===== Ações =====
 // devolve '' se deu certo, ou o motivo de não poder
 function aplicar(E, a, agora) {
+  const c0 = E.combate, s0 = c0 ? saldo(E) : 0;
   const r = aplicar0(E, a, agora);
+  // a luta piorou: quem disse que não ajudava pode responder de novo
+  if (!r && c0 && E.combate === c0 && c0.ajudante == null && saldo(E) < s0) { c0.voto = {}; c0.contras = {}; }
   // caridade: se a mão já cabe, passa a vez
   if (!r && !E.fim && E.fase === 'caridade' && E.jog[E.vez].mao.length <= limiteMao(E.jog[E.vez])) proximaVez(E);
   return r;
@@ -563,23 +566,26 @@ function aplicar0(E, a, agora) {
       case 'ajuda': {
         if (!c || emCombate(E, j) || c.ajudante != null) return 'agora não';
         c.ofertas[j] = joelho(j) ? 0 : Math.max(0, Math.min(10, a.pede | 0));
-        delete contras()[j];
+        delete contras()[j]; voto()[j] = 1;
         log(E, `🤝 ${p.nome} ofereceu ajuda${c.ofertas[j] ? ` em troca de ${c.ofertas[j]} ${c.ofertas[j] > 1 ? 'tesouros' : 'tesouro'}` : ' de graça'}.`); return '';
       }
       case 'aceitar': {
         if (!c || c.quem !== j || c.ajudante != null || c.ofertas[a.de] == null) return 'agora não';
+        if (faltaVotar(E).length) return 'espere todos responderem';
         c.ajudante = a.de; c.pede = c.ofertas[a.de]; c.ofertas = {}; c.contras = {}; c.janela = null;
         log(E, `${p.nome} aceitou a ajuda de ${E.jog[a.de].nome}.`); return '';
       }
       case 'semAjuda': {
         if (!c || emCombate(E, j) || c.ajudante != null) return 'agora não';
-        (c.semAjuda || (c.semAjuda = {}))[j] = 1; delete c.ofertas[j];
+        voto()[j] = 1; delete c.ofertas[j]; delete contras()[j];
         log(E, `${p.nome} não vai ajudar.`); return '';
       }
       case 'recusar': { if (!c || c.quem !== j) return 'agora não'; delete c.ofertas[a.de]; delete contras()[a.de]; return ''; }
       // contraoferta: quem luta propõe outro preço a quem ofereceu ajuda
       case 'contra': {
         if (!c || c.quem !== j || c.ajudante != null || c.ofertas[a.de] == null) return 'agora não';
+        if (faltaVotar(E).length) return 'espere todos responderem';
+        (c.contraEm || (c.contraEm = {}))[a.de] = agora;
         const v = joelho(a.de) ? 0 : Math.max(0, Math.min(10, a.pede | 0));
         contras()[a.de] = v;
         log(E, `🤝 ${p.nome} propôs a ${E.jog[a.de].nome}: ajuda por ${v ? `${v} ${v > 1 ? 'tesouros' : 'tesouro'}` : 'nada'}.`); return '';
@@ -610,6 +616,7 @@ function aplicar0(E, a, agora) {
   }
   function joelho(i) { return E.jog[c.quem].equip.some(k => k.joelheira) && !temCl(E.jog[i], 'clerigo'); }
   function contras() { return c.contras || (c.contras = {}); }
+  function voto() { return c.voto || (c.voto = {}); }
   function efeito(lado, rotulo, valor) { (c.ef || (c.ef = [])).push({ lado, rotulo, valor }); }
   function milagre() {
     E.jog.forEach((q, i) => { if (!E.fim && temCl(q, 'clerigo')) { log(E, `🙏 ${q.nome} (Clérigo) subiu 1 nível.`); subir(E, i, 1, true); } });
@@ -710,6 +717,12 @@ function aplicar0(E, a, agora) {
 }
 
 // quem não tem carta para mexer na luta não precisa confirmar
+// quem está de fora e ainda não disse se ajuda ou não
+function faltaVotar(E) {
+  const c = E.combate; if (!c || c.ajudante != null) return [];
+  const v = c.voto || {};
+  return E.jog.map((p, i) => i).filter(i => !emCombate(E, i) && !v[i] && c.ofertas[i] == null);
+}
 function podeInterferir(E, j) {
   const p = E.jog[j], c = E.combate; if (!c || emCombate(E, j)) return false;
   if (temCl(p, 'ladino') && p.mao.length && !c.punhal[j]) return true;
@@ -863,11 +876,11 @@ function botDeFora(E, j) {
   if (c.ajudante != null) return null;
   const cj = c.contras && c.contras[j];
   if (cj != null) return cj >= (c.ofertas[j] || 0) - 1 || temRa(p, 'elfo') || Math.random() < 0.4 ? { t: 'aceitarContra', j } : { t: 'recusarContra', j };
-  if (c.pensou[j] || saldo(E) > 0) return null;
-  c.pensou[j] = 1;
+  if ((c.voto || {})[j] || c.ofertas[j] != null || saldo(E) > 0) return null;
+  const nao = { t: 'semAjuda', j };
   const mt = meta(E), t = tesourosCombate(E), elfo = temRa(p, 'elfo');
-  if (E.jog[c.quem].nivel + nvCombate(c) >= mt || herois.some(i => ameaca(E, i, j))) return null;
-  if (comAjudante(E, j, () => saldo(E)) <= 0 || (!t && !elfo) || Math.random() < 0.2) return null;
+  if (E.jog[c.quem].nivel + nvCombate(c) >= mt || herois.some(i => ameaca(E, i, j))) return nao;
+  if (comAjudante(E, j, () => saldo(E)) <= 0 || (!t && !elfo) || Math.random() < 0.2) return nao;
   const euVenco = elfo && p.nivel + c.monstros.length >= mt;
   const gula = Math.random() < 0.35 ? 1 : 0;
   return { t: 'ajuda', j, pede: euVenco ? 0 : elfo ? Math.floor(t / 2) : Math.min(t, Math.max(1, Math.ceil(t / 2) + gula)) };
@@ -902,13 +915,14 @@ function botLutando(E, agora) {
   }
   // ajuda: a mais barata que resolve; pechincha uma vez
   if (c.ajudante == null) {
+    if (faltaVotar(E).length) return null;
     const t = tesourosCombate(E), justo = Math.floor(t / 2), contras = c.contras || {};
     const ofs = Object.keys(c.ofertas).map(Number)
       .filter(i => comAjudante(E, i, () => saldo(E)) > 0 && !(temRa(E.jog[i], 'elfo') && E.jog[i].nivel + mons.length >= mt))
       .sort((a, b) => c.ofertas[a] - c.ofertas[b]);
     if (ofs.length) {
       const i = ofs[0];
-      if (contras[i] != null) { if (agora - c.inicio < 15000) return null; return { t: 'aceitar', j: q, de: i }; }
+      if (contras[i] != null) { if (agora - ((c.contraEm || {})[i] || c.inicio) < 45000) return null; return { t: 'aceitar', j: q, de: i }; }
       if (c.ofertas[i] > justo && !c.pensou['c' + i]) {
         c.pensou['c' + i] = 1;
         return { t: 'contra', j: q, de: i, pede: Math.max(0, Math.min(justo, c.ofertas[i] - 1 - (Math.random() < 0.5 ? 1 : 0))) };
@@ -1013,6 +1027,6 @@ function botAgir(E, agora) {
 }
 
 const R = { baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS,
-  meta, comAjudante, chanceFuga, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta };
+  meta, comAjudante, chanceFuga, faltaVotar, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);

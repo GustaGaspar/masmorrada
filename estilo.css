@@ -169,6 +169,8 @@ body:not(.jogando) #outros,body:not(.jogando) #eu{opacity:0}
 .estado.bom{color:#9be89b;border-color:#3d7a3d}.estado.ruim{color:#ff9b8b;border-color:#8a2d20}
 .perda{font-size:13px;color:#ffd0c8;background:rgba(120,20,10,.55);border:1px solid rgba(220,80,60,.5);border-radius:10px;padding:5px 12px;max-width:620px;text-align:center}
 .perda b{color:#ff9b8b}
+.tag.pergunta{font-size:14px;color:#ffe9b0;border-color:rgba(240,185,60,.6)}
+.tag.pergunta b{color:#fff;margin-left:6px}
 .barra{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
 .oferta{background:var(--vidro);border:1px solid var(--ouro);border-radius:12px;padding:6px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:14px}
 .oferta.destaque{box-shadow:0 0 18px rgba(240,185,60,.5);animation:surge .3s}

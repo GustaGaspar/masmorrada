@@ -175,9 +175,8 @@ function validar(a) { const m = meu(); if (m < 0 || !E) return 'agora não'; try
 function aviso(t) { const el = $('aviso'); el.textContent = t[0].toUpperCase() + t.slice(1); el.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => el.classList.remove('on'), 2600); }
 
 // laço do anfitrião: tempo da última chance e jogadas dos bots (uma por vez, com tempo para ver)
-let botPend = null, janelaVista = null, negVista = '', negDesde = 0;
+let botPend = null, janelaVista = null;
 const ocioso = () => !fila.length && Date.now() >= mostrandoAte;
-const humanoDeFora = () => E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i));
 function passo() {
   if (!E || E.fim || !souHost()) { desenharRelogio(); return; }
   const agora = Date.now(); let mudou = R.tique(E, agora);
@@ -187,25 +186,23 @@ function passo() {
     janelaVista = c.janela;
     if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && R.podeInterferir(E, i))) { c.janela.ate = agora + 120000; mudou = true; }
   }
-  // cada oferta nova de ajuda reinicia o tempo de negociar
   const neg = c ? JSON.stringify([c.ofertas, c.contras]) : '';
-  if (neg !== negVista) { negVista = neg; negDesde = agora; }
+  // ajuda: todos respondem antes de quem luta escolher; humano sem resposta no prazo conta como "não"
+  const pend = c && !c.janela && R.saldo(E) <= 0 ? R.faltaVotar(E).filter(i => !E.jog[i].bot) : [];
+  if (pend.length) {
+    if (!c.votoAte) { c.votoAte = agora + { lenta: 120000, normal: 90000, rapida: 45000 }[vel]; mudou = true; }
+    else if (agora >= c.votoAte) { pend.forEach(i => R.aplicar(E, { t: 'semAjuda', j: i }, agora)); c.votoAte = 0; mudou = true; }
+  } else if (c && c.votoAte) { c.votoAte = 0; mudou = true; }
   // "deixar passar" dos bots é na hora; as outras jogadas esperam a vez
   if (botPend && botPend.neg !== neg) botPend = null;
   if (!botPend) for (let i = 0; i < 12; i++) {
-    const foto = c && JSON.stringify(c.pensou);
     const a = R.botAgir(E, agora); if (!a) break;
-    if (a.t === 'ok') { if (R.aplicar(E, a, agora)) break; mudou = true; continue; }
-    botPend = { a, fase: 0, neg, foto }; break;
+    if (a.t === 'ok' || a.t === 'semAjuda') { if (R.aplicar(E, a, agora)) break; mudou = true; continue; }
+    botPend = { a, fase: 0, neg }; break;
   }
   if (botPend && botPend.fase === 0 && ocioso() && agora >= proxBot) {
-    const a = botPend.a, cc = E.combate;
-    // bot que vai fugir espera um pouco: um humano pode querer ajudar
-    const faltaDecidir = cc && cc.monstros.some(x => R.chanceFuga(E, cc.quem, x) < 1) && E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && cc.ofertas[i] == null && !(cc.semAjuda || {})[i] && R.comAjudante(E, i, () => R.saldo(E)) > 0);
-    const espera = cc && a.j === cc.quem && !cc.janela && cc.ajudante == null && ['fugir', 'encantar', 'aceitar', 'contra'].includes(a.t) && faltaDecidir
-      && agora - Math.max(cc.inicio, negDesde) < { lenta: 90000, normal: 60000, rapida: 40000 }[vel];
-    if (espera) { if (botPend.foto) cc.pensou = JSON.parse(botPend.foto); botPend = null; }
-    else if (validarBot(a)) botPend = null;
+    const a = botPend.a;
+    if (validarBot(a)) botPend = null;
     else { botPend.fase = 1; botPend.ate = agora + 600 * fator(); anteciparBot(a); }
   }
   if (botPend && botPend.fase === 1 && agora >= botPend.ate) {
@@ -365,21 +362,25 @@ function htmlCombate(m) {
     barra += `<button class="pri grande" ${v ? '' : 'disabled'} onclick="executar({t:'lutar'})">⚔️ Lutar!</button><button class="perigo grande" onclick="clicarFugir()">🏃 Fugir <small>(dado ${precisa >= 6 ? '6' : precisa + '+'})</small></button>`;
     if (R.temCl(E.jog[m], 'feiticeiro') && c.monstros.length === 1) barra += `<button ${E.jog[m].mao.length >= 3 ? '' : 'disabled'} onclick="confirmarEncanto()">🔮 Encantar</button>`;
   } else if (part) barra += '<span class="tag">Você está ajudando nesta luta.</span>';
-  const contras = c.contras || {};
+  const contras = c.contras || {}, faltaV = R.faltaVotar(E), outrosFalta = faltaV.filter(i => i !== m);
   if (!part && m >= 0 && c.ajudante == null && !c.janela) {
     if (contras[m] != null) barra += `<div class="oferta destaque">🤝 ${esc(quem.nome)} quer sua ajuda por <b>${contras[m]} ${contras[m] === 1 ? 'tesouro' : 'tesouros'}</b>
       <button class="mini pri" onclick="executar({t:'aceitarContra'})">Topar</button><button class="mini" onclick="executar({t:'recusarContra'})">Recusar</button></div>`;
     else if (c.ofertas[m] != null) barra += `<span class="tag">Você ofereceu ajuda por ${c.ofertas[m]} 💰. Esperando resposta…</span>`;
     else {
       const t = R.tesourosCombate(E);
+      if (!v && faltaV.includes(m)) barra += `<span class="tag pergunta">🆘 ${esc(quem.nome)} está perdendo. Você ajuda?${c.votoAte ? ` <b id="vcont" data-vivo>${tempoTxt(Math.max(0, c.votoAte - Date.now()))}</b>` : ''}</span>`;
+      else if (!v && (c.voto || {})[m]) barra += '<span class="tag">Você disse que não ajuda. Ainda dá para mudar de ideia:</span>';
       barra += `<span class="oferta">🤝 Ajudar por <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.ceil(t / 2) ? 'selected' : ''}>${i}</option>`).join('')}</select> tesouros <button class="mini pri" onclick="executar({t:'ajuda',pede:+$('pede').value})">Oferecer</button></span>`;
-      if (!(c.semAjuda || {})[m]) barra += `<button class="mini" onclick="executar({t:'semAjuda'})">Não vou ajudar</button>`;
+      if (!v && faltaV.includes(m)) barra += `<button class="mini" onclick="executar({t:'semAjuda'})">Não vou ajudar</button>`;
     }
   }
   const t = R.tesourosCombate(E);
   const ofertas = c.quem === m && c.ajudante == null ? Object.keys(c.ofertas).map(k => `<div class="oferta destaque" data-k="of${k}">${avatarHTML(E.jog[k], 'p')} <span><b>${esc(E.jog[k].nome)}</b> (força ${R.forcaJog(E, +k)}) ajuda por <b>${c.ofertas[k]}</b> 💰${contras[k] != null ? ` · você propôs ${contras[k]}` : ''}</span>
-     <button class="mini pri" onclick="executar({t:'aceitar',de:${k}})">Aceitar</button><button class="mini" onclick="executar({t:'recusar',de:${k}})">Recusar</button>
-     <span class="contra">ou <select id="contra${k}">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.max(0, c.ofertas[k] - 1) ? 'selected' : ''}>${i}</option>`).join('')}</select><button class="mini" onclick="executar({t:'contra',de:${k},pede:+$('contra${k}').value})">Contraoferta</button></span></div>`).join('') : '';
+     <button class="mini pri" ${faltaV.length ? 'disabled' : ''} onclick="executar({t:'aceitar',de:${k}})">Aceitar</button><button class="mini" onclick="executar({t:'recusar',de:${k}})">Recusar</button>
+     <span class="contra">ou <select id="contra${k}">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.max(0, c.ofertas[k] - 1) ? 'selected' : ''}>${i}</option>`).join('')}</select><button class="mini" ${faltaV.length ? 'disabled' : ''} onclick="executar({t:'contra',de:${k},pede:+$('contra${k}').value})">Contraoferta</button></span></div>`).join('') : '';
+  // todos veem quem ainda não respondeu
+  if (!v && !c.janela && c.ajudante == null && outrosFalta.length && !faltaV.includes(m)) barra += `<span class="tag">⏳ Esperando ${outrosFalta.map(i => esc(E.jog[i].nome)).join(', ')} dizer se ajuda…</span>`;
   const dica = c.janela ? '' : part ? (c.quem === m ? 'Use poções da mão (arraste para o lado dos heróis), espere ajuda ou fuja.' : '') : 'Arraste cartas da mão até o monstro para atrapalhar, ou ofereça ajuda.';
   return `<div class="cmb"><div class="cmb-topo"><div class="combate"><div class="lado her" data-solta="her"><h4>HERÓIS</h4><div class="total" id="totH">${H}</div><div class="herois">${her}</div>${eh ? `<div class="efeito">${eh}</div>` : ''}</div>
     <div class="vs">VS</div><div class="lado mon" data-solta="mon"><h4>MONSTROS</h4><div class="total" id="totM">${M}</div><div class="mons">${mons}</div>${em ? `<div class="efeito">${em}</div>` : ''}</div></div>
@@ -432,7 +433,10 @@ function cartaMaisFraca(p) {
 }
 function tempoTxt(ms) { const s = Math.ceil(ms / 1000); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : String(s); }
 function desenharRelogio() {
-  const S = V || E, c = S && S.combate; if (!c || !c.janela) return;
+  const S = V || E, c = S && S.combate; if (!c) return;
+  const vc = $('vcont'), va = E && E.combate && E.combate.inicio === c.inicio ? E.combate.votoAte : c.votoAte;
+  if (vc && va) { const s = tempoTxt(Math.max(0, va - Date.now())); if (vc.textContent !== s) vc.textContent = s; }
+  if (!c.janela) return;
   // o anfitrião pode ter esticado o prazo depois da foto
   const real = E && E.combate && E.combate.janela, ate = real && E.combate.inicio === c.inicio ? real.ate : c.janela.ate;
   const fl = Math.max(0, ate - Date.now()), el = $('relogio'), n = $('ucont'), k = c.inicio + ':' + c.janela.ate;
