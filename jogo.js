@@ -185,7 +185,7 @@ function passo() {
   // última chance: mais tempo para quem está lendo
   if (c && c.janela && c.janela !== janelaVista) {
     janelaVista = c.janela;
-    if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && R.podeInterferir(E, i))) c.janela.ate = agora + 120000;
+    if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && R.podeInterferir(E, i))) { c.janela.ate = agora + 120000; mudou = true; }
   }
   // cada oferta nova de ajuda reinicia o tempo de negociar
   const neg = c ? JSON.stringify([c.ofertas, c.contras]) : '';
@@ -199,7 +199,7 @@ function passo() {
   if (botPend && botPend.fase === 0 && ocioso() && agora >= proxBot) {
     const a = botPend.a, cc = E.combate;
     // bot que vai fugir espera um pouco: um humano pode querer ajudar
-    const faltaDecidir = cc && E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && cc.ofertas[i] == null && !(cc.semAjuda || {})[i]);
+    const faltaDecidir = cc && cc.monstros.some(x => R.chanceFuga(E, cc.quem, x) < 1) && E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && cc.ofertas[i] == null && !(cc.semAjuda || {})[i] && R.comAjudante(E, i, () => R.saldo(E)) > 0);
     const espera = cc && a.j === cc.quem && !cc.janela && cc.ajudante == null && ['fugir', 'encantar', 'aceitar', 'contra'].includes(a.t) && faltaDecidir
       && agora - Math.max(cc.inicio, negDesde) < { lenta: 90000, normal: 60000, rapida: 40000 }[vel];
     if (espera) botPend = null;

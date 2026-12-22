@@ -175,12 +175,13 @@ const TXT_USO = {
 const NIVEIS = [['Pizza da Vitória', '🍕'], ['Diploma Duvidoso', '📜'], ['Boa Noite de Sono', '🛏️'], ['Cupom de Nível', '🎟️'], ['Elogio da Mãe', '💌'], ['Café Bem Forte', '☕'], ['Subornar o Narrador', '💸'], ['Matar a Saudade', '🫂'], ['Aniversário Surpresa', '🎂'], ['Medalha de Participação', '🏅']];
 
 const SLOT_NOME = { cabeca: 'cabeça', armadura: 'armadura', pes: 'pés', mao: 'mão' };
+const SLOT_DA = { cabeca: 'da cabeça', armadura: 'da armadura', pes: 'dos pés', mao: 'da mão' }, SLOT_NA = { cabeca: 'na cabeça', armadura: 'na armadura', pes: 'nos pés', mao: 'na mão' };
 const nomeReq = r => r.classe ? CLASSES[r.classe][0] : r.raca ? RACAS[r.raca][0] : (r.sexo === 'f' ? 'heroína' : 'herói');
 function textoMal(m) {
   if (m.morte) return 'Você morre: perde todos os itens e a mão.';
   const t = [];
   if (m.niveis) t.push(`perde ${m.niveis} ${m.niveis > 1 ? 'níveis' : 'nível'}`);
-  if (m.slot) t.push(`perde o item da ${SLOT_NOME[m.slot]}`);
+  if (m.slot) t.push(`perde o item ${SLOT_DA[m.slot]}`);
   if (m.maior) t.push('perde um item grande');
   if (m.pequeno) t.push('perde um item pequeno');
   if (m.melhor) t.push('perde o seu melhor item');
@@ -424,7 +425,7 @@ function proximaVez(E) {
 function podeEquipar(p, it) {
   if (it.tipo !== 'item') return 'não é um item';
   if (!reqOk(p, it)) return 'precisa ser ' + nomeReq(it.req);
-  if (it.slot && it.slot !== 'mao' && p.equip.some(i => i.slot === it.slot)) return 'já está usando algo na ' + SLOT_NOME[it.slot];
+  if (it.slot && it.slot !== 'mao' && p.equip.some(i => i.slot === it.slot)) return 'já está usando algo ' + SLOT_NA[it.slot];
   if (it.slot === 'mao' && soma(p.equip, i => i.maos) + it.maos > 2) return 'não tem mãos livres';
   if (it.grande && !temRa(p, 'anao') && p.equip.some(i => i.grande)) return 'só pode usar 1 item grande';
   return '';
@@ -441,6 +442,12 @@ const maxClasses = p => p.super ? 2 : 1, maxRacas = p => p.mestico ? 2 : 1;
 // ===== Ações =====
 // devolve '' se deu certo, ou o motivo de não poder
 function aplicar(E, a, agora) {
+  const r = aplicar0(E, a, agora);
+  // caridade: se a mão já cabe, passa a vez
+  if (!r && !E.fim && E.fase === 'caridade' && E.jog[E.vez].mao.length <= limiteMao(E.jog[E.vez])) proximaVez(E);
+  return r;
+}
+function aplicar0(E, a, agora) {
   if (E.fim) return 'a partida acabou';
   const j = a.j, p = E.jog[j]; if (!p) return 'jogador inválido';
   const c = E.combate, minha = E.vez === j;
@@ -987,7 +994,7 @@ function botTurno(E, j) {
 function botAgir(E, agora) {
   if (E.fim) return null;
   const c = E.combate, v = E.vez, pv = E.jog[v];
-  if (pv.bot && E.fase === 'caridade') return { t: 'dar', j: v, id: lixoDe(pv).id };
+  if (pv.bot && E.fase === 'caridade' && pv.mao.length) return { t: 'dar', j: v, id: lixoDe(pv).id };
   if (c) {
     for (let j = 0; j < E.jog.length; j++) {
       if (!E.jog[j].bot || emCombate(E, j)) continue;
@@ -1001,6 +1008,6 @@ function botAgir(E, agora) {
 }
 
 const R = { baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS,
-  meta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta };
+  meta, comAjudante, chanceFuga, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);
