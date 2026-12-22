@@ -411,7 +411,18 @@ function telaAtrapalhar() {
   abrir(`<h3>😈 Atrapalhar ${esc(E.jog[c.quem].nome)}</h3><p class="sub">Toque numa carta para jogar. Arrastar a carta até o monstro também funciona.</p>
   <div class="grade">${cartas.map(k => cartaHTML(k, 'p clic', `onclick="menuMao('${k.id}')"`)).join('') || '<p class="tag">Nenhuma carta sua serve agora.</p>'}</div>
   ${ladino && p.mao.length ? `<p class="sub">Ladrão: descarte uma carta para dar −2 em quem luta.</p><div class="op">${botao('🗡️ Punhalada (descarta a carta mais fraca)', { t: 'punhalada', id: cartaMaisFraca(p).id }, 'perigo')}</div>` : ''}
+  ${extrasAtrapalhar(m, p, c)}
   <div class="op"><button onclick="executar({t:'ok'})">Deixar passar</button><button onclick="fechar()">Voltar</button></div>`);
+}
+function extrasAtrapalhar(m, p, c) {
+  const lutam = R.participantes(c); let h = '';
+  const rn = p.mao.find(k => k.ef === 'roubaNivel');
+  if (rn && p.nivel < meta() - 1) h += `<p class="sub">${esc(rn.nome)}: tire 1 nível de quem luta.</p><div class="op">${lutam.map(i => botao(`🫴 Tirar de ${esc(E.jog[i].nome)} (${E.jog[i].nivel})`, { t: 'jogar', id: rn.id, alvo: i }, 'perigo')).join('')}</div>`;
+  if (R.temCl(p, 'ladino') && p.mao.length) {
+    const its = lutam.flatMap(i => E.jog[i].equip.filter(k => !k.grande && k.bonus).map(k => [i, k]));
+    if (its.length) { const lixo = cartaMaisFraca(p); h += `<p class="sub">Ladrão: role 4+ para roubar um item de quem luta (descarta ${esc(lixo.nome)}; se falhar, perde 1 nível).</p><div class="op">${its.map(([i, k]) => botao(`${k.e} ${esc(k.nome)} (+${k.bonus}) de ${esc(E.jog[i].nome)}`, { t: 'roubar', id: lixo.id, alvo: i, item: k.id })).join('')}</div>`; }
+  }
+  return h;
 }
 function cartaMaisFraca(p) {
   const v = k => k.tipo === 'nivel' ? 12 : k.tipo === 'uso' ? 6 + (k.bonus || 0) : k.tipo === 'item' ? 5 + k.bonus : k.tipo === 'monstro' ? 2 : 1;
