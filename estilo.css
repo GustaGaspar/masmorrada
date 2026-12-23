@@ -609,3 +609,7 @@ body.anunciando #narra{opacity:0}
   #topo button{min-width:42px;padding:2px 4px}
   .logT button{min-width:44px;min-height:44px}
 }
+
+/* lembrete de jogada parada */
+body.lembrete #eu.vez,body.lembrete #arena .barra{animation:lembra 1.2s ease-in-out 2}
+@keyframes lembra{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px #f0b93c,0 0 26px rgba(240,185,60,.7)}}

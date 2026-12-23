@@ -213,6 +213,32 @@ function passo() {
   if (mudou) desenhar(); else desenharRelogio();
 }
 let proxBot = 0;
+// lembrete: toca um alerta se você demora a agir quando a jogada é sua
+let lembN = -1, lembDesde = 0, lembUlt = 0;
+function precisoAgir() {
+  const m = meu(); if (!E || E.fim || m < 0) return '';
+  const c = E.combate;
+  if (E.partilha) return E.partilha.de === m ? 'Escolha os tesouros da ajuda!' : '';
+  if (c) {
+    if (c.janela) return !R.emCombate(E, m) && !c.janela.ok[m] && R.podeInterferir(E, m) ? 'Atrapalhar ou deixar passar?' : '';
+    if (c.quem === m) return 'Sua luta: lute, peça ajuda ou fuja!';
+    if (R.faltaVotar(E).includes(m) && R.saldo(E) <= 0) return 'Vai ajudar ou não?';
+    return (c.contras || {})[m] != null ? 'Responda a proposta de ajuda!' : '';
+  }
+  if ((E.trocas || []).some(t => t.para === m)) return 'Responda a proposta de troca!';
+  return E.vez === m ? (E.fase === 'caridade' ? 'Doe as cartas que sobraram!' : 'Sua vez! Não esqueça de encerrar o turno.') : '';
+}
+setInterval(() => {
+  if (!E) return;
+  const agora = Date.now(), txt = precisoAgir();
+  if (E.n !== lembN || !txt) { lembN = E.n; lembDesde = agora; lembUlt = 0; return; }
+  const espera = { lenta: 60000, normal: 40000, rapida: 25000 }[vel] || 40000;
+  if (agora - lembDesde >= espera && agora - lembUlt >= 25000) {
+    lembUlt = agora; som('alerta'); aviso('⏰ ' + txt);
+    document.body.classList.remove('lembrete'); void document.body.offsetWidth; document.body.classList.add('lembrete');
+    if (document.hidden) { const t0 = document.title; document.title = '⏰ ' + txt; addEventListener('focus', () => document.title = t0, { once: true }); }
+  }
+}, 1000);
 function validarBot(a) { try { return R.aplicar(JSON.parse(JSON.stringify(E)), a, Date.now()) || ''; } catch (e) { return 'erro'; } }
 setInterval(passo, 250);
 
@@ -389,8 +415,8 @@ function htmlCombate(m) {
       const t = R.tesourosCombate(E);
       if (!v && faltaV.includes(m)) barra += `<span class="tag pergunta">🆘 ${esc(quem.nome)} está perdendo. Você ajuda?${c.votoAte ? ` <b id="vcont" data-vivo>${tempoTxt(Math.max(0, c.votoAte - Date.now()))}</b>` : ''}</span>`;
       else if (!v && (c.voto || {})[m]) barra += '<span class="tag">Você disse que não ajuda. Ainda dá para mudar de ideia:</span>';
+      if (!(c.voto || {})[m]) barra += `<button class="perigo" onclick="executar({t:'semAjuda'})">🙅 Não vou ajudar</button>`;
       barra += `<span class="oferta">🤝 Ajudar por <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.ceil(t / 2) ? 'selected' : ''}>${i}</option>`).join('')}</select> tesouros <button class="mini pri" onclick="executar({t:'ajuda',pede:+$('pede').value})">Oferecer</button></span>`;
-      if (!(c.voto || {})[m]) barra += `<button class="mini" onclick="executar({t:'semAjuda'})">Não vou ajudar</button>`;
     }
   }
   const t = R.tesourosCombate(E);
