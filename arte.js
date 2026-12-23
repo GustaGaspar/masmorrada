@@ -628,11 +628,21 @@ function escolha(cta) {
 const COR_TIPO = { monstro: '#c8a070', maldicao: '#c08cff', classe: '#6a8aff', raca: '#6ad06a', reforco: '#ff7a3a', errante: '#c8894a', especial: '#6ae0d0', item: '#ffd45a', uso: '#6af0b0', nivel: '#ffe27a' };
 
 const cache = {};
+// endereço curto (blob) em vez do texto enorme da imagem
+function curto(c) {
+  try {
+    const [h, b] = c.toDataURL('image/webp', .9).split(','), s = atob(b), a = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    const u = URL.createObjectURL(new Blob([a], { type: h.slice(5, h.indexOf(';')) })); new Image().src = u; return u;
+  } catch (e) { return url(c); }
+}
+const ESC = 1.5; // a ilustração é pintada maior para ficar nítida na carta ampliada
 function ilustracao(cta) {
   cta = cta || {};
   const chave = (cta.tipo || '') + '|' + (cta.nome || cta.e || '?');
   if (cache[chave]) return cache[chave];
-  const [c, x] = tela(W, H), R = rng(chave);
+  const [c, x] = tela(W * ESC, H * ESC), R = rng(chave);
+  x.scale(ESC, ESC);
   try {
     const m = escolha(cta);
     const cor = (m && m.c) || COR_TIPO[cta.tipo] || '#c8a070';
@@ -640,6 +650,16 @@ function ilustracao(cta) {
     CENA[tipo](x, R, cor, cta);
     const s = tipo === 'monstro' ? 172 + Math.min(cta.nivel || 1, 20) * 2 : 182;
     const cy = tipo === 'monstro' ? 126 : 116;
+    // desenho próprio da carta (pincel.js); sem ele, cai no ícone antigo
+    // item de mão é fino e vem na diagonal: entra maior para encher a carta
+    const naMao = tipo === 'item' && cta.slot === 'mao' && cta.nome !== 'Escudo de Tampa de Lixo';
+    const S = tipo === 'monstro' ? 214 : naMao ? 240 : 206, pe = tipo === 'monstro' ? 208 : naMao ? 216 : 204, MG = 30, fig = G.Arte.figura ? G.Arte.figura(cta, Math.round(S * ESC), { margem: MG }) : null;
+    if (fig) {
+      x.drawImage(fig, W / 2 - S / 2 - MG * S / 200, pe - (186 + MG) * S / 200, S * (200 + MG * 2) / 200, S * (200 + MG * 2) / 200);
+      if (tipo === 'monstro') for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(255,200,140,${.15 + R() * .4})`; const p = 1 + R() * 2; x.fillRect(R() * W, R() * 180, p, p); }
+      vinheta(x, W, H, .42); grao(x, W, H, .06);
+      return (cache[chave] = curto(c));
+    }
     // sombra no chão
     x.save(); x.translate(W / 2, 206); x.scale(1, .25); x.fillStyle = radial(x, 0, 0, 4, s * .45, 'rgba(0,0,0,.55)', 'rgba(0,0,0,0)'); x.beginPath(); x.arc(0, 0, s * .45, 0, 7); x.fill(); x.restore();
     if (!(m && icone(x, m.i, W / 2, cy, s, cor))) emoji(x, cta.e, W / 2, cy, s * .72);
@@ -648,10 +668,10 @@ function ilustracao(cta) {
     if (tipo === 'item' || tipo === 'nivel') for (let i = 0; i < 5; i++) faisca(x, W / 2 + (R() - .5) * 220, 30 + R() * 140, 3 + R() * 5, '#fff6c0', .8);
     vinheta(x, W, H, .55); grao(x, W, H, .08);
   } catch (err) { // nunca quebrar a tela
-    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    x.setTransform(ESC, 0, 0, ESC, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
     x.fillStyle = '#2a1a10'; x.fillRect(0, 0, W, H); emoji(x, cta.e, W / 2, H / 2, 120);
   }
-  return (cache[chave] = url(c));
+  return (cache[chave] = curto(c));
 }
 
 // ---------- molduras ----------
@@ -851,5 +871,5 @@ function tochaImg() {
 }
 
 G.Arte = { ilustracao, moldura, verso, avatar, mesa, tocha: tochaImg, _cartas: CARTAS, _icones: ICONES,
-  _u: { tela, grad, radial, halo, rr, url, rng, mix, al, icone, emoji, vinheta, grao, faisca, raios, tocha, escolha, PELES, CABELOS, ROUPAS } };
+  _u: { ICONES, curto, tela, grad, radial, halo, rr, url, rng, mix, al, icone, emoji, vinheta, grao, faisca, raios, tocha, escolha, PELES, CABELOS, ROUPAS } };
 })(typeof window !== 'undefined' ? window : globalThis);

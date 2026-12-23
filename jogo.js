@@ -1361,7 +1361,7 @@ function telaInicio() {
   <label>Velocidade dos bots <select id="nVel" onchange="mudarVel(this.value)">${Object.entries(VEL).map(([k, v]) => `<option value="${k}" ${k === vel ? 'selected' : ''}>${v[1]} ${v[2]}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="nCurta" ${curta ? 'checked' : ''}> Partida curta (vence no nível 8)</label>
   <label class="chk"><input type="checkbox" id="nTuto" ${tutoVistos.pular ? '' : 'checked'}> Dicas de tutorial</label></div>
-  <div class="op"><button class="pri grande" onclick="iniciar()">⚔️ Jogar contra bots</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="mostrarRegras(true)">📖 Regras</button></div>`);
+  <div class="op"><button class="pri grande" onclick="iniciar()">⚔️ Jogar contra bots</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a></div>`);
 }
 const NOMES_BOT = ['Brutus', 'Dona Zica', 'Tobias', 'Maga Lu', 'Seu Juca', 'Pipoca'];
 function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }

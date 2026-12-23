@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#140d08">
+<title>Cartas · Masmorrada</title>
+<style>
+:root{--txt:#f4e9d8;--sub:#c9b597;--ouro:#f0b93c;--linha:#3d2c1b;--chao:#0c0805}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--chao);color:var(--txt);font-family:"Segoe UI",system-ui,sans-serif;scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#2a1b10 0,transparent 70%),var(--chao)}
+a{color:var(--ouro)}
+header{position:sticky;top:0;z-index:5;background:rgba(14,9,5,.95);border-bottom:1px solid var(--linha);padding:10px clamp(12px,3vw,32px) 0}
+.topo{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+h1{margin:0;font:800 26px/1 Georgia,serif;letter-spacing:4px;background:linear-gradient(180deg,#ffe08a,#c8711b);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 small{font:600 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.5px;-webkit-text-fill-color:var(--sub);margin-left:8px}
+#resumo{margin:0;color:var(--sub);font-size:14px;flex:1;min-width:200px}
+.jogar{font-weight:700;text-decoration:none;border:1px solid var(--ouro);border-radius:999px;padding:7px 16px;white-space:nowrap}
+.jogar:hover{background:var(--ouro);color:#2b1d10}
+#q{width:min(300px,100%);padding:8px 14px;border-radius:999px;border:1px solid #6b5236;background:#1c130c;color:var(--txt);font:inherit;font-size:15px}
+#q::placeholder{color:#9a876c}
+#q:focus-visible,.chip:focus-visible,.carta:focus-visible,.jogar:focus-visible,#zoomX:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+#filtros{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.chip{flex:none;border:1px solid #6b5236;background:#1c130c;color:var(--txt);font:600 14px/1 inherit;padding:8px 13px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.chip b{font-weight:600;color:var(--sub);margin-left:5px;font-variant-numeric:tabular-nums}
+.chip:hover{border-color:var(--ouro)}
+.chip[aria-pressed=true]{background:var(--ouro);border-color:var(--ouro);color:#2b1d10}
+.chip[aria-pressed=true] b{color:#5a4210}
+main{padding:6px clamp(12px,3vw,32px) 60px;max-width:1500px;margin:0 auto}
+section{margin-top:28px}
+h2{margin:0;font:800 22px/1.2 Georgia,serif;color:#ffe2a0}
+h2 span{font:600 14px/1 "Segoe UI",system-ui,sans-serif;color:var(--sub);margin-left:8px}
+.dica{margin:4px 0 14px;color:var(--sub);font-size:14.5px;max-width:70ch}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:18px}
+.carta{appearance:none;border:0;padding:0;margin:0;font:inherit;text-align:center;cursor:zoom-in;display:flex;flex-direction:column;position:relative;border-radius:14px;background:var(--fundo);color:var(--tx);box-shadow:0 0 0 3px var(--borda),0 8px 18px rgba(0,0,0,.6);overflow:hidden;transition:transform .15s,box-shadow .15s}
+.carta:hover{transform:translateY(-4px);box-shadow:0 0 0 3px var(--borda),0 14px 26px rgba(0,0,0,.75)}
+.img{display:block;aspect-ratio:4/3;width:100%;background:#1a120c;border-bottom:3px solid var(--borda);position:relative}
+.img img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s}
+.img img.ok{opacity:1}
+.img .emo{position:absolute;inset:0;display:grid;place-items:center;font-size:64px}
+.selo{position:absolute;top:8px;left:8px;z-index:1;min-width:36px;height:36px;padding:0 6px;border-radius:18px;background:radial-gradient(circle at 35% 30%,#5fbf5f,#1b5e20);color:#fff;font:900 19px/32px Georgia,serif;border:2px solid #ffe08a;box-shadow:0 2px 5px rgba(0,0,0,.6)}
+.selo.mon{background:radial-gradient(circle at 35% 30%,#e8503c,#8a1a0e)}
+.selo.nv{background:radial-gradient(circle at 35% 30%,#ffd54a,#b8860b);color:#3a2400}
+.tipo{position:absolute;top:10px;right:8px;z-index:1;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;background:rgba(0,0,0,.66);color:#fff;padding:3px 8px;border-radius:10px}
+.qt{position:absolute;right:8px;bottom:22px;z-index:1;font-size:12px;font-weight:800;background:rgba(0,0,0,.66);color:#ffe08a;padding:2px 8px;border-radius:10px}
+.nome{display:block;position:relative;z-index:1;margin:-15px 10px 0;padding:6px 8px;background:var(--faixa);color:#fff8e8;font:800 16px/1.15 Georgia,serif;border-radius:7px;box-shadow:0 2px 5px rgba(0,0,0,.45);text-shadow:0 1px 1px rgba(0,0,0,.5);text-wrap:balance}
+.info{display:flex;flex-wrap:wrap;gap:3px 10px;justify-content:center;font-size:12.5px;font-weight:700;margin:8px 8px 0}
+.txt{display:block;flex:1;font-size:13.5px;line-height:1.36;padding:7px 12px 13px}
+.txt i{font-weight:700;font-style:normal}
+.frase{display:block;margin-top:7px;font-family:Georgia,serif;font-style:italic;opacity:.78}
+#vazio{text-align:center;color:var(--sub);margin:60px 0;font-size:17px}
+footer{color:#8f7c62;font-size:12.5px;text-align:center;padding:0 16px 28px}
+dialog{border:0;padding:0;background:transparent;max-width:min(430px,94vw);width:100%;overflow:visible}
+dialog::backdrop{background:rgba(6,4,2,.82)}
+dialog[open]{animation:surge .22s ease-out}
+dialog[open]::backdrop{animation:some .22s ease-out}
+@keyframes surge{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes some{from{opacity:0}}
+#zoomC .carta{cursor:default;width:100%}
+#zoomC .carta:hover{transform:none}
+#zoomC .nome{font-size:23px;margin:-20px 16px 0;padding:9px 10px}
+#zoomC .info{font-size:15.5px;margin-top:12px}
+#zoomC .txt{font-size:17px;padding:10px 20px 20px}
+#zoomC .selo{min-width:50px;height:50px;border-radius:25px;font-size:27px;line-height:45px}
+#zoomC .tipo{font-size:13px}
+#zoomC .qt{font-size:14px;bottom:28px}
+#zoomX{display:block;margin:14px auto 0;border:1px solid var(--ouro);background:#1c130c;color:var(--txt);font:700 15px/1 inherit;padding:10px 22px;border-radius:999px;cursor:pointer}
+#zoomX:hover{background:var(--ouro);color:#2b1d10}
+@media (max-width:560px){
+  h1{font-size:20px;letter-spacing:2px}
+  .grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .nome{font-size:14px;margin:-13px 6px 0}
+  .txt{font-size:12.5px;padding:6px 8px 10px}
+  .info{font-size:11.5px}
+  .selo{min-width:30px;height:30px;border-radius:15px;font-size:16px;line-height:26px}
+  .tipo{font-size:9.5px;padding:2px 6px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="topo">
+    <h1>MASMORRADA<small>todas as cartas</small></h1>
+    <p id="resumo"></p>
+    <input id="q" type="search" placeholder="Procurar carta…" aria-label="Procurar carta pelo nome ou pelo texto" autocomplete="off">
+    <a class="jogar" href="../">⚔️ Jogar</a>
+  </div>
+  <nav id="filtros" aria-label="Tipos de carta"></nav>
+</header>
+<main id="lista"></main>
+<p id="vazio" hidden>Nenhuma carta encontrada.</p>
+<footer>Ilustrações feitas para o Masmorrada. Alguns ícones de apoio vêm de game-icons.net (CC BY 3.0) — <a href="../arte/LICENCAS.txt">créditos</a>.</footer>
+<dialog id="zoom" aria-label="Carta ampliada"><div id="zoomC"></div><button id="zoomX" type="button">Fechar</button></dialog>
+
+<script src="../regras.js?v=19"></script>
+<script src="../arte.js?v=6"></script>
+<script src="../pincel.js?v=1"></script>
+<script src="../desenhos/exemplos.js?v=1"></script>
+<script src="../desenhos/herois.js?v=1"></script>
+<script src="../desenhos/monstros1.js?v=1"></script>
+<script src="../desenhos/monstros2.js?v=1"></script>
+<script src="../desenhos/monstros3.js?v=1"></script>
+<script src="../desenhos/itens1.js?v=1"></script>
+<script src="../desenhos/itens2.js?v=1"></script>
+<script src="../desenhos/uso.js?v=1"></script>
+<script src="../desenhos/maldicoes.js?v=1"></script>
+<script src="../desenhos/diversos.js?v=1"></script>
+<script src="../sabor.js?v=1"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// a lista vem do próprio baralho do jogo: mudou no jogo, mudou aqui
+const B = R.baralhos(), juntas = new Map();
+for (const c of [...B.portas, ...B.tes]) { const k = c.tipo + '|' + c.nome, g = juntas.get(k); if (g) g.qt++; else juntas.set(k, Object.assign({ qt: 1 }, c)); }
+const CARTAS = [...juntas.values()];
+const GRUPOS = [
+  ['monstro', 'Monstros', 'Saem das portas. Quem vence sobe de nível e pega tesouros; quem perde e não foge sofre a coisa ruim.'],
+  ['maldicao', 'Maldições', 'Azar de porta: cai em quem abre, ou sai da mão direto para cima de outro jogador.'],
+  ['classe', 'Classes', 'A profissão do herói, com as habilidades dela.'],
+  ['raca', 'Raças', 'A origem do herói, com as vantagens dela.'],
+  ['reforco', 'Reforços de monstro', 'Jogados em cima de um monstro durante a luta, para deixá-lo mais forte ou mais fraco.'],
+  ['especial', 'Especiais', 'Cartas de porta com truques próprios.'],
+  ['item', 'Itens', 'Equipamento: soma força enquanto estiver vestido. Também pode ser vendido para subir de nível.'],
+  ['uso', 'Uso único', 'Poções, bombas e truques: jogou, descartou.'],
+  ['nivel', 'Suba de nível', 'Jogue a qualquer hora para subir 1 nível.'],
+];
+const grupoDe = c => c.tipo === 'errante' ? 'especial' : c.tipo;
+const ORD_SLOT = { cabeca: 0, armadura: 1, pes: 2, mao: 3 };
+const ordem = {
+  monstro: (a, b) => a.nivel - b.nivel,
+  item: (a, b) => (ORD_SLOT[a.slot] ?? 4) - (ORD_SLOT[b.slot] ?? 4) || a.bonus - b.bonus,
+  uso: (a, b) => !!a.ef - !!b.ef || a.bonus - b.bonus,
+  reforco: (a, b) => b.bonus - a.bonus,
+};
+const TIPO = { monstro: 'Monstro', maldicao: 'Maldição', classe: 'Classe', raca: 'Raça', reforco: 'Reforço', errante: 'Porta', especial: 'Porta', item: 'Item', uso: 'Uso único', nivel: 'Nível' };
+
+function cartaHTML(c, i) {
+  const m = Arte.moldura(c.tipo), mon = c.tipo === 'monstro';
+  let selo = '';
+  if (mon) selo = `<b class="selo mon" title="Nível do monstro">${c.nivel}</b>`;
+  else if (c.tipo === 'nivel') selo = '<b class="selo nv">+1</b>';
+  else if (c.bonus) selo = `<b class="selo ${c.tipo === 'reforco' ? 'mon' : ''}">${c.bonus > 0 ? '+' : '−'}${Math.abs(c.bonus)}</b>`;
+  const info = [];
+  if (mon) { info.push(`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`); info.push(`⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`); }
+  if (c.valor) info.push(`${c.valor} 🪙`);
+  const frase = mon && typeof Sabor !== 'undefined' ? Sabor.frase(c.nome) : '';
+  const txt = mon ? `${c.esp ? `<i>${esc(c.esp)}</i> ` : ''}<i>Coisa ruim:</i> ${esc(c.txt)}` : esc(c.txt || '');
+  return `<button type="button" class="carta" data-i="${i}" style="--fundo:${m.fundo};--borda:${m.borda};--faixa:${m.faixa};--tx:${m.texto}" aria-label="${esc(c.nome)}, ${esc(TIPO[c.tipo])}. Ampliar.">
+    <span class="img" data-i="${i}"></span>${selo}<span class="tipo">${TIPO[c.tipo]}</span>${c.qt > 1 ? `<span class="qt" title="Cópias no baralho">×${c.qt}</span>` : ''}
+    <span class="nome">${esc(c.nome)}</span>${info.length ? `<span class="info">${info.map(t => `<span>${t}</span>`).join('')}</span>` : ''}
+    <span class="txt">${txt}${frase ? `<span class="frase">“${esc(frase)}”</span>` : ''}</span></button>`;
+}
+
+// monta as seções uma vez; o filtro só esconde
+const lista = $('lista');
+lista.innerHTML = GRUPOS.map(([g, titulo, dica]) => {
+  const cs = CARTAS.filter(c => grupoDe(c) === g); if (ordem[g]) cs.sort(ordem[g]);
+  return `<section data-g="${g}"><h2>${titulo}<span>${cs.length} ${cs.length > 1 ? 'cartas' : 'carta'}</span></h2><p class="dica">${dica}</p><div class="grade">${cs.map(c => cartaHTML(c, CARTAS.indexOf(c))).join('')}</div></section>`;
+}).join('');
+$('resumo').textContent = `${CARTAS.length} cartas diferentes · ${B.portas.length + B.tes.length} no baralho (${B.portas.length} de porta, ${B.tes.length} de tesouro)`;
+
+// desenha a ilustração só quando a carta chega perto da tela, poucas por quadro
+const fila = [];
+let rodando = false;
+function pintar(el) {
+  const c = CARTAS[+el.dataset.i]; let u = null;
+  try { u = Arte.ilustracao(c); } catch (e) { u = null; }
+  if (!u) { el.innerHTML = `<span class="emo">${c.e || ''}</span>`; return; }
+  const im = new Image(); im.alt = ''; im.onload = () => im.classList.add('ok'); im.src = u; el.appendChild(im);
+}
+function andar() {
+  const t0 = performance.now();
+  while (fila.length && performance.now() - t0 < 10) pintar(fila.shift());
+  if (fila.length) requestAnimationFrame(andar); else rodando = false;
+}
+const olho = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) { olho.unobserve(e.target); fila.push(e.target); }
+  if (fila.length && !rodando) { rodando = true; requestAnimationFrame(andar); }
+}, { rootMargin: '500px 0px' });
+lista.querySelectorAll('.img').forEach(el => olho.observe(el));
+
+// filtros por tipo e busca
+let tipoSel = '';
+const chips = [['', 'Todas', CARTAS.length], ...GRUPOS.map(([g, t]) => [g, t, CARTAS.filter(c => grupoDe(c) === g).length])];
+$('filtros').innerHTML = chips.map(([g, t, n]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="${g === '' ? 'true' : 'false'}">${t}<b>${n}</b></button>`).join('');
+function filtrar() {
+  const q = semAcento($('q').value.trim()); let total = 0;
+  lista.querySelectorAll('section').forEach(sec => {
+    let n = 0;
+    if (!tipoSel || sec.dataset.g === tipoSel) sec.querySelectorAll('.carta').forEach(b => {
+      const c = CARTAS[+b.dataset.i], ok = !q || semAcento(c.nome + ' ' + (c.txt || '') + ' ' + (c.esp || '')).includes(q);
+      b.hidden = !ok; if (ok) n++;
+    });
+    sec.hidden = !n; total += n;
+  });
+  $('vazio').hidden = total > 0;
+}
+$('filtros').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  tipoSel = b.dataset.g;
+  $('filtros').querySelectorAll('.chip').forEach(k => k.setAttribute('aria-pressed', k === b ? 'true' : 'false'));
+  filtrar(); window.scrollTo({ top: 0 });
+});
+$('q').addEventListener('input', filtrar);
+
+// carta ampliada
+const zoom = $('zoom');
+lista.addEventListener('click', e => {
+  const b = e.target.closest('.carta'); if (!b) return;
+  $('zoomC').innerHTML = cartaHTML(CARTAS[+b.dataset.i], +b.dataset.i).replace('<button type="button" class="carta"', '<div class="carta"').replace(/<\/button>$/, '</div>').replace(/aria-label="[^"]*"/, '');
+  pintar($('zoomC').querySelector('.img'));
+  zoom.showModal();
+});
+$('zoomX').addEventListener('click', () => zoom.close());
+zoom.addEventListener('click', e => { if (e.target === zoom) zoom.close(); });
+</script>
+</body>
+</html>

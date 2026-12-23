@@ -187,7 +187,7 @@ function textoMal(m) {
   if (m.melhor) t.push('perde o seu melhor item');
   if (m.item) t.push('perde um item ao acaso');
   if (m.mao) t.push('descarta a mão inteira');
-  if (m.cartas) t.push(`descarta ${m.cartas} cartas ao acaso`);
+  if (m.cartas) t.push(`descarta ${m.cartas} ${m.cartas > 1 ? 'cartas' : 'carta'} ao acaso`);
   if (m.classe) t.push('perde a classe');
   if (m.raca) t.push('perde a raça');
   if (m.sexo) t.push('troca de sexo e tem −5 na próxima luta');

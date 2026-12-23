@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Prova dos desenhos - Masmorrada</title>
+<style>
+  body { margin: 0; padding: 10px; font: 13px "Segoe UI", sans-serif; color: #f0e0c0; background: #1a120c; }
+  #g { display: flex; flex-wrap: wrap; gap: 10px; }
+  .t { background: #2a1c12; border: 1px solid #5a4028; border-radius: 8px; padding: 6px; }
+  .t b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .t div { display: flex; gap: 6px; align-items: flex-end; }
+  .t img { display: block; border-radius: 6px; }
+  .t .fig { background: repeating-conic-gradient(#3a2c22 0 25%, #2c2018 0 50%) 0 0/24px 24px; }
+  .erro { color: #ff8a7a; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="info"></div>
+<div id="g"></div>
+<script src="../regras.js"></script>
+<script src="../arte.js"></script>
+<script src="../pincel.js"></script>
+<script>
+// ?arq=monstros1,itens1  &f=Rato|Ogro  &t=300 (largura da ilustração)
+const q = new URLSearchParams(location.search), arqs = (q.get('arq') || '').split(',').filter(Boolean), filtro = q.get('f') ? new RegExp(q.get('f'), 'i') : null, T = +q.get('t') || 250;
+window.PROVA = { pronto: false, erros: [], nomes: [], fora: [] };
+addEventListener('error', e => PROVA.erros.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+(function carrega(i) {
+  if (i >= arqs.length) return mostra();
+  const s = document.createElement('script'); s.src = '../desenhos/' + arqs[i] + '.js'; s.onload = () => carrega(i + 1); s.onerror = () => { PROVA.erros.push('não abriu ' + arqs[i]); carrega(i + 1); };
+  document.body.appendChild(s);
+})(0);
+function mostra() {
+  const b = R.baralhos(), cartas = {}; for (const c of [...b.portas, ...b.tes]) cartas[c.nome] = cartas[c.nome] || c;
+  let nomes = Arte.listaDesenhos(); PROVA.fora = nomes.filter(n => !cartas[n]);
+  if (filtro) nomes = nomes.filter(n => filtro.test(n));
+  PROVA.nomes = nomes;
+  const warn = console.warn; console.warn = (...a) => { PROVA.erros.push(a.map(String).join(' ')); warn.apply(console, a); };
+  document.getElementById('g').innerHTML = nomes.map(n => {
+    const c = cartas[n] || { nome: n, tipo: 'item' }, fig = Arte.figura(c, 400);
+    return `<div class="t"><b>${n} <small>(${c.tipo}${c.nivel ? ' ' + c.nivel : ''})</small></b><div><img src="${Arte.ilustracao(c)}" width="${T}"><img class="fig" src="${fig ? fig.toDataURL() : ''}" width="${T * .62 | 0}"><img src="${Arte.ilustracao(c)}" width="92"></div></div>`;
+  }).join('');
+  document.getElementById('info').innerHTML = (PROVA.fora.length ? `<p class="erro">Nome que não existe no baralho: ${PROVA.fora.join(', ')}</p>` : '') + (PROVA.erros.length ? `<p class="erro">${PROVA.erros.join('<br>')}</p>` : '');
+  PROVA.pronto = true;
+}
+</script>
+</body>
+</html>

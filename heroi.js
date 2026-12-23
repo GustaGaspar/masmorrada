@@ -16,10 +16,15 @@ function blob(c, q) {
 
 // ---------- herói ----------
 const HW = 300, HH = 340;
-const CHAPEUS = { // y do centro, tamanho, giro
+const CHAPEUS = { // y do centro, tamanho, giro (ícone antigo); VESTE: altura da aba e escala do desenho novo
   'Capacete de Panela': [30, 112, Math.PI + .5], 'Coroa de Papelão': [26, 92, 0], 'Chapéu Pontudo': [20, 122, 0],
   'Elmo de Chifre': [46, 142, 0], 'Peruca Mágica': [44, 0, 0], 'Tiara de Princesa': [34, 88, 0],
 };
+const VESTE = { 'Capacete de Panela': [-10, .92], 'Coroa de Papelão': [-30, .92], 'Chapéu Pontudo': [-24, 1.04], 'Elmo de Chifre': [-14, 1], 'Tiara de Princesa': [-30, .92] };
+const TRAS = { 'Escada Dobrável': [60, 214], 'Pônei de Guerra': [-74, 150], 'Canhão de Confete': [76, 132], 'Carrinho de Mão Blindado': [74, 134] };
+// figura com sobra em volta (MG) e desenhada com a caixa de 200 em (px, py), na escala sc
+const MG = 30, figura = (cta, o) => G.Arte.figura ? G.Arte.figura(cta, 300, Object.assign({ margem: MG }, o)) : null;
+const poe = (x, fg, px, py, sc) => x.drawImage(fg, px - MG * sc, py - MG * sc, (200 + MG * 2) * sc, (200 + MG * 2) * sc);
 const BOTAS = {
   'Botas de Mola': ['#b07a4a', 'mola'], 'Pantufa de Dragão': ['#5ac85a', 'dragao'], 'Botas de Pisar Forte': ['#8a5a30', 'ferro'], 'Chinelo Veloz': ['#4ac0ff', 'asa'],
 };
@@ -53,7 +58,12 @@ function desenha(p, cls, rac, eq) {
   if (VISUAIS[p.visual]) { halo(x, cx, 190, 118, VISUAIS[p.visual], .55); for (let i = 0; i < 14; i++) { x.fillStyle = al(VISUAIS[p.visual], .8); x.beginPath(); x.arc(40 + R() * 220, 60 + R() * 240, 1.5 + R() * 2.5, 0, 7); x.fill(); } }
   x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.ellipse(cx, chao + 6, 66 * larg, 10, 0, 0, 7); x.fill();
   // o que fica atrás: trambolhos e capa
-  const tras = (n, dx, dy, s) => { const it = ext.find(i => i.nome === n); if (it) { const m = escolha(it); if (m) icone(x, m.i, cx + dx, chao + dy, s, m.c); } };
+  const tras = (n, dx, dy, s) => {
+    const it = ext.find(i => i.nome === n); if (!it) return;
+    const fg = figura(it), T = TRAS[n];
+    if (fg) { poe(x, fg, cx + T[0] - T[1] / 2, chao + 4 - 186 * T[1] / 200, T[1] / 200); return; }
+    const m = escolha(it); if (m) icone(x, m.i, cx + dx, chao + dy, s, m.c);
+  };
   tras('Escada Dobrável', 62, -112, 170); tras('Pônei de Guerra', -66, -64, 124); tras('Canhão de Confete', 72, -30, 96); tras('Carrinho de Mão Blindado', 66, -30, 104);
   if (temE('Capa da Sombra') || ladrao) forma(grad(x, 0, yo, 0, chao, temE('Capa da Sombra') ? '#6a58a0' : '#3a3f4c', temE('Capa da Sombra') ? '#241a44' : '#15171e'), () => { x.moveTo(cx - w, yo - 2); x.quadraticCurveTo(cx - w - 34, yq, cx - w - 26, chao - 8); x.quadraticCurveTo(cx, chao - 18, cx + w + 26, chao - 8); x.quadraticCurveTo(cx + w + 34, yq, cx + w, yo - 2); x.closePath(); });
   // cabelo longo atrás
@@ -143,8 +153,12 @@ function desenha(p, cls, rac, eq) {
   else if (cabeca && cabeca.nome === 'Peruca Mágica') { for (let v = 0; v < 2; v++) for (let i = 0; i <= 12; i++) { const a = Math.PI * (.9 + i * .1); forma(v ? '#ff9ada' : '#e85ab0', () => x.arc(cx + Math.cos(a) * (v ? 38 : 52), yc - 10 + Math.sin(a) * (v ? 34 : 50), 17, 0, 7), v ? 0 : 4); } }
   else if (cabeca) {
     if (!(ladrao && !CH)) topo();
-    const m = escolha(cabeca), [hy, hs, g] = CH || [30, 104, 0];
-    if (m) { x.save(); x.translate(cx, yc - 74 + hy); if (g) x.rotate(g); icone(x, m.i, 0, 0, hs, m.c, false); x.restore(); }
+    const V = VESTE[cabeca.nome], fg = V && figura(cabeca, { vestido: true });
+    if (fg) { const sc = V[1] * (rc * 2 + 10) / 100; poe(x, fg, cx - 100 * sc, yc + V[0] - 150 * sc, sc); }
+    else {
+      const m = escolha(cabeca), [hy, hs, g] = CH || [30, 104, 0];
+      if (m) { x.save(); x.translate(cx, yc - 74 + hy); if (g) x.rotate(g); icone(x, m.i, 0, 0, hs, m.c, false); x.restore(); }
+    }
   } else if (mago) { topo(); forma(grad(x, 0, yc - 110, 0, yc - 20, '#5a70e0', '#2a3a90'), () => { x.moveTo(cx - 40, yc - 26); x.quadraticCurveTo(cx - 14, yc - 60, cx + 14, yc - 104); x.quadraticCurveTo(cx + 22, yc - 60, cx + 40, yc - 26); x.closePath(); }); forma('#2a3a90', () => x.ellipse(cx, yc - 26, 60, 11, 0, 0, 7)); x.fillStyle = '#ffe27a'; x.beginPath(); x.arc(cx + 4, yc - 58, 6, 0, 7); x.fill(); }
   else if (ladrao) forma(grad(x, 0, yc - 60, 0, yc + 40, '#4a5060', '#20232c'), () => { x.moveTo(cx - rc - 8, yc + 40); x.quadraticCurveTo(cx - rc - 18, yc - 60, cx, yc - 64); x.quadraticCurveTo(cx + rc + 18, yc - 60, cx + rc + 8, yc + 40); x.lineTo(cx + rc - 4, yc + 28); x.quadraticCurveTo(cx + rc, yc - 30, cx, yc - 34); x.quadraticCurveTo(cx - rc, yc - 30, cx - rc + 4, yc + 28); x.closePath(); });
   else { topo(); if (guerr) forma('#c0392b', () => { x.moveTo(cx - rc - 1, yc - 20); x.quadraticCurveTo(cx, yc - 38, cx + rc + 1, yc - 20); x.lineTo(cx + rc + 1, yc - 9); x.quadraticCurveTo(cx, yc - 27, cx - rc - 1, yc - 9); x.closePath(); }, 3); if (clerigo) { x.strokeStyle = '#ffe27a'; x.lineWidth = 5; x.beginPath(); x.ellipse(cx, yc - 62, 30, 8, 0, 0, 7); x.stroke(); } }
@@ -152,7 +166,10 @@ function desenha(p, cls, rac, eq) {
   // o que segura nas mãos
   const segura = (it, i) => {
     const m = escolha(it), s = i ? 1 : -1, hx = mao[i][0], hy = mao[i][1], esc = it.nome === 'Escudo de Tampa de Lixo', t = it.maos === 2 ? 128 : esc ? 74 : 88;
-    if (m) {
+    const fg = !esc && figura(it, { vestido: true });
+    // desenho novo: o ponto da empunhadura cai na mão, um pouco mais em pé para caber
+    if (fg) { const pg = G.Arte.pega(it.nome), sc = it.maos === 2 ? .88 : .76; x.save(); x.translate(hx, hy); x.scale(s * sc, sc); x.rotate(-.22); poe(x, fg, -pg[0], -pg[1], 1); x.restore(); }
+    else if (m) {
       x.save();
       if (esc) { forma(radial(x, hx - 6, hy - 6, 4, 36, '#e8eef2', '#a8b4bc', '#5a666e'), () => x.arc(hx, hy, 33, 0, 7)); x.strokeStyle = '#5a666e'; x.lineWidth = 3; x.beginPath(); x.arc(hx, hy, 23, 0, 7); x.stroke(); forma('#7a868e', () => rr(x, hx - 12, hy - 4, 24, 9, 4), 3); x.restore(); return; }
       x.translate(hx + s * (t * .16), hy - t * .28); if (s < 0) x.scale(-1, 1); if (it.nome === 'Lança Comprida') x.rotate(Math.PI); icone(x, m.i, 0, 0, t, m.c, false); x.restore();
@@ -174,6 +191,9 @@ function monstro(cta) {
     const S = 420, [c, x] = tela(S, S), m = escolha(cta), cor = (m && m.c) || '#c8a070', ch = (cta.nivel || 1) >= 14;
     if (ch) halo(x, S / 2, S / 2, 205, '#ff3a1a', .5);
     x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.ellipse(S / 2, S - 26, 130, 16, 0, 0, 7); x.fill();
+    // um tico menor que a tela, com sobra em volta para nada ser cortado
+    const fig = G.Arte.figura && G.Arte.figura(cta, S * .94, { margem: 6 });
+    if (fig) { x.drawImage(fig, (S - fig.width) / 2, S - 29 - fig.height * 192 / 212); return blob(c); }
     if (!(m && icone(x, m.i, S / 2, S / 2 - 4, 350, cor))) emoji(x, cta.e, S / 2, S / 2, 250);
     if (m && m.x) icone(x, m.x, S / 2 + 122, S / 2 + 98, 124, m.xc || '#ffd45a');
     return blob(c);

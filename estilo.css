@@ -866,3 +866,8 @@ body.jogando #placaSala{opacity:.85}
   .cmb-acoes .oferta.destaque .mini,.cmb-acoes .oferta.destaque select{padding:3px 6px;font-size:12.5px;min-width:0}
   .cmb-acoes .oferta.destaque .chk{min-height:24px}.cmb-acoes .oferta.destaque .chk input{width:18px;height:18px;min-height:0;margin:0}
 }
+
+/* link com cara de botão (menu) */
+a.botao{display:inline-block;font:inherit;text-decoration:none;border:1px solid var(--borda);background:linear-gradient(180deg,#5b4430,#433021);color:var(--txt);border-radius:9px;padding:8px 14px;box-shadow:0 2px 0 #1d130b;transition:background .15s}
+a.botao:hover{background:linear-gradient(180deg,#6d523a,#513a27)}
+a.botao:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
