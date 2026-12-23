@@ -348,12 +348,10 @@ function vitoria(E) {
   log(E, `⚔️ ${p.nome}${c.ajudante != null ? ' e ' + E.jog[c.ajudante].nome : ''} ${c.ajudante != null ? 'derrotaram' : 'derrotou'} ${c.monstros.map(m => m.carta.nome).join(' e ')}!`);
   const ganhos = []; for (let i = 0; i < t; i++) { const x = puxar(E, 'tes'); if (x) ganhos.push(x); }
   const ajud = c.ajudante;
-  if (ajud != null) {
-    const a = E.jog[ajud], k = Math.min(c.pede, ganhos.length);
-    a.mao.push(...ganhos.splice(0, k)); if (k) log(E, `${a.nome} levou ${k} ${k > 1 ? 'tesouros' : 'tesouro'} pela ajuda.`);
-  }
-  p.mao.push(...ganhos);
-  log(E, `${p.nome} sobe ${nv} ${nv > 1 ? 'níveis' : 'nível'} e pega ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}.`);
+  const k = ajud != null ? Math.min(c.pede, ganhos.length) : 0;
+  log(E, `${p.nome} sobe ${nv} ${nv > 1 ? 'níveis' : 'nível'} e ${k ? `revela ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}` : `pega ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}`}.`);
+  if (k && k < ganhos.length) { E.partilha = { de: c.quem, para: ajud, n: k, cartas: ganhos }; log(E, `${p.nome} escolhe ${k} ${k > 1 ? 'tesouros' : 'tesouro'} para ${E.jog[ajud].nome}.`); }
+  else { if (k) { E.jog[ajud].mao.push(...ganhos.splice(0, k)); log(E, `${E.jog[ajud].nome} levou ${k} ${k > 1 ? 'tesouros' : 'tesouro'} pela ajuda.`); } p.mao.push(...ganhos); }
   const nm = c.monstros.length;
   fimCombate(E); subir(E, c.quem, nv, true);
   if (ajud != null && temRa(E.jog[ajud], 'elfo') && !E.fim) { subir(E, ajud, nm, true); log(E, `${E.jog[ajud].nome} ganhou ${nm} ${nm > 1 ? 'níveis' : 'nível'} por ajudar (Elfo).`); }
@@ -417,6 +415,14 @@ function fugir(E, desc) {
   }
   fimCombate(E);
 }
+// a carta doada vai para quem tem menos cartas na mão (empate: nível mais baixo, depois o próximo na mesa)
+// item na mão ou equipado
+function acharItem(p, id) { return [...p.mao, ...p.equip].find(k => k.id === id && k.tipo === 'item'); }
+function tirarItem(p, k) { if (!tirar(p.mao, k.id)) tirar(p.equip, k.id); }
+function alvoCaridade(E, j) {
+  const n = E.jog.length, outros = Array.from({ length: n - 1 }, (_, k) => (j + 1 + k) % n);
+  return outros.sort((a, b) => E.jog[a].mao.length - E.jog[b].mao.length || E.jog[a].nivel - E.jog[b].nivel || ((a - j + n) % n) - ((b - j + n) % n))[0];
+}
 function proximaVez(E) {
   E.jog.forEach(p => p.vendeu = false);
   E.vez = (E.vez + 1) % E.jog.length; E.fase = 'inicio'; E.combate = null;
@@ -444,6 +450,7 @@ const maxClasses = p => p.super ? 2 : 1, maxRacas = p => p.mestico ? 2 : 1;
 function aplicar(E, a, agora) {
   const c0 = E.combate, s0 = c0 ? saldo(E) : 0;
   const r = aplicar0(E, a, agora);
+  if (!r && E.trocas && E.trocas.length) E.trocas = E.trocas.filter(t => acharItem(E.jog[t.de], t.dou) && (!t.quero || acharItem(E.jog[t.para], t.quero)));
   // a luta piorou: quem disse que não ajudava pode responder de novo
   if (!r && c0 && E.combate === c0 && c0.ajudante == null && saldo(E) < s0) { c0.voto = {}; c0.contras = {}; }
   // caridade: se a mão já cabe, passa a vez
@@ -454,6 +461,7 @@ function aplicar0(E, a, agora) {
   if (E.fim) return 'a partida acabou';
   const j = a.j, p = E.jog[j]; if (!p) return 'jogador inválido';
   const c = E.combate, minha = E.vez === j;
+  if (E.partilha && a.t !== 'partilhar') return E.partilha.de === j ? 'escolha primeiro os tesouros da ajuda' : 'esperando a divisão dos tesouros';
   const r = fazer(); if (!r) E.n++; return r;
   function descartaDaMao(id) { const x = tirar(p.mao, id); if (x) descartar(E, x); return x; }
   function fazer() {
@@ -481,11 +489,41 @@ function aplicar0(E, a, agora) {
       case 'dar': {
         if (!minha || E.fase !== 'caridade') return 'agora não';
         const x = tirar(p.mao, a.id); if (!x) return 'carta não está na mão';
-        const outros = E.jog.map((q, i) => i).filter(i => i !== j), menor = Math.min(...outros.map(i => E.jog[i].nivel));
-        if (p.nivel <= menor) { descartar(E, x); log(E, `${p.nome} descartou ${x.nome}.`); }
-        else { const alvo = outros.find(i => E.jog[i].nivel === menor); E.jog[alvo].mao.push(x); log(E, `${p.nome} doou uma carta para ${E.jog[alvo].nome}.`); }
+        const alvo = alvoCaridade(E, j); E.jog[alvo].mao.push(x); log(E, `${p.nome} doou uma carta para ${E.jog[alvo].nome}.`);
         if (p.mao.length <= limiteMao(p)) proximaVez(E);
         return '';
+      }
+      case 'partilhar': {
+        const P = E.partilha; if (!P || P.de !== j) return 'agora não';
+        const ids = [...new Set(a.ids || [])];
+        if (ids.length !== P.n || !ids.every(id => P.cartas.some(k => k.id === id))) return `escolha ${P.n} ${P.n > 1 ? 'tesouros' : 'tesouro'}`;
+        const vai = P.cartas.filter(k => ids.includes(k.id)), fica = P.cartas.filter(k => !ids.includes(k.id));
+        E.jog[P.para].mao.push(...vai); p.mao.push(...fica); E.partilha = null;
+        log(E, `${p.nome} deu ${vai.map(k => k.nome).join(', ')} para ${E.jog[P.para].nome}.`); return '';
+      }
+      // troca de itens entre jogadores (fora de combate): propor, aceitar ou recusar
+      case 'propor': {
+        if (c) return 'não dá para trocar no meio de uma luta';
+        const q = E.jog[a.alvo]; if (!q || a.alvo === j) return 'escolha alguém';
+        const dou = acharItem(p, a.dou), quero = a.quero ? acharItem(q, a.quero) : null;
+        if (!dou || (a.quero && !quero)) return 'só itens podem ser trocados';
+        if (!quero && !a.presente) return 'escolha o item que você quer';
+        const T = E.trocas || (E.trocas = []);
+        if (T.some(t => t.de === j && t.para === a.alvo)) return 'você já tem uma proposta esperando resposta';
+        T.push({ id: 't' + (E.n + 1), de: j, para: a.alvo, dou: dou.id, quero: quero ? quero.id : null });
+        log(E, quero ? `🔄 ${p.nome} propôs a ${q.nome}: ${dou.nome} por ${quero.nome}.` : `🎁 ${p.nome} quer dar ${dou.nome} para ${q.nome}.`); return '';
+      }
+      case 'aceitarTroca': case 'recusarTroca': case 'cancelarTroca': {
+        const T = E.trocas || [], t = T.find(x => x.id === a.id);
+        if (!t || (a.t === 'cancelarTroca' ? t.de !== j : t.para !== j)) return 'proposta não existe mais';
+        E.trocas = T.filter(x => x !== t);
+        if (a.t !== 'aceitarTroca') { if (a.t === 'recusarTroca') log(E, `${p.nome} recusou a troca de ${E.jog[t.de].nome}.`); return ''; }
+        if (c) return 'não dá para trocar no meio de uma luta';
+        const A = E.jog[t.de], dou = acharItem(A, t.dou), quero = t.quero ? acharItem(p, t.quero) : null;
+        if (!dou || (t.quero && !quero)) return 'os itens já mudaram de lugar';
+        tirarItem(A, dou); p.mao.push(dou);
+        if (quero) { tirarItem(p, quero); A.mao.push(quero); }
+        log(E, quero ? `🔄 ${A.nome} e ${p.nome} trocaram ${dou.nome} por ${quero.nome}.` : `🎁 ${A.nome} deu ${dou.nome} para ${p.nome}.`); return '';
       }
       case 'descartar': {
         if (E.fase === 'caridade' && minha) return 'na caridade, doe as cartas';
@@ -548,9 +586,11 @@ function aplicar0(E, a, agora) {
       }
       case 'punhalada': {
         if (!c || emCombate(E, j) || !temCl(p, 'ladino')) return 'agora não';
-        if (c.punhal[j]) return 'só uma punhalada por luta';
+        const v = a.alvo == null ? c.quem : a.alvo;
+        if (!emCombate(E, v)) return 'só em quem está lutando';
+        if (c.punhal[j + ':' + v]) return `já apunhalou ${E.jog[v].nome} nesta luta`;
         if (!descartaDaMao(a.id)) return 'carta não está na mão';
-        c.punhal[j] = 1; c.her -= 2; efeito('her', `Punhalada de ${p.nome}`, -2); c.janela = null; log(E, `🗡️ ${p.nome} deu uma punhalada nas costas de ${E.jog[c.quem].nome} (−2)!`); return '';
+        c.punhal[j + ':' + v] = 1; c.her -= 2; efeito('her', `Punhalada de ${p.nome}`, -2); c.janela = null; log(E, `🗡️ ${p.nome} deu uma punhalada nas costas de ${E.jog[v].nome} (−2)!`); return '';
       }
       case 'roubar': {
         if (!temCl(p, 'ladino') || emCombate(E, j)) return 'agora não';
@@ -723,9 +763,10 @@ function faltaVotar(E) {
   const v = c.voto || {};
   return E.jog.map((p, i) => i).filter(i => !emCombate(E, i) && !v[i] && c.ofertas[i] == null);
 }
+function alvosPunhal(E, j) { const c = E.combate; return c ? participantes(c).filter(v => !c.punhal[j + ':' + v]) : []; }
 function podeInterferir(E, j) {
   const p = E.jog[j], c = E.combate; if (!c || emCombate(E, j)) return false;
-  if (temCl(p, 'ladino') && p.mao.length && !c.punhal[j]) return true;
+  if (temCl(p, 'ladino') && p.mao.length && alvosPunhal(E, j).length) return true;
   // ladrão rouba item de quem luta; nível emprestado de quem luta
   if (temCl(p, 'ladino') && p.mao.length && participantes(c).some(i => E.jog[i].equip.some(k => !k.grande && k.bonus))) return true;
   if (p.nivel < meta(E) - 1 && p.mao.some(k => k.ef === 'roubaNivel') && participantes(c).some(i => E.jog[i].nivel > 1)) return true;
@@ -813,7 +854,7 @@ function opcoesContra(E, j) {
       if (m) L.push({ v: forcaMonstro(E, { carta: m, ref: [] }), a: { t: 'jogar', j, id: k.id, id2: m.id }, custo: 6 });
     } else if (k.ef === 'amizade' || (k.ef === 'polimorfo' && c.monstros.length === 1)) L.push({ v: 99, a: { t: 'jogar', j, id: k.id, alvo: 0 }, custo: 9 });
   }
-  if (temCl(p, 'ladino') && !c.punhal[j] && p.mao.length) L.push({ v: 2, a: { t: 'punhalada', j, id: lixoDe(p).id }, custo: 2 });
+  if (temCl(p, 'ladino') && p.mao.length) for (const v of alvosPunhal(E, j)) L.push({ v: 2, a: { t: 'punhalada', j, id: lixoDe(p).id, alvo: v }, custo: 2 });
   return L;
 }
 // chance de escapar de um monstro (0 a 1)
@@ -1013,6 +1054,16 @@ function botTurno(E, j) {
 function botAgir(E, agora) {
   if (E.fim) return null;
   const c = E.combate, v = E.vez, pv = E.jog[v];
+  // bot que venceu com ajuda dá os tesouros que valem menos para ele
+  const P = E.partilha;
+  if (P) { if (!E.jog[P.de].bot) return null; const q = E.jog[P.de]; return { t: 'partilhar', j: P.de, ids: [...P.cartas].sort((a, b) => valorCarta(q, a) - valorCarta(q, b)).slice(0, P.n).map(k => k.id) }; }
+  // bot responde propostas de troca: aceita se sai ganhando
+  for (const t of E.trocas || []) {
+    const q = E.jog[t.para]; if (!q.bot) continue;
+    const dou = acharItem(E.jog[t.de], t.dou), quero = t.quero && acharItem(q, t.quero);
+    const ganha = valorCarta(q, dou) - (quero ? valorCarta(q, quero) + (q.equip.includes(quero) ? 0.5 : 0) : 0);
+    return { t: ganha > 0.5 || !quero ? 'aceitarTroca' : 'recusarTroca', j: t.para, id: t.id };
+  }
   if (pv.bot && E.fase === 'caridade' && pv.mao.length) return { t: 'dar', j: v, id: lixoDe(pv).id };
   if (c) {
     for (let j = 0; j < E.jog.length; j++) {
@@ -1027,6 +1078,6 @@ function botAgir(E, agora) {
 }
 
 const R = { baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS,
-  meta, comAjudante, chanceFuga, faltaVotar, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta };
+  meta, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, acharItem, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);

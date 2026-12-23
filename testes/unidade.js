@@ -145,5 +145,60 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(E.log[E.log.length - 1].includes('Não aconteceu nada'), 'maldição sem efeito avisa');
 }
 
+// caridade: vai para quem tem menos cartas, nunca para o descarte
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
+  E.jog[1].mao = E.jog[1].mao.slice(0, 4); E.jog[2].mao = E.jog[2].mao.slice(0, 2); E.jog[0].nivel = 1; E.jog[2].nivel = 5;
+  ok(R.alvoCaridade(E, 0) === 2, 'caridade vai para quem tem menos cartas');
+  E.jog[1].mao = E.jog[1].mao.slice(0, 2);
+  ok(R.alvoCaridade(E, 0) === 1, 'empate: nível mais baixo');
+  E.vez = 0; E.fase = 'caridade'; while (E.jog[0].mao.length < 8) E.jog[0].mao.push(E.tesouros.pop());
+  const d0 = E.descPorta.length + E.descTes.length, n1 = E.jog[1].mao.length;
+  R.aplicar(E, { t: 'dar', j: 0, id: E.jog[0].mao[0].id }, 0);
+  ok(E.descPorta.length + E.descTes.length === d0 && E.jog[1].mao.length === n1 + 1, 'doação não vai para o descarte');
+}
+// partilha: quem venceu escolhe os tesouros do ajudante
+{
+  const E = luta('Dragão de Estimação');
+  R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  const c = E.combate; c.ajudante = 1; c.pede = 1; c.her = 99;
+  R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 1e9);
+  const P = E.partilha;
+  ok(P && P.de === 0 && P.para === 1 && P.n === 1, 'abre a partilha');
+  if (P) {
+    ok(R.aplicar(E, { t: 'fimTurno', j: 0 }, 0) !== '', 'trava o resto até dividir');
+    ok(R.aplicar(E, { t: 'partilhar', j: 1, ids: [P.cartas[0].id] }, 0) !== '', 'só quem venceu divide');
+    ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [] }, 0) !== '', 'precisa escolher a quantidade certa');
+    const id = P.cartas[P.cartas.length - 1].id, n0 = E.jog[0].mao.length, tot = P.cartas.length;
+    ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [id] }, 0) === '' && E.jog[1].mao.some(k => k.id === id) && E.jog[0].mao.length === n0 + tot - 1 && !E.partilha, 'divide como escolhido');
+  }
+}
+// troca de itens
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B', bot: true }]);
+  const a = pegar(E, k => k.tipo === 'item'), b = pegar(E, k => k.tipo === 'item');
+  E.jog[0].mao.push(a); E.jog[1].equip.push(b);
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: a.id, quero: b.id }, 0) === '' && E.trocas.length === 1, 'proposta guardada');
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: a.id, quero: b.id }, 0) !== '', 'uma proposta por vez');
+  ok(R.aplicar(E, { t: 'aceitarTroca', j: 0, id: E.trocas[0].id }, 0) !== '', 'quem propôs não aceita');
+  ok(R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && E.jog[1].mao.includes(a) && E.jog[0].mao.includes(b) && !E.trocas.length, 'troca feita');
+  const x = pegar(E, k => k.tipo === 'monstro'); E.jog[0].mao.push(x);
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: x.id, presente: true }, 0) !== '', 'só itens');
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: b.id, presente: true }, 0) === '', 'presente');
+  ok(R.botAgir(E, 0).t === 'aceitarTroca', 'bot aceita presente');
+}
+// punhalada: uma vez em cada um que luta
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
+  E.vez = 0; E.fase = 'inicio'; E.portas.unshift(pegar(E, k => k.tipo === 'monstro'));
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); const c = E.combate; c.ajudante = 1;
+  E.jog[2].classes = [pegar(E, k => k.tipo === 'classe' && k.cl === 'ladino')];
+  while (E.jog[2].mao.length < 4) E.jog[2].mao.push(E.portas.pop());
+  ok(R.aplicar(E, { t: 'punhalada', j: 2, id: E.jog[2].mao[0].id, alvo: 0 }, 0) === '', 'apunhala quem luta');
+  ok(R.aplicar(E, { t: 'punhalada', j: 2, id: E.jog[2].mao[0].id, alvo: 0 }, 0) !== '', 'não repete na mesma vítima');
+  ok(R.aplicar(E, { t: 'punhalada', j: 2, id: E.jog[2].mao[0].id, alvo: 1 }, 0) === '', 'apunhala o ajudante também');
+  ok(R.alvosPunhal(E, 2).length === 0, 'sem mais vítimas');
+}
+
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);
