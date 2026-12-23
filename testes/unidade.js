@@ -200,5 +200,27 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(R.alvosPunhal(E, 2).length === 0, 'sem mais vítimas');
 }
 
+// empate: quem luta e o ajudante Elfo chegam juntos ao último nível
+{
+  const E = luta('Dragão de Estimação');
+  E.jog[0].nivel = 9; E.jog[1].nivel = 9; E.jog[1].racas = [pegar(E, k => k.tipo === 'raca' && k.ra === 'elfo')];
+  R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  const c = E.combate; c.ajudante = 1; c.pede = 1; c.her = 99;
+  R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 1e9);
+  ok(E.fim && E.jog[0].nivel === 10 && E.jog[1].nivel === 10, 'os dois chegam ao nível 10');
+  ok(E.vencedores && E.vencedores.length === 2 && E.vencedores.includes(0) && E.vencedores.includes(1), 'os dois vencem (empate)');
+  ok(E.log.some(l => l.includes('Empate')), 'registro fala do empate');
+  ok(!E.partilha, 'não sobra partilha pendente no fim');
+}
+// sem Elfo não há empate: só quem lutou vence
+{
+  const E = luta('Dragão de Estimação');
+  E.jog[0].nivel = 9; E.jog[1].nivel = 9; E.jog[1].racas = [];
+  R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  const c = E.combate; c.ajudante = 1; c.pede = 0; c.her = 99;
+  R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 1e9);
+  ok(E.fim && E.vencedores.length === 1 && E.venceu === 0 && E.jog[1].nivel === 9, 'ajudante que não é Elfo não vence junto');
+}
+
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);

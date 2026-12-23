@@ -151,6 +151,12 @@ function contaMonstro(x) {
 }
 
 // ===== Quem sou eu =====
+// quem venceu (mais de um = empate) e o texto do resultado
+const vencedores = () => !E || !E.fim ? [] : (E.vencedores && E.vencedores.length ? E.vencedores : [E.venceu]);
+function txtVenceu() {
+  const n = vencedores().map(j => esc(E.jog[j].nome));
+  return n.length > 1 ? `Empate! ${n.slice(0, -1).join(', ')} e ${n[n.length - 1]} venceram juntos!` : `${n[0]} venceu!`;
+}
 function meu() { if (!E) return -1; return typeof ON !== 'undefined' && ON ? E.jog.findIndex(p => p.uid === eu.uid) : E.jog.findIndex(p => !p.bot); }
 const souHost = () => typeof ON === 'undefined' || !ON || ON.host;
 
@@ -289,7 +295,7 @@ function mostrar(it) {
     if (modo !== mostrar.modo) { const a = $('arena'); a.classList.remove('surge'); void a.offsetWidth; a.classList.add('surge'); mostrar.modo = modo; }
     desenharRelogio();
     desenharLog();
-    const msg = E.fim ? `${E.jog[E.venceu].nome} venceu!` : E.log[E.log.length - 1] || '';
+    const msg = E.fim ? txtVenceu().replace(/&amp;/g, '&') : E.log[E.log.length - 1] || '';
     if ($('msg').textContent !== msg) $('msg').textContent = msg;
     $('eu').classList.toggle('some', m < 0);
     if (m >= 0) desenharEu(m);
@@ -354,7 +360,7 @@ function htmlMesa(m) {
   const p = E.jog[E.vez], ab = E.aberta && E.aberta.c;
   const carta = ab ? `<div class="aberta">${cartaHTML(ab, 'arena-c clic', `onclick="verCartaId('${ab.id}')"`)}<small>Última porta aberta</small></div>` : '<div class="aberta vazia"><span>🚪</span><small>Nenhuma porta aberta ainda</small></div>';
   if (E.partilha) return htmlPartilha(m);
-  if (E.fim) return `<div class="mesa">${carta}<div class="estado bom">🏆 ${esc(E.jog[E.venceu].nome)} venceu!</div></div>`;
+  if (E.fim) return `<div class="mesa">${carta}<div class="estado bom">🏆 ${txtVenceu()}</div></div>`;
   if (E.vez !== m) {
     const f = { inicio: 'vai abrir a porta', porta2: 'já abriu a porta', depois: 'está terminando o turno', caridade: 'está doando cartas' }[E.fase] || '';
     return `<div class="mesa">${carta}<div class="dica grande">${avatarHTML(p, 'p')}<span><b>${esc(p.nome)}</b> ${f}.</span></div></div>`;
@@ -719,8 +725,9 @@ function depoisDeTrocar(ev, m) {
   if (ev.contraNova != null) { som('alerta', 'vez'); anunciar('🤝 Contraproposta', `${esc(E.jog[E.combate.quem].nome)} quer sua ajuda por ${ev.contraNova} 💰`, 'ajuda'); }
   if (ev.vez && E.vez === m && !E.fim) setTimeout(() => som('vez'), 350);
   if (ev.fim) {
-    if (E.venceu === m) { som('vitoria'); anunciar('🏆 Vitória!', `Você chegou ao nível ${mt}!`, 'vit'); }
-    else { som('ruim'); anunciar(`🏆 ${esc(E.jog[E.venceu].nome)} venceu`, `Chegou ao nível ${mt}.`, 'vit'); }
+    const V_ = vencedores(), emp = V_.length > 1;
+    if (V_.includes(m)) { som('vitoria'); anunciar(emp ? '🏆 Empate: vocês venceram!' : '🏆 Vitória!', emp ? `Você e ${V_.filter(j => j !== m).map(j => esc(E.jog[j].nome)).join(', ')} chegaram juntos ao nível ${mt}!` : `Você chegou ao nível ${mt}!`, 'vit'); }
+    else { som('ruim'); anunciar(emp ? '🏆 Empate!' : `🏆 ${esc(E.jog[E.venceu].nome)} venceu`, emp ? txtVenceu() : `Chegou ao nível ${mt}.`, 'vit'); }
   }
   if (!ev.porta && !ev.venceu && !ev.dano && !ev.dado && !ev.fim && !ganheiTes && ev.linhas.length) som('carta');
 }
@@ -1265,9 +1272,9 @@ function iniciar() {
   som('embaralhar');
 }
 function mostrarFim() {
-  fimMostrado = true; const ord = E.jog.map((p, i) => [p, i]).sort((a, b) => (b[1] === E.venceu) - (a[1] === E.venceu) || b[0].nivel - a[0].nivel);
+  fimMostrado = true; const V_ = vencedores(), ord = E.jog.map((p, i) => [p, i]).sort((a, b) => V_.includes(b[1]) - V_.includes(a[1]) || b[0].nivel - a[0].nivel);
   const on = typeof ON !== 'undefined' && ON;
-  abrir(`<h2 class="fimT">🏆 ${esc(E.jog[E.venceu].nome)} venceu!</h2>${ord.map(([p, i], k) => `<div class="placar ${i === meu() ? 'eu' : ''}"><span>${k + 1}º ${avatarHTML(p, 'p')} ${esc(p.nome)}</span><b>nível ${p.nivel}</b></div>`).join('')}
+  abrir(`<h2 class="fimT">🏆 ${txtVenceu()}</h2>${ord.map(([p, i], k) => `<div class="placar ${i === meu() ? 'eu' : ''}"><span>${V_.includes(i) ? 1 : k + 1}º ${avatarHTML(p, 'p')} ${esc(p.nome)}</span><b>nível ${p.nivel}</b></div>`).join('')}
   <div class="op"><button class="pri" onclick="${on ? 'sairOnline()' : 'telaInicio()'}">${on ? 'Sair da sala' : 'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
 }
 function mostrarRegras(voltar) {

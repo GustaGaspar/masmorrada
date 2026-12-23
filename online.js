@@ -380,8 +380,9 @@ setInterval(() => {
 
 // ===== Ranking: o anfitrião grava a colocação (res) e cada um grava os próprios pontos =====
 function colocacoes(Ef) {
-  const ord = Ef.jog.map((p, i) => i).sort((a, b) => (b === Ef.venceu) - (a === Ef.venceu) || Ef.jog[b].nivel - Ef.jog[a].nivel || a - b), pos = [];
-  ord.forEach((j, k) => { pos[j] = k + 1; }); return pos;
+  const V_ = Ef.vencedores && Ef.vencedores.length ? Ef.vencedores : [Ef.venceu];
+  const ord = Ef.jog.map((p, i) => i).sort((a, b) => V_.includes(b) - V_.includes(a) || Ef.jog[b].nivel - Ef.jog[a].nivel || a - b), pos = [];
+  ord.forEach((j, k) => { pos[j] = V_.includes(j) ? 1 : k + 1; }); return pos;
 }
 const pontosPos = pos => PONTOS[Math.min(pos, 4)];
 function verFim() {

@@ -337,9 +337,18 @@ function fimCombate(E) {
   for (const j of participantes(c)) { const p = E.jog[j]; p.penal = 0; p.espelho = false; }
   E.combate = null; E.fase = E.fim ? 'fim' : 'depois';
 }
-function subir(E, j, n, podeVencer) {
+// espera = true: só sobe; quem chama confere a vitória depois (para dois subirem juntos)
+function subir(E, j, n, podeVencer, espera) {
   const p = E.jog[j], mt = meta(E); p.nivel = Math.min(podeVencer ? mt : mt - 1, p.nivel + n);
-  if (p.nivel >= mt && podeVencer && !E.fim) { E.fim = true; E.venceu = j; E.fase = 'fim'; log(E, `🏆 ${p.nome} chegou ao nível ${mt} e venceu a Masmorrada!`); }
+  if (podeVencer && !espera) coroar(E, [j]);
+}
+// fim da partida: todos da lista que chegaram ao último nível vencem juntos
+function coroar(E, js) {
+  if (E.fim) return;
+  const mt = meta(E), v = js.filter(j => E.jog[j].nivel >= mt); if (!v.length) return;
+  E.fim = true; E.venceu = v[0]; E.vencedores = v; E.fase = 'fim';
+  const nomes = v.map(j => E.jog[j].nome);
+  log(E, v.length > 1 ? `🏆 Empate! ${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]} chegaram juntos ao nível ${mt} e venceram a Masmorrada!` : `🏆 ${nomes[0]} chegou ao nível ${mt} e venceu a Masmorrada!`);
 }
 function darTesouros(E, j, t) { const g = []; for (let i = 0; i < t; i++) { const x = puxar(E, 'tes'); if (x) g.push(x); } E.jog[j].mao.push(...g); return g.length; }
 function vitoria(E) {
@@ -353,8 +362,14 @@ function vitoria(E) {
   if (k && k < ganhos.length) { E.partilha = { de: c.quem, para: ajud, n: k, cartas: ganhos }; log(E, `${p.nome} escolhe ${k} ${k > 1 ? 'tesouros' : 'tesouro'} para ${E.jog[ajud].nome}.`); }
   else { if (k) { E.jog[ajud].mao.push(...ganhos.splice(0, k)); log(E, `${E.jog[ajud].nome} levou ${k} ${k > 1 ? 'tesouros' : 'tesouro'} pela ajuda.`); } p.mao.push(...ganhos); }
   const nm = c.monstros.length;
-  fimCombate(E); subir(E, c.quem, nv, true);
-  if (ajud != null && temRa(E.jog[ajud], 'elfo') && !E.fim) { subir(E, ajud, nm, true); log(E, `${E.jog[ajud].nome} ganhou ${nm} ${nm > 1 ? 'níveis' : 'nível'} por ajudar (Elfo).`); }
+  fimCombate(E);
+  // quem lutou e o ajudante Elfo sobem ao mesmo tempo: os dois podem vencer juntos
+  subir(E, c.quem, nv, true, true);
+  const elfo = ajud != null && temRa(E.jog[ajud], 'elfo');
+  if (elfo) { subir(E, ajud, nm, true, true); log(E, `${E.jog[ajud].nome} ganhou ${nm} ${nm > 1 ? 'níveis' : 'nível'} por ajudar (Elfo).`); }
+  coroar(E, elfo ? [c.quem, ajud] : [c.quem]);
+  // partida acabou com tesouros por dividir: o combinado é entregue sozinho
+  if (E.fim && E.partilha) { const P = E.partilha; E.jog[P.para].mao.push(...P.cartas.splice(0, P.n)); E.jog[P.de].mao.push(...P.cartas); E.partilha = null; }
 }
 function aplicarMal(E, j, mal, ehMaldicao) {
   const p = E.jog[j], marca = q => [q.nivel, q.equip.length, q.mao.length, q.classes.length, q.racas.length, q.sexo, q.galinha, q.espelho].join();
@@ -659,7 +674,9 @@ function aplicar0(E, a, agora) {
   function voto() { return c.voto || (c.voto = {}); }
   function efeito(lado, rotulo, valor) { (c.ef || (c.ef = [])).push({ lado, rotulo, valor }); }
   function milagre() {
-    E.jog.forEach((q, i) => { if (!E.fim && temCl(q, 'clerigo')) { log(E, `🙏 ${q.nome} (Clérigo) subiu 1 nível.`); subir(E, i, 1, true); } });
+    const cls = E.jog.map((q, i) => i).filter(i => temCl(E.jog[i], 'clerigo'));
+    cls.forEach(i => { log(E, `🙏 ${E.jog[i].nome} (Clérigo) subiu 1 nível.`); subir(E, i, 1, true, true); });
+    coroar(E, cls);
   }
   function jogar() {
     const x = p.mao.find(k => k.id === a.id); if (!x) return 'carta não está na mão';
