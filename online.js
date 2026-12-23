@@ -240,6 +240,7 @@ function acaoChegou(sn) {
   const j = E.jog.findIndex(p => p.uid === a.uid); if (j < 0) return;
   delete a.uid; a.j = j;
   const voltou = !!E.jog[j].ausente; if (voltou) voltouHumano(j);
+  if (a.t === 'visual') { E.jog[j].visual = typeof a.v === 'string' && Arte.VISUAIS[a.v] ? a.v : ''; desenhar(); return; }
   const erro = a.t === 'voltei' ? 'só voltou' : R.aplicar(E, a, Date.now());
   if (!erro || voltou) { desenhar(); passo(); }
 }
@@ -443,6 +444,7 @@ const Chat = (() => {
     d.className = minha ? 'eu' : ''; d.innerHTML = `<b>${esc(m.nome || '?')}:</b> <span class="${so ? 'big' : ''}">${esc(txt)}</span>`;
     l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = l.scrollHeight;
     if (minha || (m.t && m.t < inicio)) return;
+    reacaoDoChat(m.uid, String(m.txt));
     if (typeof Som !== 'undefined' && Som.msg) Som.msg();
     if (!aberto) {
       naoLidas++; const n = $('mChatN'); n.textContent = naoLidas; n.classList.add('on');

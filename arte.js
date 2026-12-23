@@ -850,5 +850,6 @@ function tochaImg() {
   return (cache.tocha = url(c));
 }
 
-G.Arte = { ilustracao, moldura, verso, avatar, mesa, tocha: tochaImg, _cartas: CARTAS, _icones: ICONES };
+G.Arte = { ilustracao, moldura, verso, avatar, mesa, tocha: tochaImg, _cartas: CARTAS, _icones: ICONES,
+  _u: { tela, grad, radial, halo, rr, url, rng, mix, al, icone, emoji, vinheta, grao, faisca, raios, tocha, escolha, PELES, CABELOS, ROUPAS } };
 })(typeof window !== 'undefined' ? window : globalThis);

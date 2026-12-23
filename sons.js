@@ -54,6 +54,7 @@ const Som = (() => {
       decodificar();
     } catch (e) { ctx = null; }
     tocarMusica();
+    const m = modo, s = salaS; if (m !== 'explora') { modo = 'explora'; mudarClima(m); } if (s) mudarSala(s);
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, liberar, { once: true, capture: true }));
 
@@ -125,7 +126,8 @@ const Som = (() => {
 
   // ---- música de fundo: alterna as faixas, baixinha, com fade ----
   let faixa = null, idxMusica = Math.random() * MUSICAS.length | 0, fadeT = null, abaixada = 1;
-  function volumeAlvo() { return VOL_MUSICA * abaixada; }
+  let fundoMus = 1;
+  function volumeAlvo() { return VOL_MUSICA * abaixada * fundoMus; }
   function fade(el, alvo, ms, fim) {
     clearInterval(fadeT);
     const ini = el.volume, passos = Math.max(1, ms / 50 | 0); let i = 0;
@@ -163,7 +165,100 @@ const Som = (() => {
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pararMusica(300); else tocarMusica();
+    ajustarBarr();
   });
+
+  // ---- música de luta, chefe e tensão (tocada nota por nota) e som de fundo da sala ----
+  let modo = 'explora', salaS = '', passoM = 0, proxM = 0, relM = null, barrM = null, barrA = null, fontesA = [], relA = null;
+  const podeFundo = () => liberado && ctx && !mudo && !musicaOff && !document.hidden;
+  function barramento() { const g = ctx.createGain(); g.gain.value = 0; g.connect(saida); return g; }
+  function rampa(g, v, s) { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(v, t + s); }
+  function ajustarBarr() {
+    if (!ctx) return; const ok = podeFundo();
+    if (barrM) rampa(barrM, ok && modo !== 'explora' ? (modo === 'tensao' ? .5 : .62) : 0, ok ? 1 : .3);
+    if (barrA) rampa(barrA, ok ? .5 : 0, ok ? 1.5 : .3);
+  }
+  function tomM(f, t, d, v, tipo, corte) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), q = ctx.createBiquadFilter();
+    o.type = tipo; o.frequency.value = f; q.type = 'lowpass'; q.frequency.value = corte || 900;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.03, d * .2)); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+    o.connect(q); q.connect(g); g.connect(barrM); o.start(t); o.stop(t + d + .05);
+  }
+  function tambor(t, f, v) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .4, t + .22);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(barrM); o.start(t); o.stop(t + .35);
+  }
+  let bRuido = null;
+  function ruidoLongo() {
+    if (bRuido) return bRuido; const n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let u = 0;
+    for (let i = 0; i < n; i++) { u = u * .97 + (Math.random() * 2 - 1) * .03; d[i] = u * 5; } return bRuido = b;
+  }
+  function chiado(t, f, d, v, destino) {
+    const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = ruidoLongo(); q.type = 'bandpass'; q.frequency.value = f; q.Q.value = 1;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(q); q.connect(g); g.connect(destino); s.start(t, Math.random() * 3); s.stop(t + d + .02);
+  }
+  const N = n => 440 * Math.pow(2, (n - 69) / 12);
+  const ACORDES = { luta: [[50, 57, 62, 65], [46, 53, 58, 62], [48, 55, 60, 64], [45, 52, 57, 61]], chefe: [[38, 50, 53, 57], [39, 51, 55, 58], [38, 50, 53, 57], [36, 48, 51, 55]] };
+  function tocarPasso(p, t) {
+    if (modo === 'tensao') { if (p % 8 === 0) tambor(t, 62, .5); if (p % 8 === 1) tambor(t, 54, .34); if (p % 32 === 0) [62, 63].forEach(n => tomM(N(n + 12), t, 3.4, .018, 'triangle', 1400)); return; }
+    const A = ACORDES[modo][(p / 16 | 0) % 4], q = p % 16;
+    if (modo === 'luta') {
+      if ([0, 6, 8, 14].includes(q)) tambor(t, 105, .55); if ([4, 12].includes(q)) chiado(t, 1700, .14, .5, barrM); if (q % 2 === 0) chiado(t, 6000, .04, .22, barrM);
+      if (q % 2 === 0) tomM(N(A[0] - 12 + (q === 6 ? 7 : q === 14 ? 10 : 0)), t, .2, .16, 'sawtooth', 480);
+      if ([0, 3, 6, 10].includes(q)) tomM(N(A[1 + (q % 3)] + 12), t, .26, .05, 'square', 1500);
+      if (q === 0) A.forEach(n => tomM(N(n), t, 1.9, .03, 'triangle', 1200));
+    } else {
+      if ([0, 3, 8].includes(q)) tambor(t, 78, .75); if (q === 12) { tambor(t, 95, .5); chiado(t, 900, .3, .5, barrM); }
+      if (q % 2 === 0) tomM(N(A[0]), t, .3, .2, 'sawtooth', 340);
+      if (q === 0) A.slice(1).forEach(n => { tomM(N(n), t, 2.6, .055, 'sawtooth', 700); tomM(N(n) * 1.006, t, 2.6, .04, 'triangle', 900); });
+      if (q === 8) tomM(N(A[3] + 12), t, .9, .035, 'square', 1100);
+    }
+  }
+  function girarMusica() {
+    if (!ctx || modo === 'explora' || !podeFundo()) { proxM = 0; return; }
+    const dur = modo === 'luta' ? 60 / 118 / 4 : modo === 'chefe' ? 60 / 92 / 4 : .125;
+    if (proxM < ctx.currentTime) proxM = ctx.currentTime + .08;
+    while (proxM < ctx.currentTime + .35) { tocarPasso(passoM++, proxM); proxM += dur; }
+  }
+  function mudarClima(m) {
+    if (m === modo) return; modo = m; passoM = 0; fundoMus = m === 'explora' ? 1 : m === 'tensao' ? .45 : 0;
+    if (faixa && !faixa.paused) fade(faixa, volumeAlvo(), m === 'explora' ? 2500 : 700);
+    if (!liberado || !ctx) return;
+    if (!barrM) barrM = barramento(); if (!relM) relM = setInterval(girarMusica, 120);
+    ajustarBarr();
+  }
+  // cada sala tem um fundo: vento, goteira, fogo, relógio…
+  const FUNDOS = { corredor: [260, .5], cripta: [420, .75], cozinha: [180, .5], biblioteca: [150, .22], esgoto: [620, .7], covil: [90, 1.6], tesouraria: [300, .25] };
+  function mudarSala(s) {
+    salaS = s; if (!liberado || !ctx) return;
+    if (!barrA) { barrA = barramento(); ajustarBarr(); }
+    fontesA.forEach(([o, g]) => { rampa(g, 0, 1.2); o.stop(ctx.currentTime + 1.4); }); fontesA = [];
+    const [f, v] = FUNDOS[s] || FUNDOS.corredor, o = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
+    o.buffer = ruidoLongo(); o.loop = true; q.type = 'lowpass'; q.frequency.value = f; l.frequency.value = .13; lg.gain.value = f * .4; l.connect(lg); lg.connect(q.frequency); l.start(); o.onended = () => l.stop();
+    g.gain.value = 0; o.connect(q); q.connect(g); g.connect(barrA); o.start(); rampa(g, v * .16, 2); fontesA.push([o, g]);
+    if (!relA) relA = setInterval(detalheSala, 1000);
+  }
+  function gota(f, v) { const t = ctx.currentTime + Math.random() * .6, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.8, t + .06); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + .16); o.connect(g); g.connect(barrA); o.start(t); o.stop(t + .2); }
+  function detalheSala() {
+    if (!podeFundo() || !barrA) return; const t = ctx.currentTime, r = Math.random();
+    if (salaS === 'esgoto' && r < .7) gota(500 + r * 700, .09);
+    else if (salaS === 'cripta' && r < .22) gota(320 + r * 900, .07);
+    else if (salaS === 'cozinha' || salaS === 'covil') for (let i = 0; i < 4; i++) chiado(t + Math.random(), 1200 + Math.random() * 2600, .03, .28, barrA);
+    else if (salaS === 'biblioteca') chiado(t, 2400, .02, .3, barrA);
+    else if (salaS === 'tesouraria' && r < .3) gota(2400 + r * 3000, .025);
+  }
+  // rugido por família: o mesmo arquivo em outra altura, com um toque próprio
+  const FAMILIAS = { pequeno: 1.75, voador: 1.5, fera: 1, morto: .72, fantasma: .85, gosma: .9, gigante: .55 };
+  function fera(fam) {
+    const a = audio(); if (!a) return; const vars = LISTA.monstro.filter(n => buffers[n]); if (!vars.length) { reserva.monstro(); return; }
+    const s = a.createBufferSource(), g = a.createGain(), q = a.createBiquadFilter(); s.buffer = buffers[vars[Math.random() * vars.length | 0]];
+    s.playbackRate.value = (FAMILIAS[fam] || 1) * (.94 + Math.random() * .12); q.type = fam === 'fantasma' ? 'highpass' : 'lowpass'; q.frequency.value = fam === 'fantasma' ? 700 : fam === 'morto' ? 1100 : 9000;
+    g.gain.value = fam === 'gigante' ? 1 : .8; s.connect(q); q.connect(g); g.connect(saida); s.start();
+    if (fam === 'gigante') { nota(55, 1.1, .3, 0, 'sine', 32); ruido(.7, 120, .8, .4); }
+    if (fam === 'fantasma') { nota(620, 1.2, .05, .05, 'sine', 330); nota(930, 1.1, .025, .15, 'sine', 480); }
+    if (fam === 'gosma') for (let i = 0; i < 5; i++) nota(160 + Math.random() * 160, .12, .1, i * .09, 'sine', 420);
+    if (fam === 'voador') for (let i = 0; i < 4; i++) ruido(.06, 900, 1, .25, i * .09);
+  }
 
   return {
     carta() { if (pode('carta', 70)) som('carta', .7); },
@@ -176,7 +271,6 @@ const Som = (() => {
     monstro() {
       if (!pode('monstro', 300)) return;
       tocar('porta', .6, 0, .04);
-      som('monstro', .8, .18, .1);
     },
     golpe() {
       if (!pode('golpe', 150)) return;
@@ -206,13 +300,15 @@ const Som = (() => {
     alternar() {
       mudo = !mudo; try { localStorage.setItem('masmorrada.mudo', mudo ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
       if (mudo) pararMusica(); else tocarMusica();
-      return mudo;
+      ajustarBarr(); return mudo;
     },
     alternarMusica() {
       musicaOff = !musicaOff; try { localStorage.setItem('masmorrada.musica', musicaOff ? '0' : '1'); } catch (e) { /* sem armazenamento */ }
       if (musicaOff) pararMusica(); else tocarMusica();
-      return musicaOff;
+      ajustarBarr(); return musicaOff;
     },
+    clima: mudarClima, ambiente: mudarSala, fera,
+    get _teste() { return { ctx, saida, modo, barrM, barrA }; },
     get mudo() { return mudo; },
     get musicaOff() { return musicaOff; }
   };

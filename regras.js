@@ -866,6 +866,9 @@ function valorCarta(p, k) {
   }
   return 1;
 }
+// personalidade dos bots: só muda o que eles preferem fazer
+const PERSO = { Brutus: 'valentao', 'Dona Zica': 'ganancioso', Tobias: 'covarde', 'Maga Lu': 'esperto', 'Seu Juca': 'bondoso', Pipoca: 'traidor' };
+const personalidade = p => (p.bot && !p.uid && PERSO[p.nome.replace(/ 🤖$/, '')]) || 'esperto';
 const lixoDe = (p, fora) => p.mao.filter(k => !fora || !fora.includes(k)).sort((a, b) => valorCarta(p, a) - valorCarta(p, b))[0];
 // saldo > 0: os heróis vencem agora
 function saldo(E) { const c = E.combate; return forcaHerois(E) - forcaMonstros(E) + (participantes(c).some(j => temCl(E.jog[j], 'barbaro')) ? 1 : 0); }
@@ -974,6 +977,8 @@ function botDeFora(E, j) {
       if (decisivo) chance = ja ? 0 : perto ? 0.7 : 0.35;
       else if (herois.some(i => ameaca(E, i, j))) { chance = ja ? 0 : 0.3; L = L.filter(o => o.custo <= 4); }
       else if (s <= 3 && E.jog[c.quem].nivel >= p.nivel) { chance = 0.1; L = L.filter(o => o.custo <= 4); }
+      const jeito = personalidade(p);
+      chance *= jeito === 'traidor' ? 2 : jeito === 'bondoso' ? .4 : jeito === 'covarde' ? .7 : 1;
       if (L.length && Math.random() < chance) {
         c.bloq = ja + 1;
         return L.sort((x, y) => x.custo - y.custo || x.v - y.v)[0].a;
@@ -988,9 +993,9 @@ function botDeFora(E, j) {
   const nao = { t: 'semAjuda', j };
   const mt = meta(E), t = tesourosCombate(E), elfo = temRa(p, 'elfo');
   if (E.jog[c.quem].nivel + nvCombate(c) >= mt || herois.some(i => ameaca(E, i, j))) return nao;
-  if (comAjudante(E, j, () => saldo(E)) <= 0 || (!t && !elfo) || Math.random() < 0.2) return nao;
+  if (comAjudante(E, j, () => saldo(E)) <= 0 || (!t && !elfo) || Math.random() < ({ bondoso: .04, covarde: .4, traidor: .3 }[personalidade(p)] || .2)) return nao;
   const euVenco = elfo && p.nivel + c.monstros.length >= mt;
-  const gula = Math.random() < 0.35 ? 1 : 0;
+  const jeito = personalidade(p), gula = jeito === 'ganancioso' ? 1 : jeito === 'bondoso' ? -1 : Math.random() < 0.35 ? 1 : 0;
   const pede = euVenco ? 0 : elfo ? Math.floor(t / 2) : Math.min(t, Math.max(1, Math.ceil(t / 2) + gula));
   return { t: 'ajuda', j, pede, escolhe: pede > 0 && pede < t && Math.random() < 0.3 };
 }
@@ -1112,7 +1117,7 @@ function botTurno(E, j) {
       const fm = k.nivel + (contraVale(p, k.contra) ? k.contra.bonus : 0);
       // a um passo da vitória arrisca mais
       if (p.nivel >= mt - 1) return f >= fm + 1 + (k.mal.morte ? 2 : 0);
-      return f >= fm + 3 + (k.mal.morte || (k.mal.niveis || 0) >= 2 ? 3 : 0) + (visado ? 2 : 0);
+      return f >= fm + ({ valentao: 1, covarde: 5 }[personalidade(p)] || 3) + (k.mal.morte || (k.mal.niveis || 0) >= 2 ? 3 : 0) + (visado ? 2 : 0);
     }).sort((a, b) => b.nv - a.nv || b.tes - a.tes)[0];
     if (m) return { t: 'jogar', j, id: m.id };
     return { t: 'saquear', j };
@@ -1147,6 +1152,6 @@ function botAgir(E, agora) {
 }
 
 const R = { baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS,
-  meta, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, acharItem, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta };
+  meta, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, acharItem, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);
