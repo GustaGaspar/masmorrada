@@ -390,7 +390,7 @@ function htmlCombate(m) {
       if (!v && faltaV.includes(m)) barra += `<span class="tag pergunta">🆘 ${esc(quem.nome)} está perdendo. Você ajuda?${c.votoAte ? ` <b id="vcont" data-vivo>${tempoTxt(Math.max(0, c.votoAte - Date.now()))}</b>` : ''}</span>`;
       else if (!v && (c.voto || {})[m]) barra += '<span class="tag">Você disse que não ajuda. Ainda dá para mudar de ideia:</span>';
       barra += `<span class="oferta">🤝 Ajudar por <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.ceil(t / 2) ? 'selected' : ''}>${i}</option>`).join('')}</select> tesouros <button class="mini pri" onclick="executar({t:'ajuda',pede:+$('pede').value})">Oferecer</button></span>`;
-      if (!v && faltaV.includes(m)) barra += `<button class="mini" onclick="executar({t:'semAjuda'})">Não vou ajudar</button>`;
+      if (!(c.voto || {})[m]) barra += `<button class="mini" onclick="executar({t:'semAjuda'})">Não vou ajudar</button>`;
     }
   }
   const t = R.tesourosCombate(E);
