@@ -173,24 +173,15 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
     ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [id] }, 0) === '' && E.jog[1].mao.some(k => k.id === id) && E.jog[0].mao.length === n0 + tot - 1 && !E.partilha, 'divide como escolhido');
   }
 }
-// vários ajudantes: cada um com seu combinado, divisão em sequência
+// só um ajudante por luta
 {
-  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }, { nome: 'D' }]);
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
   E.vez = 0; E.fase = 'inicio'; E.jog.forEach(p => { p.nivel = 1; p.equip = []; p.classes = []; p.racas = []; });
-  E.portas.unshift(pegar(E, k => k.nome === 'Dragão de Estimação')); // 4 tesouros
+  E.portas.unshift(pegar(E, k => k.nome === 'Dragão de Estimação'));
   R.aplicar(E, { t: 'porta', j: 0 }, 0);
-  R.aplicar(E, { t: 'ajuda', j: 1, pede: 1 }, 0); R.aplicar(E, { t: 'ajuda', j: 2, pede: 2, escolhe: true }, 0); R.aplicar(E, { t: 'ajuda', j: 3, pede: 3 }, 0);
-  ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0) === '' && R.aplicar(E, { t: 'aceitar', j: 0, de: 2 }, 0) === '', 'aceita dois ajudantes');
-  ok(R.participantes(E.combate).join() === '0,1,2', 'os três lutam juntos');
-  ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 3 }, 0) !== '', 'não promete mais tesouros do que a luta dá');
-  E.combate.her = 99; R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 1e9);
-  let P = E.partilha;
-  ok(P && P.de === 0 && P.para === 1 && P.n === 1, 'primeiro divide para quem entrou primeiro');
-  const m = [0, 1, 2].map(i => E.jog[i].mao.length);
-  R.aplicar(E, { t: 'partilhar', j: 0, ids: [P.cartas[0].id] }, 0); P = E.partilha;
-  ok(P && P.de === 2 && P.para === 2 && P.n === 2 && P.cartas.length === 3, 'depois o segundo escolhe primeiro o dele');
-  R.aplicar(E, { t: 'partilhar', j: 2, ids: P.cartas.slice(0, 2).map(k => k.id) }, 0);
-  ok(!E.partilha && E.jog[1].mao.length === m[1] + 1 && E.jog[2].mao.length === m[2] + 2 && E.jog[0].mao.length === m[0] + 1, 'o resto fica com quem lutou');
+  R.aplicar(E, { t: 'ajuda', j: 1, pede: 1 }, 0); R.aplicar(E, { t: 'ajuda', j: 2, pede: 1 }, 0);
+  ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0) === '', 'aceita um ajudante');
+  ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 2 }, 0) !== '' && R.aplicar(E, { t: 'ajuda', j: 2, pede: 0 }, 0) !== '', 'não entra um segundo');
 }
 // troca de itens
 {
