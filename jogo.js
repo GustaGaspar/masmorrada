@@ -121,6 +121,7 @@ function acharCarta(id) {
   if (!E) return null;
   const listas = [E.descPorta, E.descTes];
   if (E.aberta) listas.push([E.aberta.c]);
+  if (E.partilha) listas.push(E.partilha.cartas);
   if (E.combate) listas.push(E.combate.monstros.map(x => x.carta), ...E.combate.monstros.map(x => x.ref));
   E.jog.forEach(p => listas.push(p.mao, p.equip, p.classes, p.racas, [p.super, p.mestico].filter(Boolean)));
   for (const l of listas) { const k = l.find(x => x && x.id === id); if (k) return k; }
@@ -190,13 +191,13 @@ function passo() {
   // última chance: mais tempo para quem está lendo
   if (c && c.janela && c.janela !== janelaVista) {
     janelaVista = c.janela;
-    if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && R.podeInterferir(E, i))) { c.janela.ate = agora + 120000; mudou = true; }
+    if (E.jog.some((p, i) => !p.bot && !p.ausente && !R.emCombate(E, i) && R.podeInterferir(E, i))) { c.janela.ate = agora + 60000; mudou = true; }
   }
   const neg = c ? JSON.stringify([c.ofertas, c.contras]) : '';
   // ajuda: todos respondem antes de quem luta escolher; humano sem resposta no prazo conta como "não"
   const pend = c && !c.janela && R.saldo(E) <= 0 ? R.faltaVotar(E).filter(i => !E.jog[i].bot) : [];
   if (pend.length) {
-    if (!c.votoAte) { c.votoAte = agora + { lenta: 120000, normal: 90000, rapida: 45000 }[vel]; mudou = true; }
+    if (!c.votoAte) { c.votoAte = agora + 20000; mudou = true; }
     else if (agora >= c.votoAte) { pend.forEach(i => R.aplicar(E, { t: 'semAjuda', j: i }, agora)); c.votoAte = 0; mudou = true; }
   } else if (c && c.votoAte) { c.votoAte = 0; mudou = true; }
   // "deixar passar" dos bots é na hora; as outras jogadas esperam a vez
@@ -382,12 +383,14 @@ function htmlPartilha(m) {
   const ajudEsc = P.de === P.para, dono = E.jog[P.dono != null ? P.dono : P.de], tN = `${P.n} ${P.n > 1 ? 'tesouros' : 'tesouro'}`;
   partSel = new Set([...partSel].filter(id => P.cartas.some(k => k.id === id)));
   const rot = s => ajudEsc ? (s ? '✋ fica com você' : 'vai para ' + esc(dono.nome)) : (s ? '🎁 para ' + esc(para.nome) : 'fica com você');
-  const cartas = P.cartas.map(k => `<div class="itemSlot ${partSel.has(k.id) ? 'sel' : ''}" ${eu_ ? `onclick="marcarPartilha('${k.id}')"` : ''}>${cartaHTML(k, 'p clic', eu_ ? '' : `onclick="verCartaId('${k.id}')"`)}${eu_ ? `<small>${rot(partSel.has(k.id))}</small>` : ''}</div>`).join('');
+  // só quem escolhe vê os tesouros; os outros veem o verso
+  const cartas = eu_ ? P.cartas.map(k => `<div class="itemSlot ${partSel.has(k.id) ? 'sel' : ''}" onclick="marcarPartilha('${k.id}')"><div class="ptopo"><small>${rot(partSel.has(k.id))}</small><button class="mini" onclick="event.stopPropagation();verCartaId('${k.id}')">🔍 Ler</button></div>${cartaHTML(k, 'clic')}</div>`).join('')
+    : P.cartas.map(() => `<div class="pverso">${versoHTML('tes')}</div>`).join('');
   const txt = eu_ ? (ajudEsc ? `Vitória! Como combinado, você escolhe primeiro: pegue <b>${tN}</b>. O resto fica com <b>${esc(dono.nome)}</b>.`
     : `Vitória! Escolha <b>${tN}</b> para <b>${esc(para.nome)}</b> (o combinado da ajuda). O resto fica com você.`)
     : ajudEsc ? `<b>${esc(de.nome)}</b> está escolhendo primeiro os ${tN} da ajuda…` : `<b>${esc(de.nome)}</b> está escolhendo ${tN} para <b>${esc(para.nome)}</b>…`;
-  return `<div class="mesa partilha"><div class="dica grande"><span>${txt}</span></div><div class="grade">${cartas}</div>
-    ${eu_ ? `<button class="pri grande" ${partSel.size === P.n ? '' : 'disabled'} onclick="executar({t:'partilhar',ids:[...partSel]})">${ajudEsc ? '✋ Pegar' : '🎁 Entregar'} (${partSel.size}/${P.n})</button>` : ''}</div>`;
+  return `<div class="mesa partilha"><div class="dica grande"><span>${txt}</span></div>
+    ${eu_ ? `<button class="pri grande" ${partSel.size === P.n ? '' : 'disabled'} onclick="executar({t:'partilhar',ids:[...partSel]})">${ajudEsc ? '✋ Pegar' : '🎁 Entregar'} (${partSel.size}/${P.n})</button>` : ''}<div class="grade">${cartas}</div></div>`;
 }
 function marcarPartilha(id) {
   const P = E.partilha; if (!P) return;
@@ -423,7 +426,7 @@ function htmlCombate(m) {
     const caixaOferta = (rot, padrao) => `<span class="oferta">🤝 ${rot} <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === padrao ? 'selected' : ''}>${i}</option>`).join('')}</select> ${t === 1 ? 'tesouro' : 'tesouros'}
       ${t > 1 ? `<label class="chk" title="Na vitória, você vê todos os tesouros e pega os seus antes"><input type="checkbox" id="escPri" ${meuEsc ? 'checked' : ''}> eu escolho primeiro</label>` : ''}
       <button class="mini pri" onclick="executar({t:'ajuda',pede:+$('pede').value,escolhe:!!($('escPri')&&$('escPri').checked)})">${c.ofertas[m] != null ? 'Pedir' : 'Oferecer'}</button></span>`;
-    if (contras[m] != null) barra += `<div class="oferta destaque">🤝 ${esc(quem.nome)} quer sua ajuda por <b>${contras[m]} ${contras[m] === 1 ? 'tesouro' : 'tesouros'}</b>
+    if (contras[m] != null) barra += `<div class="oferta destaque">🤝 ${esc(quem.nome)} quer sua ajuda por <b>${contras[m]} ${contras[m] === 1 ? 'tesouro' : 'tesouros'}</b>${(c.contraEsc || {})[m] ? ` <small>(${esc(quem.nome)} escolhe primeiro)</small>` : ''}
       <button class="mini pri" onclick="executar({t:'aceitarContra'})">Topar</button><button class="mini" onclick="executar({t:'recusarContra'})">Recusar</button></div>` + caixaOferta('ou peça', c.ofertas[m] != null ? Math.min(t, c.ofertas[m]) : Math.ceil(t / 2));
     else if (c.ofertas[m] != null) barra += `<span class="tag">Você ofereceu ajuda por ${c.ofertas[m]} 💰${meuEsc ? ' (você escolhe primeiro)' : ''}. Esperando resposta…</span>`;
     else {
@@ -436,7 +439,7 @@ function htmlCombate(m) {
   const t = R.tesourosCombate(E);
   const ofertas = c.quem === m && c.ajudante == null ? Object.keys(c.ofertas).map(k => `<div class="oferta destaque" data-k="of${k}">${avatarHTML(E.jog[k], 'p')} <span><b>${esc(E.jog[k].nome)}</b> (força ${R.forcaJog(E, +k)}) ajuda por <b>${c.ofertas[k]}</b> 💰${(c.escolhe || {})[k] ? ' · quer escolher primeiro' : ''}${contras[k] != null ? ` · você propôs ${contras[k]}` : ''}</span>
      <button class="mini pri" ${faltaV.length ? 'disabled' : ''} onclick="executar({t:'aceitar',de:${k}})">Aceitar</button><button class="mini" onclick="executar({t:'recusar',de:${k}})">Recusar</button>
-     <span class="contra">ou <select id="contra${k}">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.max(0, c.ofertas[k] - 1) ? 'selected' : ''}>${i}</option>`).join('')}</select><button class="mini" ${faltaV.length ? 'disabled' : ''} onclick="executar({t:'contra',de:${k},pede:+$('contra${k}').value})">Contraoferta</button></span></div>`).join('') : '';
+     <span class="contra">ou <select id="contra${k}">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.max(0, c.ofertas[k] - 1) ? 'selected' : ''}>${i}</option>`).join('')}</select>${(c.escolhe || {})[k] ? `<label class="chk" title="Na vitória, você vê os tesouros e escolhe antes"><input type="checkbox" id="cesc${k}"> eu escolho primeiro</label>` : ''}<button class="mini" ${faltaV.length ? 'disabled' : ''} onclick="executar({t:'contra',de:${k},pede:+$('contra${k}').value,euEscolho:!!($('cesc${k}')&&$('cesc${k}').checked)})">Contraoferta</button></span></div>`).join('') : '';
   // todos veem quem ainda não respondeu
   if (!v && !c.janela && c.ajudante == null && outrosFalta.length && !faltaV.includes(m)) barra += `<span class="tag">⏳ Esperando ${outrosFalta.map(i => esc(E.jog[i].nome)).join(', ')} dizer se ajuda…</span>`;
   const dica = c.janela ? '' : part ? (c.quem === m ? 'Use poções da mão (arraste para o lado dos heróis), espere ajuda ou fuja.' : '') : 'Arraste cartas da mão até o monstro para atrapalhar, ou ofereça ajuda.';
@@ -730,7 +733,7 @@ function depoisDeTrocar(ev, m) {
   if (ev.anel) anunciar('💫 Salvo pelo anel!', 'A maldição foi cancelada.', 'bom');
   ev.niv.forEach(([i, d]) => { if (d > 0 && E.jog[i].nivel === mt - 1 && !E.fim) { som('alerta'); anunciar(i === m ? '⚠️ Você está no nível ' + (mt - 1) + '!' : `⚠️ ${esc(E.jog[i].nome)} chegou ao nível ${mt - 1}!`, i === m ? 'Falta 1: só derrotando um monstro.' : 'Falta 1 nível para vencer. Atrapalhe!', 'alerta'); } });
   if (ev.ofertaNova != null) { som('alerta', 'vez'); anunciar('🤝 Oferta de ajuda', `${esc(E.jog[ev.ofertaNova].nome)} ajuda por ${E.combate.ofertas[ev.ofertaNova]} 💰`, 'ajuda'); }
-  if (ev.contraNova != null) { som('alerta', 'vez'); anunciar('🤝 Contraproposta', `${esc(E.jog[E.combate.quem].nome)} quer sua ajuda por ${ev.contraNova} 💰`, 'ajuda'); }
+  if (ev.contraNova != null) { som('alerta', 'vez'); anunciar('🤝 Contraproposta', `${esc(E.jog[E.combate.quem].nome)} quer sua ajuda por ${ev.contraNova} 💰${(E.combate.contraEsc || {})[meu()] ? ' e escolhe primeiro' : ''}`, 'ajuda'); }
   if (ev.vez && E.vez === m && !E.fim) setTimeout(() => som('vez'), 350);
   if (ev.fim) {
     const V_ = vencedores(), emp = V_.length > 1;
@@ -843,7 +846,7 @@ function textoAcao(a) {
     case 'ajuda': return `oferece ajuda por ${a.pede} ${a.pede === 1 ? 'tesouro' : 'tesouros'}${a.escolhe ? ', escolhendo primeiro' : ''}.`;
     case 'aceitar': return `aceita a ajuda de ${quem(a.de)}.`;
     case 'recusar': return `recusa a ajuda de ${quem(a.de)}.`;
-    case 'contra': return `pede para ${quem(a.de)} ajudar por ${a.pede}.`;
+    case 'contra': return `pede para ${quem(a.de)} ajudar por ${a.pede}${a.euEscolho ? ', escolhendo primeiro' : ''}.`;
     case 'aceitarContra': return 'topa a proposta.';
     case 'recusarContra': return 'recusa a proposta.';
     case 'vender': return 'vende itens…';

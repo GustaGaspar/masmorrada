@@ -622,7 +622,8 @@ function aplicar0(E, a, agora) {
         const it = alvo.equip.find(k => k.id === a.item && !k.grande); if (!it) return 'escolha um item pequeno';
         if (!descartaDaMao(a.id)) return 'descarte uma carta da mão';
         const d = d6();
-        if (d >= 4 && c && emCombate(E, a.alvo)) c.janela = null; // mexeu na luta: quem luta pode reagir E.dado = { j, v: d, n: E.n + 1, ok: d >= 4 };
+        if (d >= 4 && c && emCombate(E, a.alvo)) c.janela = null; // mexeu na luta: quem luta pode reagir
+        E.dado = { j, v: d, n: E.n + 1, ok: d >= 4 };
         if (d >= 4) { tirar(alvo.equip, it.id); p.mao.push(it); log(E, `🎲 ${p.nome} tirou ${d} e roubou ${it.nome} de ${alvo.nome}!`); }
         else { const caiu = p.nivel > 1; p.nivel = Math.max(1, p.nivel - 1); log(E, `🎲 ${p.nome} tirou ${d} e foi pego roubando ${alvo.nome}${caiu ? ' (perdeu 1 nível)' : ''}.`); }
         return '';
@@ -631,7 +632,7 @@ function aplicar0(E, a, agora) {
         if (!c || emCombate(E, j) || c.ajudante != null) return 'agora não';
         c.ofertas[j] = joelho(j) ? 0 : Math.max(0, Math.min(10, a.pede | 0));
         (c.escolhe || (c.escolhe = {}))[j] = !!(a.escolhe && c.ofertas[j]);
-        delete contras()[j]; voto()[j] = 1;
+        delete contras()[j]; delete (c.contraEsc || {})[j]; voto()[j] = 1;
         log(E, `🤝 ${p.nome} ofereceu ajuda${c.ofertas[j] ? ` em troca de ${c.ofertas[j]} ${c.ofertas[j] > 1 ? 'tesouros' : 'tesouro'}${c.escolhe[j] ? ', escolhendo primeiro' : ''}` : ' de graça'}.`); return '';
       }
       case 'aceitar': {
@@ -653,11 +654,13 @@ function aplicar0(E, a, agora) {
         (c.contraEm || (c.contraEm = {}))[a.de] = agora;
         const v = joelho(a.de) ? 0 : Math.max(0, Math.min(10, a.pede | 0));
         contras()[a.de] = v;
-        log(E, `🤝 ${p.nome} propôs a ${E.jog[a.de].nome}: ajuda por ${v ? `${v} ${v > 1 ? 'tesouros' : 'tesouro'}` : 'nada'}.`); return '';
+        // quem luta pode exigir escolher primeiro os tesouros
+        const euEsc = !!(a.euEscolho && (c.escolhe || {})[a.de] && v); (c.contraEsc || (c.contraEsc = {}))[a.de] = euEsc;
+        log(E, `🤝 ${p.nome} propôs a ${E.jog[a.de].nome}: ajuda por ${v ? `${v} ${v > 1 ? 'tesouros' : 'tesouro'}` : 'nada'}${euEsc ? `, com ${p.nome} escolhendo primeiro` : ''}.`); return '';
       }
       case 'aceitarContra': {
         if (!c || c.ajudante != null || contras()[j] == null) return 'agora não';
-        c.ajudante = j; c.pede = c.contras[j]; c.ajudEscolhe = !!(c.escolhe || {})[j]; c.ofertas = {}; c.contras = {}; c.janela = null;
+        c.ajudante = j; c.pede = c.contras[j]; c.ajudEscolhe = !!(c.escolhe || {})[j] && !(c.contraEsc || {})[j]; c.ofertas = {}; c.contras = {}; c.janela = null;
         log(E, `${p.nome} topou a proposta e vai ajudar ${E.jog[c.quem].nome}.`); return '';
       }
       case 'recusarContra': {
@@ -994,7 +997,7 @@ function botLutando(E, agora) {
       if (contras[i] != null) { if (agora - ((c.contraEm || {})[i] || c.inicio) < 45000) return null; return { t: 'aceitar', j: q, de: i }; }
       if (c.ofertas[i] > justo && !c.pensou['c' + i]) {
         c.pensou['c' + i] = 1;
-        return { t: 'contra', j: q, de: i, pede: Math.max(0, Math.min(justo, c.ofertas[i] - 1 - (Math.random() < 0.5 ? 1 : 0))) };
+        return { t: 'contra', j: q, de: i, euEscolho: Math.random() < 0.5, pede: Math.max(0, Math.min(justo, c.ofertas[i] - 1 - (Math.random() < 0.5 ? 1 : 0))) };
       }
       return { t: 'aceitar', j: q, de: i };
     }

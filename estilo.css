@@ -324,8 +324,8 @@ body.tremor #meio,body.tremor #eu{animation:treme .45s ease-out}
 #dado{position:fixed;left:50%;top:42%;z-index:37;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;transition:opacity .3s}
 #dado.on{opacity:1}
 #dado{--d:104px}
-.palco{width:var(--d);height:var(--d);perspective:700px;position:relative}
-.palco::after{content:"";position:absolute;left:8%;right:8%;bottom:-18px;height:16px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.6),transparent 70%);transition:transform .3s}
+.dpalco{width:var(--d);height:var(--d);perspective:700px;position:relative}
+.dpalco::after{content:"";position:absolute;left:8%;right:8%;bottom:-18px;height:16px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.6),transparent 70%);transition:transform .3s}
 .cubo3d{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1.25s cubic-bezier(.15,.65,.2,1)}
 .face{position:absolute;inset:0;border-radius:18%;background:linear-gradient(145deg,#fffdf6,#e3d3b4);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;gap:4%;box-shadow:inset -5px -7px 0 rgba(0,0,0,.13),inset 3px 3px 0 rgba(255,255,255,.7);backface-visibility:hidden}
 .face i{border-radius:50%}
@@ -333,10 +333,10 @@ body.tremor #meio,body.tremor #eu{animation:treme .45s ease-out}
 .f1{transform:translateZ(calc(var(--d)/2))}.f6{transform:rotateY(180deg) translateZ(calc(var(--d)/2))}
 .f3{transform:rotateY(90deg) translateZ(calc(var(--d)/2))}.f4{transform:rotateY(-90deg) translateZ(calc(var(--d)/2))}
 .f5{transform:rotateX(90deg) translateZ(calc(var(--d)/2))}.f2{transform:rotateX(-90deg) translateZ(calc(var(--d)/2))}
-#dado.rolando .palco{animation:quica 1.25s cubic-bezier(.3,0,.4,1)}
+#dado.rolando .dpalco{animation:quica 1.25s cubic-bezier(.3,0,.4,1)}
 #dado.ok .face{box-shadow:inset 0 0 0 5px #5fbf5f,inset -5px -7px 0 rgba(0,0,0,.13)}
 #dado.nao .face{box-shadow:inset 0 0 0 5px var(--sangue),inset -5px -7px 0 rgba(0,0,0,.13)}
-#dado.ok .palco{filter:drop-shadow(0 0 18px #5fbf5f)}#dado.nao .palco{filter:drop-shadow(0 0 18px var(--sangue))}
+#dado.ok .dpalco{filter:drop-shadow(0 0 18px #5fbf5f)}#dado.nao .dpalco{filter:drop-shadow(0 0 18px var(--sangue))}
 @keyframes quica{0%{transform:translateY(-120px)}35%{transform:translateY(0)}55%{transform:translateY(-34px)}75%{transform:translateY(0)}87%{transform:translateY(-9px)}100%{transform:translateY(0)}}
 .dtxt{max-width:min(420px,90vw);text-align:center;font:700 16px Georgia,serif;background:rgba(14,9,5,.94);border:1px solid var(--borda);border-radius:12px;padding:6px 14px}
 #dado.ok .dtxt{color:#a8f0a8}#dado.nao .dtxt{color:#ffb0a2}
@@ -391,8 +391,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ouro)}
 .itemSlot.sel{border-color:#f0b93c;background:rgba(240,185,60,.14)}
 .itemSlot.sel small{color:#ffd76a;font-weight:700}
 .mesa.partilha{gap:6px;padding:6px 10px;max-height:100%;overflow-y:auto}
-.mesa.partilha .grade{margin:0;gap:6px}
-.mesa.partilha .carta{--w:88px}
+.mesa.partilha .grade{margin:0;gap:6px}.mesa.partilha .ptopo{display:flex;gap:6px;align-items:center}.mesa.partilha .itemSlot .mini{padding:2px 8px;font-size:12px}
+.mesa.partilha .carta{--w:min(124px,17vh)}
+.mesa.partilha .pverso{width:70px;height:98px;overflow:hidden;flex:none;border-radius:8px}.mesa.partilha .pverso>*{width:100%!important;height:100%!important;position:static!important;object-fit:cover}
 .oferta.troca{flex-wrap:wrap;justify-content:center;max-width:240px}
 .descs.clic{cursor:pointer}
 #caixa.larga{max-width:min(920px,96vw)}
@@ -481,7 +482,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ouro)}
   .menuOp{min-width:0;flex-basis:100%;max-width:none}
   #anuncio b{font-size:22px}#anuncio.an-vit b{font-size:28px}
   #dado{--d:84px}
-  .mesa.partilha .carta{--w:62px}.mesa.partilha .dica.grande{font-size:13px}
+  .mesa.partilha .carta{--w:min(110px,30vw)}.mesa.partilha .dica.grande{font-size:13px}
   #caixa{padding:14px 12px}
   .logo{font-size:30px!important;letter-spacing:3px}
 }
@@ -497,6 +498,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ouro)}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  /* o dado precisa girar para dar para entender */
+  #dado .cubo3d{transition-duration:1.25s!important}#dado.rolando .dpalco{animation-duration:1.25s!important}#dado{transition-duration:.3s!important}
 }
 
 /* ===== Narração dos bots, carta em destaque, velocidade ===== */
