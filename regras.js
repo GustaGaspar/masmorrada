@@ -359,7 +359,12 @@ function vitoria(E) {
   const ajud = c.ajudante;
   const k = ajud != null ? Math.min(c.pede, ganhos.length) : 0;
   log(E, `${p.nome} sobe ${nv} ${nv > 1 ? 'níveis' : 'nível'} e ${k ? `revela ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}` : `pega ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}`}.`);
-  if (k && k < ganhos.length) { E.partilha = { de: c.quem, para: ajud, n: k, cartas: ganhos }; log(E, `${p.nome} escolhe ${k} ${k > 1 ? 'tesouros' : 'tesouro'} para ${E.jog[ajud].nome}.`); }
+  if (k && k < ganhos.length) {
+    // combinado na ajuda: quem ajudou pode escolher primeiro
+    const esc = c.ajudEscolhe ? ajud : c.quem;
+    E.partilha = { de: esc, para: ajud, dono: c.quem, n: k, cartas: ganhos };
+    log(E, esc === ajud ? `${E.jog[ajud].nome} escolhe primeiro ${k} ${k > 1 ? 'tesouros' : 'tesouro'}; o resto fica com ${p.nome}.` : `${p.nome} escolhe ${k} ${k > 1 ? 'tesouros' : 'tesouro'} para ${E.jog[ajud].nome}.`);
+  }
   else { if (k) { E.jog[ajud].mao.push(...ganhos.splice(0, k)); log(E, `${E.jog[ajud].nome} levou ${k} ${k > 1 ? 'tesouros' : 'tesouro'} pela ajuda.`); } p.mao.push(...ganhos); }
   const nm = c.monstros.length;
   fimCombate(E);
@@ -369,7 +374,7 @@ function vitoria(E) {
   if (elfo) { subir(E, ajud, nm, true, true); log(E, `${E.jog[ajud].nome} ganhou ${nm} ${nm > 1 ? 'níveis' : 'nível'} por ajudar (Elfo).`); }
   coroar(E, elfo ? [c.quem, ajud] : [c.quem]);
   // partida acabou com tesouros por dividir: o combinado é entregue sozinho
-  if (E.fim && E.partilha) { const P = E.partilha; E.jog[P.para].mao.push(...P.cartas.splice(0, P.n)); E.jog[P.de].mao.push(...P.cartas); E.partilha = null; }
+  if (E.fim && E.partilha) { const P = E.partilha; E.jog[P.para].mao.push(...P.cartas.splice(0, P.n)); E.jog[P.dono != null ? P.dono : P.de].mao.push(...P.cartas); E.partilha = null; }
 }
 function aplicarMal(E, j, mal, ehMaldicao) {
   const p = E.jog[j], marca = q => [q.nivel, q.equip.length, q.mao.length, q.classes.length, q.racas.length, q.sexo, q.galinha, q.espelho].join();
@@ -436,7 +441,8 @@ function acharItem(p, id) { return [...p.mao, ...p.equip].find(k => k.id === id 
 function tirarItem(p, k) { if (!tirar(p.mao, k.id)) tirar(p.equip, k.id); }
 function alvoCaridade(E, j) {
   const n = E.jog.length, outros = Array.from({ length: n - 1 }, (_, k) => (j + 1 + k) % n);
-  return outros.sort((a, b) => E.jog[a].mao.length - E.jog[b].mao.length || E.jog[a].nivel - E.jog[b].nivel || ((a - j + n) % n) - ((b - j + n) % n))[0];
+  // quem já está no limite da mão não recebe; ninguém pode = descarta
+  return outros.filter(i => E.jog[i].mao.length < limiteMao(E.jog[i])).sort((a, b) => E.jog[a].mao.length - E.jog[b].mao.length || E.jog[a].nivel - E.jog[b].nivel || ((a - j + n) % n) - ((b - j + n) % n))[0];
 }
 function proximaVez(E) {
   E.jog.forEach(p => p.vendeu = false);
@@ -504,7 +510,9 @@ function aplicar0(E, a, agora) {
       case 'dar': {
         if (!minha || E.fase !== 'caridade') return 'agora não';
         const x = tirar(p.mao, a.id); if (!x) return 'carta não está na mão';
-        const alvo = alvoCaridade(E, j); E.jog[alvo].mao.push(x); log(E, `${p.nome} doou uma carta para ${E.jog[alvo].nome}.`);
+        const alvo = alvoCaridade(E, j);
+        if (alvo == null) { descartar(E, x); log(E, `${p.nome} descartou uma carta (ninguém tem espaço na mão).`); }
+        else { E.jog[alvo].mao.push(x); log(E, `${p.nome} doou uma carta para ${E.jog[alvo].nome}.`); }
         if (p.mao.length <= limiteMao(p)) proximaVez(E);
         return '';
       }
@@ -513,8 +521,9 @@ function aplicar0(E, a, agora) {
         const ids = [...new Set(a.ids || [])];
         if (ids.length !== P.n || !ids.every(id => P.cartas.some(k => k.id === id))) return `escolha ${P.n} ${P.n > 1 ? 'tesouros' : 'tesouro'}`;
         const vai = P.cartas.filter(k => ids.includes(k.id)), fica = P.cartas.filter(k => !ids.includes(k.id));
-        E.jog[P.para].mao.push(...vai); p.mao.push(...fica); E.partilha = null;
-        log(E, `${p.nome} deu ${vai.map(k => k.nome).join(', ')} para ${E.jog[P.para].nome}.`); return '';
+        const dono = E.jog[P.dono != null ? P.dono : P.de];
+        E.jog[P.para].mao.push(...vai); dono.mao.push(...fica); E.partilha = null;
+        log(E, P.de === P.para ? `${p.nome} ficou com ${vai.map(k => k.nome).join(', ')}; o resto foi para ${dono.nome}.` : `${p.nome} deu ${vai.map(k => k.nome).join(', ')} para ${E.jog[P.para].nome}.`); return '';
       }
       // troca de itens entre jogadores (fora de combate): propor, aceitar ou recusar
       case 'propor': {
@@ -621,13 +630,14 @@ function aplicar0(E, a, agora) {
       case 'ajuda': {
         if (!c || emCombate(E, j) || c.ajudante != null) return 'agora não';
         c.ofertas[j] = joelho(j) ? 0 : Math.max(0, Math.min(10, a.pede | 0));
+        (c.escolhe || (c.escolhe = {}))[j] = !!(a.escolhe && c.ofertas[j]);
         delete contras()[j]; voto()[j] = 1;
-        log(E, `🤝 ${p.nome} ofereceu ajuda${c.ofertas[j] ? ` em troca de ${c.ofertas[j]} ${c.ofertas[j] > 1 ? 'tesouros' : 'tesouro'}` : ' de graça'}.`); return '';
+        log(E, `🤝 ${p.nome} ofereceu ajuda${c.ofertas[j] ? ` em troca de ${c.ofertas[j]} ${c.ofertas[j] > 1 ? 'tesouros' : 'tesouro'}${c.escolhe[j] ? ', escolhendo primeiro' : ''}` : ' de graça'}.`); return '';
       }
       case 'aceitar': {
         if (!c || c.quem !== j || c.ajudante != null || c.ofertas[a.de] == null) return 'agora não';
         if (faltaVotar(E).length) return 'espere todos responderem';
-        c.ajudante = a.de; c.pede = c.ofertas[a.de]; c.ofertas = {}; c.contras = {}; c.janela = null;
+        c.ajudante = a.de; c.pede = c.ofertas[a.de]; c.ajudEscolhe = !!(c.escolhe || {})[a.de]; c.ofertas = {}; c.contras = {}; c.janela = null;
         log(E, `${p.nome} aceitou a ajuda de ${E.jog[a.de].nome}.`); return '';
       }
       case 'semAjuda': {
@@ -647,7 +657,7 @@ function aplicar0(E, a, agora) {
       }
       case 'aceitarContra': {
         if (!c || c.ajudante != null || contras()[j] == null) return 'agora não';
-        c.ajudante = j; c.pede = c.contras[j]; c.ofertas = {}; c.contras = {}; c.janela = null;
+        c.ajudante = j; c.pede = c.contras[j]; c.ajudEscolhe = !!(c.escolhe || {})[j]; c.ofertas = {}; c.contras = {}; c.janela = null;
         log(E, `${p.nome} topou a proposta e vai ajudar ${E.jog[c.quem].nome}.`); return '';
       }
       case 'recusarContra': {
@@ -941,7 +951,8 @@ function botDeFora(E, j) {
   if (comAjudante(E, j, () => saldo(E)) <= 0 || (!t && !elfo) || Math.random() < 0.2) return nao;
   const euVenco = elfo && p.nivel + c.monstros.length >= mt;
   const gula = Math.random() < 0.35 ? 1 : 0;
-  return { t: 'ajuda', j, pede: euVenco ? 0 : elfo ? Math.floor(t / 2) : Math.min(t, Math.max(1, Math.ceil(t / 2) + gula)) };
+  const pede = euVenco ? 0 : elfo ? Math.floor(t / 2) : Math.min(t, Math.max(1, Math.ceil(t / 2) + gula));
+  return { t: 'ajuda', j, pede, escolhe: pede > 0 && pede < t && Math.random() < 0.3 };
 }
 // bot que está lutando
 function botLutando(E, agora) {
@@ -1055,7 +1066,8 @@ function botTurno(E, j) {
   }
   if (E.fase === 'porta2') {
     // procurar encrenca só com folga (os outros podem atrapalhar)
-    const f = forcaJog(E, j), visado = outros.some(i => ameaca(E, j, i));
+    // mão lotada: conta as poções da mão para não ficar parado doando cartas
+    const f = forcaJog(E, j) + (sobra ? soma(p.mao.filter(k => k.tipo === 'uso' && !k.ef && k.bonus > 0), k => k.bonus) : 0), visado = outros.some(i => ameaca(E, j, i));
     const m = p.mao.filter(k => k.tipo === 'monstro').filter(k => {
       const fm = k.nivel + (contraVale(p, k.contra) ? k.contra.bonus : 0);
       // a um passo da vitória arrisca mais
@@ -1073,7 +1085,7 @@ function botAgir(E, agora) {
   const c = E.combate, v = E.vez, pv = E.jog[v];
   // bot que venceu com ajuda dá os tesouros que valem menos para ele
   const P = E.partilha;
-  if (P) { if (!E.jog[P.de].bot) return null; const q = E.jog[P.de]; return { t: 'partilhar', j: P.de, ids: [...P.cartas].sort((a, b) => valorCarta(q, a) - valorCarta(q, b)).slice(0, P.n).map(k => k.id) }; }
+  if (P) { if (!E.jog[P.de].bot) return null; const q = E.jog[P.de]; const ord = [...P.cartas].sort((a, b) => valorCarta(q, a) - valorCarta(q, b)); if (P.de === P.para) ord.reverse(); return { t: 'partilhar', j: P.de, ids: ord.slice(0, P.n).map(k => k.id) }; }
   // bot responde propostas de troca: aceita se sai ganhando
   for (const t of E.trocas || []) {
     const q = E.jog[t.para]; if (!q.bot) continue;

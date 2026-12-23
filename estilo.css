@@ -395,6 +395,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ouro)}
 .mesa.partilha .carta{--w:88px}
 .oferta.troca{flex-wrap:wrap;justify-content:center;max-width:240px}
 .descs.clic{cursor:pointer}
+#caixa.larga{max-width:min(920px,96vw)}
+.descVer .carta{--w:min(180px,42vw)}
+.oferta label.chk{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--sub);cursor:pointer;white-space:nowrap}
 .op.abas{margin:4px 0}
 .venda{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-height:52vh;overflow:auto;padding:6px}
 .venda .carta{cursor:pointer}
