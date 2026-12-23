@@ -71,6 +71,8 @@ body:not(.jogando) #outros,body:not(.jogando) #eu{opacity:0}
 .chip{font-size:12px;border-radius:7px;padding:1px 6px;line-height:18px}
 .chip.cl{background:rgba(240,185,60,.16)}
 .chip.mal{background:rgba(192,57,43,.4);color:#ffd0c8}
+.chip.quase{background:rgba(240,185,60,.3);color:#ffe08a;font-weight:700;animation:quasePulsa 1.6s ease-in-out infinite}
+@keyframes quasePulsa{50%{background:rgba(240,185,60,.12)}}
 
 /* avatares */
 .av{position:relative;flex:none;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,hsl(var(--h,30) 60% 62%),hsl(var(--h,30) 55% 28%));border:2px solid #c99a45;box-shadow:0 2px 6px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;overflow:hidden}
@@ -199,7 +201,8 @@ body:not(.jogando) #outros,body:not(.jogando) #eu{opacity:0}
 #logL .l-ruim{border-color:#e0563f;color:#ffbcb0}#logL .l-morte{border-color:#fff;color:#fff;background:rgba(150,20,10,.35)}
 #logL .l-mal{border-color:#9b59b6;color:#e0c4f0}#logL .l-nivel{border-color:#f0b93c;color:#ffe3a3}
 #logL .l-ouro{border-color:#d4a017}#logL .l-ajuda{border-color:#4aa3df;color:#c7e6fb}
-#logL .l-porta{border-color:#8d5a2b}#logL .l-vez{color:var(--ouro);margin-top:6px;border-top:1px solid rgba(240,185,60,.15)}
+#logL .l-porta{border-color:#8d5a2b}#logL .l-vez{color:var(--ouro);font-weight:700;margin-top:10px;padding-top:6px;border-top:1px solid rgba(240,185,60,.4);border-left-color:transparent}
+#logL .l-mal{background:rgba(155,89,182,.14)}
 body.log-fechado #log{width:0;margin-left:-12px;opacity:0;pointer-events:none;border-width:0}
 
 /* minha área */

@@ -166,6 +166,7 @@ function executar(a) {
   a.j = meu(); if (a.j < 0 || !E) return;
   fechar();
   if (souHost()) {
+    if (E.jog[a.j].parado && typeof voltouHumano === 'function') voltouHumano(a.j);
     const r = R.aplicar(E, a, Date.now());
     if (r) return aviso(r);
     minhaJogada = Date.now(); desenhar();
@@ -202,6 +203,8 @@ function passo() {
   } else if (c && c.votoAte) { c.votoAte = 0; mudou = true; }
   // "deixar passar" dos bots é na hora; as outras jogadas esperam a vez
   if (botPend && botPend.neg !== neg) botPend = null;
+  // quem voltou a jogar cancela a jogada que o bot ia fazer por ele
+  if (botPend && botPend.a.j != null && E.jog[botPend.a.j] && !E.jog[botPend.a.j].bot) botPend = null;
   if (!botPend) for (let i = 0; i < 12; i++) {
     const a = R.botAgir(E, agora); if (!a) break;
     if (a.t === 'ok' || a.t === 'semAjuda') { if (R.aplicar(E, a, agora)) break; mudou = true; continue; }
@@ -220,8 +223,28 @@ function passo() {
   if (mudou) desenhar(); else desenharRelogio();
 }
 let proxBot = 0;
+// quem está segurando o jogo agora (-1 = ninguém, ou a espera já tem prazo próprio)
+function quemTrava(S) {
+  if (!S || S.fim) return -1;
+  if (S.partilha) return S.partilha.de;
+  const c = S.combate;
+  if (c) return c.janela || R.faltaVotar(S).length ? -1 : c.quem;
+  return S.vez;
+}
+const PARADO_MS = 90000;
+// volta a jogar depois que um bot assumiu por você
+function voltarAJogar() {
+  const m = meu(); if (m < 0 || !E) return;
+  if (souHost()) { if (typeof voltouHumano === 'function') voltouHumano(m); desenhar(); }
+  else ON.ref.child('acoes').push({ t: 'voltei', uid: eu.uid }).catch(e => aviso('Falha ao enviar: ' + e.message));
+}
+function tituloAviso(txt) {
+  if (!document.hidden || document.title.startsWith('⏰')) return;
+  const t0 = document.title; document.title = '⏰ ' + txt;
+  addEventListener('focus', () => document.title = t0, { once: true });
+}
 // lembrete: toca um alerta se você demora a agir quando a jogada é sua
-let lembN = -1, lembDesde = 0, lembUlt = 0;
+let lembN = -1, lembDesde = 0, lembUlt = 0, lembTxt = '';
 function precisoAgir() {
   const m = meu(); if (!E || E.fim || m < 0) return '';
   const c = E.combate;
@@ -238,12 +261,16 @@ function precisoAgir() {
 setInterval(() => {
   if (!E) return;
   const agora = Date.now(), txt = precisoAgir();
+  // aba em segundo plano: avisa na hora que chega algo para você fazer
+  if (txt && txt !== lembTxt && document.hidden) { som('vez', 'alerta'); tituloAviso(txt); }
+  lembTxt = txt;
   if (E.n !== lembN || !txt) { lembN = E.n; lembDesde = agora; lembUlt = 0; return; }
   const espera = { lenta: 60000, normal: 40000, rapida: 25000 }[vel] || 40000;
   if (agora - lembDesde >= espera && agora - lembUlt >= 25000) {
-    lembUlt = agora; som('alerta'); aviso('⏰ ' + txt);
+    const online = typeof ON !== 'undefined' && ON, falta = PARADO_MS - (agora - lembDesde);
+    lembUlt = agora; som('alerta'); aviso('⏰ ' + txt + (online && quemTrava(E) === meu() && falta > 0 ? ` Em ${Math.ceil(falta / 1000)} s um bot joga por você.` : ''));
     document.body.classList.remove('lembrete'); void document.body.offsetWidth; document.body.classList.add('lembrete');
-    if (document.hidden) { const t0 = document.title; document.title = '⏰ ' + txt; addEventListener('focus', () => document.title = t0, { once: true }); }
+    tituloAviso(txt);
   }
 }, 1000);
 function validarBot(a) { try { return R.aplicar(JSON.parse(JSON.stringify(E)), a, Date.now()) || ''; } catch (e) { return 'erro'; } }
@@ -326,7 +353,8 @@ function duracao(ev, meu_) {
 function marcasHTML(p) {
   return (p.super ? '<span class="chip cl" title="Super-Herói: pode ter 2 classes">🦸</span>' : '') + (p.mestico ? '<span class="chip cl" title="Mestiço: pode ter 2 raças">🧬</span>' : '') +
     (p.galinha ? '<span class="chip mal" title="Galinha na cabeça: −1 em todas as lutas">🐓 −1</span>' : '') + (p.espelho ? '<span class="chip mal" title="Próxima luta só conta o nível">🪞 só nível</span>' : '') +
-    (p.penal ? `<span class="chip mal" title="Na próxima luta">${p.penal}</span>` : '');
+    (p.penal ? `<span class="chip mal" title="Na próxima luta">${p.penal}</span>` : '') +
+    (E && !E.fim && p.nivel === meta() - 1 ? '<span class="chip quase" title="Falta 1 nível para vencer">⚠️ quase vence</span>' : '');
 }
 function miniItem(k, p) {
   const il = arte('ilustracao', k);
@@ -417,7 +445,7 @@ function htmlCombate(m) {
       ${pode ? `<div class="ubot"><button class="perigo grande" onclick="telaAtrapalhar()">😈 Atrapalhar!</button><button onclick="executar({t:'ok'})">Deixar passar</button></div>` : `<span class="uesp">${part ? 'Segure firme…' : 'Você deixou passar.'}</span>`}</div>`;
   } else if (c.quem === m) {
     const b = R.bonusFuga(E, m, c.monstros[0]), precisa = Math.max(1, 5 - b);
-    barra += `<button class="pri grande" ${v ? '' : 'disabled'} onclick="executar({t:'lutar'})">⚔️ Lutar!</button><button class="perigo grande" onclick="clicarFugir()">🏃 Fugir <small>(dado ${precisa >= 6 ? '6' : precisa + '+'})</small></button>`;
+    barra += `<button class="pri grande" ${v ? '' : 'disabled title="Sua força ainda não passa a dos monstros"'} onclick="executar({t:'lutar'})">⚔️ Lutar!</button><button class="perigo grande" onclick="clicarFugir()">🏃 Fugir <small>(dado ${precisa >= 6 ? '6' : precisa + '+'})</small></button>`;
     if (R.temCl(E.jog[m], 'feiticeiro') && c.monstros.length === 1) barra += `<button ${E.jog[m].mao.length >= 3 ? '' : 'disabled'} onclick="confirmarEncanto()">🔮 Encantar</button>`;
   } else if (part) barra += '<span class="tag">Você está ajudando nesta luta.</span>';
   const contras = c.contras || {}, faltaV = R.faltaVotar(E), outrosFalta = faltaV.filter(i => i !== m);
@@ -514,7 +542,8 @@ function desenharEu(m) {
   $('eu').classList.toggle('vez', minhaVez);
   $('euFicha').dataset.solta = 'jog:' + m;
   let ac = '';
-  if (minhaVez && !E.combate) {
+  if (p.parado && !E.fim) ac += `<span class="tag">🤖 Você ficou parado e um bot está jogando por você.</span><button class="pri" onclick="voltarAJogar()">▶ Voltar a jogar</button>`;
+  else if (minhaVez && !E.combate) {
     if (E.fase === 'inicio') ac += `<button class="pri" onclick="executar({t:'porta'})">🚪 Abrir a porta</button>`;
     if (E.fase === 'porta2') ac += `<button class="pri" onclick="executar({t:'saquear'})">🔍 Saquear a sala</button>`;
     if (E.fase === 'depois') ac += `<button class="pri" onclick="executar({t:'fimTurno'})">✔ Encerrar turno</button>`;
@@ -1313,6 +1342,7 @@ function mostrarRegras(voltar) {
   <li>Se não apareceu monstro: jogue um monstro da mão para <b>procurar encrenca</b>, ou <b>saqueie a sala</b> (pega 1 porta escondida).</li>
   <li><b>Troca</b>: fora das lutas, toque num jogador e proponha trocar ou dar itens.</li>
   <li><b>Caridade</b>: no fim do turno, se tiver mais de 5 cartas (6 para Anão), doe o excesso para quem tiver menos cartas na mão.</li></ol>
+  <p><b>Online:</b> quem fica 1 minuto e meio parado quando é a vez de agir ganha um bot jogando no lugar, até tocar em <b>Voltar a jogar</b> ou fazer uma jogada.</p>
   <p>Fora de combate você pode equipar itens, assumir classe e raça, usar cartas de nível e <b>vender itens</b> (1000 de ouro = 1 nível) no seu turno.</p>
   <h4>Combate</h4><p>Sua força = nível + itens. Precisa ser <b>maior</b> que a do monstro (empate é do monstro, menos para o Guerreiro). Vencendo, sobe 1 nível por monstro (2 nos grandes) e pega os tesouros. Antes do golpe final, os outros têm uns segundos para atrapalhar.</p>
   <p>Perdendo, você pode <b>pedir ajuda</b> (os outros oferecem ajuda em troca de tesouros; você aceita, recusa ou faz contraoferta) ou <b>fugir</b>: role o dado, 5 ou 6 escapa. Quem não escapa sofre a <b>coisa ruim</b> do monstro.</p>

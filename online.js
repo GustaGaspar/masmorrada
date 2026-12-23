@@ -270,8 +270,9 @@ function acaoChegou(sn) {
   if (!a) return;
   const j = E.jog.findIndex(p => p.uid === a.uid); if (j < 0) return;
   delete a.uid; a.j = j;
-  if (E.jog[j].ausente) voltouHumano(j);
-  if (!R.aplicar(E, a, Date.now())) { desenhar(); passo(); }
+  const voltou = !!E.jog[j].ausente; if (voltou) voltouHumano(j);
+  const erro = a.t === 'voltei' ? 'só voltou' : R.aplicar(E, a, Date.now());
+  if (!erro || voltou) { desenhar(); passo(); }
 }
 function drenarAcoes() { if (ON && ON.host && E) ON.ref.child('acoes').once('value').then(s => s.forEach(acaoChegou)).catch(() => { }); }
 // avisos de quem caiu ou voltou
@@ -287,7 +288,7 @@ function presenca(antes, depois) {
     else if (!a && d && antes[u]) aviso(`${nome} voltou`);
   });
 }
-function voltouHumano(j) { const p = E.jog[j]; p.bot = false; delete p.ausente; E.log.push(`${p.nome} voltou para a mesa.`); }
+function voltouHumano(j) { const p = E.jog[j]; p.bot = false; delete p.ausente; delete p.parado; E.log.push(`${p.nome} voltou para a mesa.`); }
 function mudouSala() {
   if (!ON || ON.jogo || !ON.sala.lugares) return;
   const lug = ON.sala.lugares, n = Object.keys(lug).length;
@@ -359,8 +360,16 @@ setInterval(() => {
     E.jog.forEach((p, j) => {
       if (!p.uid || p.uid === eu.uid) return;
       if (!ligado(p.uid) && !p.bot && agora - (ON.offDesde[p.uid] || agora) >= 6000) { p.bot = true; p.ausente = true; E.log.push(`${p.nome} caiu: um bot joga no lugar até voltar.`); mudou = true; }
-      else if (ligado(p.uid) && p.ausente) { voltouHumano(j); mudou = true; }
+      else if (ligado(p.uid) && p.ausente && !p.parado) { voltouHumano(j); mudou = true; }
     });
+    // humano parado segurando o jogo: depois do prazo um bot joga por ele até voltar
+    const tj = quemTrava(E), tk = tj + ':' + E.n;
+    if (tj < 0 || E.jog[tj].bot || !E.jog[tj].uid) ON.trava = null;
+    else if (!ON.trava || ON.trava.k !== tk) ON.trava = { k: tk, desde: agora };
+    else if (agora - ON.trava.desde >= PARADO_MS) {
+      const p = E.jog[tj]; p.bot = true; p.ausente = true; p.parado = true; ON.trava = null;
+      E.log.push(`${p.nome} ficou parado: um bot joga no lugar até voltar.`); mudou = true;
+    }
     if (mudou) desenhar();
   }
   // anfitrião caiu há 10 s: o humano ligado mais antigo assume
@@ -425,7 +434,7 @@ async function registrar(cod) {
 
 // ===== Chat da sala: masmorrada/COD/chat (push {uid, nome, txt, t}) =====
 const Chat = (() => {
-  const RAPIDAS = ['😂', '😱', '👍', '😡', '🎉', '💀', 'Socorro!', 'Me ajuda?', 'Traidor!', 'GG'];
+  const RAPIDAS = ['😂', '😱', '👍', '😡', '🎉', '💀', 'Socorro!', 'Me ajuda?', 'Nem pensar!', 'Boa!', 'Traidor!', 'GG'];
   const FEIAS = ['porra', 'caralho', 'merda', 'puta', 'puto', 'fdp', 'foda', 'fode', 'foder', 'fudido', 'cu', 'buceta', 'viado', 'arrombado', 'arrombada', 'vsf', 'pqp', 'cacete', 'bosta', 'desgraçado', 'desgraçada', 'otario', 'otário', 'corno', 'piranha', 'vagabundo', 'vagabunda', 'babaca', 'retardado', 'fuck', 'shit'];
   const reFeia = new RegExp('(^|[^\\p{L}])(' + FEIAS.join('|') + ')(?=$|[^\\p{L}])', 'giu');
   const filtrar = t => t.replace(reFeia, (m, a, w) => a + w[0] + '*'.repeat(w.length - 1));
