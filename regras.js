@@ -94,9 +94,9 @@ const ESPECIAIS = [
   ['Super-Herói', 'super', '🦸', 'Você pode ter duas classes ao mesmo tempo (fica com as vantagens das duas).'],
   ['Mestiço', 'mestico', '🧬', 'Você pode ter duas raças ao mesmo tempo (fica com as vantagens das duas).'],
   ['Milagre Divino', 'milagre', '🙏', 'Todo Clérigo sobe 1 nível na hora (pode até vencer com isso).'],
-  ['Jeitinho', 'jeitinho', '🤞', 'Escolha um item da mão: você pode equipá-lo mesmo sem cumprir o requisito.'],
+  ['Jeitinho', 'jeitinho', '🤞', 'Escolha um item: você pode usá-lo mesmo sem ter a classe, a raça ou o sexo que ele exige. Não libera lugar: cabeça, mãos, pés e item grande seguem o limite normal.'],
   ['Monstro Errante', 'errante', '🚪', 'Jogue junto com um monstro da sua mão: ele entra no combate de alguém.'],
-  ['Jeitinho', 'jeitinho', '🤞', 'Escolha um item da mão: você pode equipá-lo mesmo sem cumprir o requisito.'],
+  ['Jeitinho', 'jeitinho', '🤞', 'Escolha um item: você pode usá-lo mesmo sem ter a classe, a raça ou o sexo que ele exige. Não libera lugar: cabeça, mãos, pés e item grande seguem o limite normal.'],
 ];
 const REFORCOS = [['Monstro Gigante', 10, 2, '🦖'], ['Monstro Bravo', 5, 1, '😡'], ['Monstro Bravo', 5, 1, '😡'], ['Monstro Ancião', 10, 2, '🧓'], ['Monstro Espertinho', 5, 1, '🤓'], ['Filhote', -5, -1, '🍼'], ['Filhote', -5, -1, '🍼'],
   ['Monstro Marombeiro', 5, 1, '💪'], ['Monstro Chefão', 10, 2, '😈'], ['Monstro com Sono', -5, -1, '🥱']];
