@@ -1397,7 +1397,7 @@ function mostrarRegras(voltar) {
   <h4>Classes e raças</h4><p>${Object.values(R.CLASSES).map(k => `<b>${k[1]} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p><p>${Object.values(R.RACAS).map(k => `<b>${k[1]} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p>
   <p>Super-Herói permite duas classes; Mestiço, duas raças. Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p>
   <h4>Controles</h4><p>Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela.</p>
-  <h4>Créditos</h4><p class="creditos">Ícones: game-icons.net (CC BY 3.0). Sons e músicas: Kenney.nl, rubberduck, RandomMind (CC0).</p></div>
+  <h4>Créditos</h4><p class="creditos">Ilustrações: geradas com IA (Thrixel). Ícones: game-icons.net (CC BY 3.0). Sons e músicas: Kenney.nl, rubberduck, RandomMind (CC0).</p></div>
   <div class="op"><button onclick="${voltar || !E ? 'telaInicio()' : 'fechar()'}">Voltar</button></div>`);
 }
 
@@ -1412,3 +1412,5 @@ if (innerWidth <= 700) { document.body.classList.remove('log-aberto'); document.
 const p0 = new URLSearchParams(location.search).get('sala') || localStorage.getItem('masmorrada.sala');
 if (p0 && /^[A-Z0-9]{1,8}$/.test(p0)) { telaInicio(); abrir(`<h3>Voltar para a sala ${p0}?</h3><div class="op"><button class="pri" onclick="entrarSala('${p0}')">Entrar</button><button onclick="sairOnline()">Não</button></div><p id="oErro" class="erro"></p>`); }
 else telaInicio();
+// ilustrações pintadas: baixa tudo aos poucos depois que a página abriu
+if (Arte.baixarPinturas) setTimeout(Arte.baixarPinturas, 1500);

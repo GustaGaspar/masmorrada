@@ -871,3 +871,6 @@ body.jogando #placaSala{opacity:.85}
 a.botao{display:inline-block;font:inherit;text-decoration:none;border:1px solid var(--borda);background:linear-gradient(180deg,#5b4430,#433021);color:var(--txt);border-radius:9px;padding:8px 14px;box-shadow:0 2px 0 #1d130b;transition:background .15s}
 a.botao:hover{background:linear-gradient(180deg,#6d523a,#513a27)}
 a.botao:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+
+/* monstro pintado na luta: as bordas da pintura somem no cenário */
+img[src*="img/cartas/"]{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 98%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 98%)}

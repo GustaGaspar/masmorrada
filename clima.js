@@ -8,7 +8,7 @@ function vibrar(p) { try { if (navigator.vibrate && !(typeof Som !== 'undefined'
 // ===== Desenhos do herói e do monstro =====
 function figUrl(p) { try { return Arte.heroi(p); } catch (e) { return ''; } }
 function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${cls}" data-fig="${i}" src="${u}" alt="" draggable="false">`; }
-function monUrl(c) { try { return Arte.monstro(c); } catch (e) { return ''; } }
+function monUrl(c) { try { return (Arte.pintura && Arte.pintura(c)) || Arte.monstro(c); } catch (e) { return ''; } }
 function retrato(p) {
   // recorta a cabeça do corpo inteiro
   const u = figUrl(p); if (!u) return '';
@@ -51,7 +51,7 @@ function atualizarSala() {
   if (t !== salaAtual) {
     salaAtual = t; camada = 1 - camada;
     const L = document.querySelectorAll('#cenario .sala');
-    L[camada].style.backgroundImage = `url('${Arte.sala(t)}')`;
+    L[camada].style.backgroundImage = `url('${(Arte.salaPintada && Arte.salaPintada(t)) || Arte.sala(t)}')`;
     L[camada].classList.add('on'); L[1 - camada].classList.remove('on');
     $('cenario').style.setProperty('--luz', S.luz);
     if (typeof Som !== 'undefined' && Som.ambiente) Som.ambiente(t);

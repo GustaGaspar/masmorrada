@@ -9,3 +9,5 @@ Ilustrações das cartas, versos, retratos, mesa e tocha: desenhados por código
   colaboradores listados em https://game-icons.net/about.html
   Alterações: caminhos convertidos para coordenadas absolutas arredondadas, cores, contorno e sombreado.
   Crédito obrigatório: manter esta nota e citar "Ícones: game-icons.net (CC BY 3.0)" nos créditos do jogo.
+
+Pinturas em img/ (cartas e salas): geradas com IA pelo Thrixel (thrixel.com) para este jogo.
