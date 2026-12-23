@@ -71,7 +71,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(R.aplicar(E, { t: 'recusarContra', j: 1 }, 0) === '' && E.combate.contras[1] == null && E.combate.ofertas[1] === 3, 'recusar mantém a oferta original');
   R.aplicar(E, { t: 'contra', j: 0, de: 1, pede: 2 }, 0);
   ok(R.aplicar(E, { t: 'aceitarContra', j: 1 }, 0) === '', 'aceitar contra');
-  ok(E.combate.ajudante === 1 && E.combate.pede === 2, 'vira ajudante pelo valor novo');
+  ok(E.combate.ajudantes[0] === 1 && E.combate.acordo[1].pede === 2, 'vira ajudante pelo valor novo');
   ok(R.aplicar(E, { t: 'aceitarContra', j: 1 }, 0) !== '', 'não aceita duas vezes');
 }
 // joelheiras forçam 0 também na contra
@@ -161,7 +161,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
 {
   const E = luta('Dragão de Estimação');
   R.aplicar(E, { t: 'porta', j: 0 }, 0);
-  const c = E.combate; c.ajudante = 1; c.pede = 1; c.her = 99;
+  const c = E.combate; c.ajudantes = [1]; c.acordo = { 1: { pede: 1 } }; c.her = 99;
   R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 1e9);
   const P = E.partilha;
   ok(P && P.de === 0 && P.para === 1 && P.n === 1, 'abre a partilha');
@@ -172,6 +172,25 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
     const id = P.cartas[P.cartas.length - 1].id, n0 = E.jog[0].mao.length, tot = P.cartas.length;
     ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [id] }, 0) === '' && E.jog[1].mao.some(k => k.id === id) && E.jog[0].mao.length === n0 + tot - 1 && !E.partilha, 'divide como escolhido');
   }
+}
+// vários ajudantes: cada um com seu combinado, divisão em sequência
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }, { nome: 'D' }]);
+  E.vez = 0; E.fase = 'inicio'; E.jog.forEach(p => { p.nivel = 1; p.equip = []; p.classes = []; p.racas = []; });
+  E.portas.unshift(pegar(E, k => k.nome === 'Dragão de Estimação')); // 4 tesouros
+  R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  R.aplicar(E, { t: 'ajuda', j: 1, pede: 1 }, 0); R.aplicar(E, { t: 'ajuda', j: 2, pede: 2, escolhe: true }, 0); R.aplicar(E, { t: 'ajuda', j: 3, pede: 3 }, 0);
+  ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0) === '' && R.aplicar(E, { t: 'aceitar', j: 0, de: 2 }, 0) === '', 'aceita dois ajudantes');
+  ok(R.participantes(E.combate).join() === '0,1,2', 'os três lutam juntos');
+  ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 3 }, 0) !== '', 'não promete mais tesouros do que a luta dá');
+  E.combate.her = 99; R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 1e9);
+  let P = E.partilha;
+  ok(P && P.de === 0 && P.para === 1 && P.n === 1, 'primeiro divide para quem entrou primeiro');
+  const m = [0, 1, 2].map(i => E.jog[i].mao.length);
+  R.aplicar(E, { t: 'partilhar', j: 0, ids: [P.cartas[0].id] }, 0); P = E.partilha;
+  ok(P && P.de === 2 && P.para === 2 && P.n === 2 && P.cartas.length === 3, 'depois o segundo escolhe primeiro o dele');
+  R.aplicar(E, { t: 'partilhar', j: 2, ids: P.cartas.slice(0, 2).map(k => k.id) }, 0);
+  ok(!E.partilha && E.jog[1].mao.length === m[1] + 1 && E.jog[2].mao.length === m[2] + 2 && E.jog[0].mao.length === m[0] + 1, 'o resto fica com quem lutou');
 }
 // troca de itens
 {
@@ -191,7 +210,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
   E.vez = 0; E.fase = 'inicio'; E.portas.unshift(pegar(E, k => k.tipo === 'monstro'));
-  R.aplicar(E, { t: 'porta', j: 0 }, 0); const c = E.combate; c.ajudante = 1;
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); const c = E.combate; c.ajudantes = [1];
   E.jog[2].classes = [pegar(E, k => k.tipo === 'classe' && k.cl === 'ladino')];
   while (E.jog[2].mao.length < 4) E.jog[2].mao.push(E.portas.pop());
   ok(R.aplicar(E, { t: 'punhalada', j: 2, id: E.jog[2].mao[0].id, alvo: 0 }, 0) === '', 'apunhala quem luta');
@@ -205,7 +224,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   const E = luta('Dragão de Estimação');
   E.jog[0].nivel = 9; E.jog[1].nivel = 9; E.jog[1].racas = [pegar(E, k => k.tipo === 'raca' && k.ra === 'elfo')];
   R.aplicar(E, { t: 'porta', j: 0 }, 0);
-  const c = E.combate; c.ajudante = 1; c.pede = 1; c.her = 99;
+  const c = E.combate; c.ajudantes = [1]; c.acordo = { 1: { pede: 1 } }; c.her = 99;
   R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 1e9);
   ok(E.fim && E.jog[0].nivel === 10 && E.jog[1].nivel === 10, 'os dois chegam ao nível 10');
   ok(E.vencedores && E.vencedores.length === 2 && E.vencedores.includes(0) && E.vencedores.includes(1), 'os dois vencem (empate)');
@@ -217,7 +236,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   const E = luta('Dragão de Estimação');
   E.jog[0].nivel = 9; E.jog[1].nivel = 9; E.jog[1].racas = [];
   R.aplicar(E, { t: 'porta', j: 0 }, 0);
-  const c = E.combate; c.ajudante = 1; c.pede = 0; c.her = 99;
+  const c = E.combate; c.ajudantes = [1]; c.acordo = { 1: { pede: 0 } }; c.her = 99;
   R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 1e9);
   ok(E.fim && E.vencedores.length === 1 && E.venceu === 0 && E.jog[1].nivel === 9, 'ajudante que não é Elfo não vence junto');
 }

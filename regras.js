@@ -228,7 +228,24 @@ function baralhos() {
 }
 
 // ===== Utilidades =====
-const embaralhar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
+const embaralhar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return misturar(a); };
+// tipo que conta para não repetir (classe e raça contam juntas)
+const grupo = k => k.tipo === 'raca' ? 'classe' : k.tipo === 'especial' ? 'errante' : k.tipo;
+// depois de embaralhar: nunca 3 cartas seguidas do mesmo tipo (troca a 3ª por uma de outro tipo mais à frente)
+function misturar(a) {
+  // ida e volta: o que sobra junto no fim é desfeito na volta
+  for (let k = 0; k < 4; k++) { passada(a); a.reverse(); }
+  return a;
+}
+function passada(a) {
+  for (let i = 2; i < a.length; i++) {
+    const g = grupo(a[i]); if (g !== grupo(a[i - 1]) || g !== grupo(a[i - 2])) continue;
+    const opc = []; for (let j = i + 1; j < a.length; j++) if (grupo(a[j]) !== g) opc.push(j);
+    if (!opc.length) break;
+    const j = opc[Math.random() * opc.length | 0];[a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 const soma = (a, f) => a.reduce((s, x) => s + f(x), 0);
 const d6 = () => 1 + (Math.random() * 6 | 0);
 function log(E, t) { E.log.push(t); if (E.log.length > 80) E.log.shift(); }
@@ -275,7 +292,9 @@ function detalheForca(E, j) {
   if (t < 0) L.push({ rotulo: 'Mínimo é 0', valor: -t });
   return L;
 }
-function participantes(c) { return c.ajudante != null ? [c.quem, c.ajudante] : [c.quem]; }
+// vários heróis podem ajudar a mesma luta
+const ajudantes = c => c.ajudantes || (c.ajudantes = []);
+function participantes(c) { return [c.quem, ...ajudantes(c)]; }
 function forcaHerois(E) { const c = E.combate; return c.her + soma(participantes(c), j => forcaJog(E, j)); }
 function forcaMonstro(E, m) {
   let f = m.carta.nivel + soma(m.ref, r => r.bonus);
@@ -327,7 +346,7 @@ function bonusFuga(E, j, m) {
 }
 
 function iniciarCombate(E, j, carta, agora) {
-  E.combate = { quem: j, ajudante: null, pede: 0, ofertas: {}, contras: {}, monstros: [{ carta, ref: [] }], her: 0, mon: 0, ef: [], usados: [], fumaca: {}, gasto: {}, punhal: {}, voo: {}, dobro: {}, gnomo: {}, janela: null, inicio: agora, pensou: {}, voto: {} };
+  E.combate = { quem: j, ajudantes: [], acordo: {}, ofertas: {}, contras: {}, monstros: [{ carta, ref: [] }], her: 0, mon: 0, ef: [], usados: [], fumaca: {}, gasto: {}, punhal: {}, voo: {}, dobro: {}, gnomo: {}, janela: null, inicio: agora, pensou: {}, voto: {} };
   E.fase = 'combate';
 }
 function fimCombate(E) {
@@ -354,27 +373,35 @@ function darTesouros(E, j, t) { const g = []; for (let i = 0; i < t; i++) { cons
 function vitoria(E) {
   const c = E.combate, p = E.jog[c.quem];
   const nv = soma(c.monstros, m => m.carta.nv * (m.ref.some(r => r.dobra) ? 2 : 1)), t = tesourosCombate(E);
-  log(E, `⚔️ ${p.nome}${c.ajudante != null ? ' e ' + E.jog[c.ajudante].nome : ''} ${c.ajudante != null ? 'derrotaram' : 'derrotou'} ${c.monstros.map(m => m.carta.nome).join(' e ')}!`);
+  const aj = [...ajudantes(c)], nomes = [p.nome, ...aj.map(i => E.jog[i].nome)];
+  log(E, `⚔️ ${nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] + ' derrotaram' : p.nome + ' derrotou'} ${c.monstros.map(m => m.carta.nome).join(' e ')}!`);
   const ganhos = []; for (let i = 0; i < t; i++) { const x = puxar(E, 'tes'); if (x) ganhos.push(x); }
-  const ajud = c.ajudante;
-  const k = ajud != null ? Math.min(c.pede, ganhos.length) : 0;
-  log(E, `${p.nome} sobe ${nv} ${nv > 1 ? 'níveis' : 'nível'} e ${k ? `revela ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}` : `pega ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}`}.`);
-  if (k && k < ganhos.length) {
-    // combinado na ajuda: quem ajudou pode escolher primeiro
-    const esc = c.ajudEscolhe ? ajud : c.quem;
-    E.partilha = { de: esc, para: ajud, dono: c.quem, n: k, cartas: ganhos };
-    log(E, esc === ajud ? `${E.jog[ajud].nome} escolhe primeiro ${k} ${k > 1 ? 'tesouros' : 'tesouro'}; o resto fica com ${p.nome}.` : `${p.nome} escolhe ${k} ${k > 1 ? 'tesouros' : 'tesouro'} para ${E.jog[ajud].nome}.`);
-  }
-  else { if (k) { E.jog[ajud].mao.push(...ganhos.splice(0, k)); log(E, `${E.jog[ajud].nome} levou ${k} ${k > 1 ? 'tesouros' : 'tesouro'} pela ajuda.`); } p.mao.push(...ganhos); }
+  const fila = aj.map(i => ({ para: i, n: (c.acordo[i] || {}).pede || 0, escolhe: !!(c.acordo[i] || {}).escolhe })).filter(x => x.n > 0);
+  log(E, `${p.nome} sobe ${nv} ${nv > 1 ? 'níveis' : 'nível'} e ${fila.length ? 'revela' : 'pega'} ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}.`);
+  dividir(E, c.quem, ganhos, fila);
   const nm = c.monstros.length;
   fimCombate(E);
   // quem lutou e o ajudante Elfo sobem ao mesmo tempo: os dois podem vencer juntos
   subir(E, c.quem, nv, true, true);
-  const elfo = ajud != null && temRa(E.jog[ajud], 'elfo');
-  if (elfo) { subir(E, ajud, nm, true, true); log(E, `${E.jog[ajud].nome} ganhou ${nm} ${nm > 1 ? 'níveis' : 'nível'} por ajudar (Elfo).`); }
-  coroar(E, elfo ? [c.quem, ajud] : [c.quem]);
+  const elfos = aj.filter(i => temRa(E.jog[i], 'elfo'));
+  elfos.forEach(i => { subir(E, i, nm, true, true); log(E, `${E.jog[i].nome} ganhou ${nm} ${nm > 1 ? 'níveis' : 'nível'} por ajudar (Elfo).`); });
+  coroar(E, [c.quem, ...elfos]);
   // partida acabou com tesouros por dividir: o combinado é entregue sozinho
-  if (E.fim && E.partilha) { const P = E.partilha; E.jog[P.para].mao.push(...P.cartas.splice(0, P.n)); E.jog[P.dono != null ? P.dono : P.de].mao.push(...P.cartas); E.partilha = null; }
+  while (E.fim && E.partilha) { const P = E.partilha; E.partilha = null; const vai = P.cartas.splice(0, P.n); E.jog[P.para].mao.push(...vai); dividir(E, P.dono, P.cartas, P.fila || []); }
+}
+// divide os tesouros: um ajudante por vez, na ordem em que entrou; o que sobra fica com quem lutou
+function dividir(E, dono, cartas, fila) {
+  while (fila.length) {
+    const x = fila.shift(), n = Math.min(x.n, cartas.length); if (!n) continue;
+    if (n < cartas.length) {
+      const de = x.escolhe ? x.para : dono;
+      E.partilha = { de, para: x.para, dono, n, cartas, fila };
+      log(E, de === x.para ? `${E.jog[x.para].nome} escolhe primeiro ${n} ${n > 1 ? 'tesouros' : 'tesouro'}.` : `${E.jog[dono].nome} escolhe ${n} ${n > 1 ? 'tesouros' : 'tesouro'} para ${E.jog[x.para].nome}.`);
+      return;
+    }
+    E.jog[x.para].mao.push(...cartas.splice(0, n)); log(E, `${E.jog[x.para].nome} levou ${n} ${n > 1 ? 'tesouros' : 'tesouro'} pela ajuda.`);
+  }
+  E.jog[dono].mao.push(...cartas);
 }
 function aplicarMal(E, j, mal, ehMaldicao) {
   const p = E.jog[j], marca = q => [q.nivel, q.equip.length, q.mao.length, q.classes.length, q.racas.length, q.sexo, q.galinha, q.espelho].join();
@@ -473,7 +500,7 @@ function aplicar(E, a, agora) {
   const r = aplicar0(E, a, agora);
   if (!r && E.trocas && E.trocas.length) E.trocas = E.trocas.filter(t => acharItem(E.jog[t.de], t.dou) && (!t.quero || acharItem(E.jog[t.para], t.quero)));
   // a luta piorou: quem disse que não ajudava pode responder de novo
-  if (!r && c0 && E.combate === c0 && c0.ajudante == null && saldo(E) < s0) { c0.voto = {}; c0.contras = {}; }
+  if (!r && c0 && E.combate === c0 && saldo(E) < s0) { c0.voto = {}; c0.contras = {}; }
   // caridade: se a mão já cabe, passa a vez
   if (!r && !E.fim && E.fase === 'caridade' && E.jog[E.vez].mao.length <= limiteMao(E.jog[E.vez])) proximaVez(E);
   return r;
@@ -521,9 +548,10 @@ function aplicar0(E, a, agora) {
         const ids = [...new Set(a.ids || [])];
         if (ids.length !== P.n || !ids.every(id => P.cartas.some(k => k.id === id))) return `escolha ${P.n} ${P.n > 1 ? 'tesouros' : 'tesouro'}`;
         const vai = P.cartas.filter(k => ids.includes(k.id)), fica = P.cartas.filter(k => !ids.includes(k.id));
-        const dono = E.jog[P.dono != null ? P.dono : P.de];
-        E.jog[P.para].mao.push(...vai); dono.mao.push(...fica); E.partilha = null;
-        log(E, P.de === P.para ? `${p.nome} ficou com ${vai.map(k => k.nome).join(', ')}; o resto foi para ${dono.nome}.` : `${p.nome} deu ${vai.map(k => k.nome).join(', ')} para ${E.jog[P.para].nome}.`); return '';
+        const dn = P.dono != null ? P.dono : P.de;
+        E.jog[P.para].mao.push(...vai); E.partilha = null;
+        log(E, P.de === P.para ? `${p.nome} ficou com ${vai.map(k => k.nome).join(', ')}.` : `${p.nome} deu ${vai.map(k => k.nome).join(', ')} para ${E.jog[P.para].nome}.`);
+        dividir(E, dn, fica, P.fila || []); return '';
       }
       // troca de itens entre jogadores (fora de combate): propor, aceitar ou recusar
       case 'propor': {
@@ -629,27 +657,28 @@ function aplicar0(E, a, agora) {
         return '';
       }
       case 'ajuda': {
-        if (!c || emCombate(E, j) || c.ajudante != null) return 'agora não';
+        if (!c || emCombate(E, j) || c.janela) return 'agora não';
         c.ofertas[j] = joelho(j) ? 0 : Math.max(0, Math.min(10, a.pede | 0));
         (c.escolhe || (c.escolhe = {}))[j] = !!(a.escolhe && c.ofertas[j]);
         delete contras()[j]; delete (c.contraEsc || {})[j]; voto()[j] = 1;
         log(E, `🤝 ${p.nome} ofereceu ajuda${c.ofertas[j] ? ` em troca de ${c.ofertas[j]} ${c.ofertas[j] > 1 ? 'tesouros' : 'tesouro'}${c.escolhe[j] ? ', escolhendo primeiro' : ''}` : ' de graça'}.`); return '';
       }
       case 'aceitar': {
-        if (!c || c.quem !== j || c.ajudante != null || c.ofertas[a.de] == null) return 'agora não';
+        if (!c || c.quem !== j || c.janela || c.ofertas[a.de] == null) return 'agora não';
         if (faltaVotar(E).length) return 'espere todos responderem';
-        c.ajudante = a.de; c.pede = c.ofertas[a.de]; c.ajudEscolhe = !!(c.escolhe || {})[a.de]; c.ofertas = {}; c.contras = {}; c.janela = null;
+        if (!cabe(c.ofertas[a.de])) return 'os tesouros não dão para pagar mais essa ajuda';
+        entra(a.de, c.ofertas[a.de], !!(c.escolhe || {})[a.de]);
         log(E, `${p.nome} aceitou a ajuda de ${E.jog[a.de].nome}.`); return '';
       }
       case 'semAjuda': {
-        if (!c || emCombate(E, j) || c.ajudante != null) return 'agora não';
+        if (!c || emCombate(E, j)) return 'agora não';
         voto()[j] = 1; delete c.ofertas[j]; delete contras()[j];
         log(E, `${p.nome} não vai ajudar.`); return '';
       }
       case 'recusar': { if (!c || c.quem !== j) return 'agora não'; delete c.ofertas[a.de]; delete contras()[a.de]; return ''; }
       // contraoferta: quem luta propõe outro preço a quem ofereceu ajuda
       case 'contra': {
-        if (!c || c.quem !== j || c.ajudante != null || c.ofertas[a.de] == null) return 'agora não';
+        if (!c || c.quem !== j || c.janela || c.ofertas[a.de] == null) return 'agora não';
         if (faltaVotar(E).length) return 'espere todos responderem';
         (c.contraEm || (c.contraEm = {}))[a.de] = agora;
         const v = joelho(a.de) ? 0 : Math.max(0, Math.min(10, a.pede | 0));
@@ -659,8 +688,9 @@ function aplicar0(E, a, agora) {
         log(E, `🤝 ${p.nome} propôs a ${E.jog[a.de].nome}: ajuda por ${v ? `${v} ${v > 1 ? 'tesouros' : 'tesouro'}` : 'nada'}${euEsc ? `, com ${p.nome} escolhendo primeiro` : ''}.`); return '';
       }
       case 'aceitarContra': {
-        if (!c || c.ajudante != null || contras()[j] == null) return 'agora não';
-        c.ajudante = j; c.pede = c.contras[j]; c.ajudEscolhe = !!(c.escolhe || {})[j] && !(c.contraEsc || {})[j]; c.ofertas = {}; c.contras = {}; c.janela = null;
+        if (!c || emCombate(E, j) || c.janela || contras()[j] == null) return 'agora não';
+        if (!cabe(c.contras[j])) return 'os tesouros não dão para pagar mais essa ajuda';
+        entra(j, c.contras[j], !!(c.escolhe || {})[j] && !(c.contraEsc || {})[j]);
         log(E, `${p.nome} topou a proposta e vai ajudar ${E.jog[c.quem].nome}.`); return '';
       }
       case 'recusarContra': {
@@ -684,6 +714,13 @@ function aplicar0(E, a, agora) {
   }
   function joelho(i) { return E.jog[c.quem].equip.some(k => k.joelheira) && !temCl(E.jog[i], 'clerigo'); }
   function contras() { return c.contras || (c.contras = {}); }
+  // quem ajuda entra na luta com o que foi combinado
+  function entra(i, pede, escolhe) {
+    ajudantes(c).push(i); (c.acordo || (c.acordo = {}))[i] = { pede, escolhe };
+    delete c.ofertas[i]; delete contras()[i]; c.janela = null;
+  }
+  // o que já foi prometido mais isso cabe nos tesouros da luta
+  function cabe(n) { return !n || soma(ajudantes(c), i => (c.acordo[i] || {}).pede || 0) + n <= tesourosCombate(E); }
   function voto() { return c.voto || (c.voto = {}); }
   function efeito(lado, rotulo, valor) { (c.ef || (c.ef = [])).push({ lado, rotulo, valor }); }
   function milagre() {
@@ -789,7 +826,7 @@ function aplicar0(E, a, agora) {
 // quem não tem carta para mexer na luta não precisa confirmar
 // quem está de fora e ainda não disse se ajuda ou não
 function faltaVotar(E) {
-  const c = E.combate; if (!c || c.ajudante != null) return [];
+  const c = E.combate; if (!c) return [];
   const v = c.voto || {};
   return E.jog.map((p, i) => i).filter(i => !emCombate(E, i) && !v[i] && c.ofertas[i] == null);
 }
@@ -832,7 +869,7 @@ function valorCarta(p, k) {
 const lixoDe = (p, fora) => p.mao.filter(k => !fora || !fora.includes(k)).sort((a, b) => valorCarta(p, a) - valorCarta(p, b))[0];
 // saldo > 0: os heróis vencem agora
 function saldo(E) { const c = E.combate; return forcaHerois(E) - forcaMonstros(E) + (participantes(c).some(j => temCl(E.jog[j], 'barbaro')) ? 1 : 0); }
-function comAjudante(E, j, f) { const c = E.combate, a = c.ajudante; c.ajudante = j; try { return f(); } finally { c.ajudante = a; } }
+function comAjudante(E, j, f) { const L = ajudantes(E.combate); L.push(j); try { return f(); } finally { L.pop(); } }
 const nvCombate = c => soma(c.monstros, m => m.carta.nv * (m.ref.some(r => r.dobra) ? 2 : 1));
 // i está perto de vencer (do ponto de vista de eu)
 function ameaca(E, i, eu) {
@@ -844,7 +881,7 @@ function ameaca(E, i, eu) {
 function lutaDecisiva(E) {
   const c = E.combate, mt = meta(E);
   if (E.jog[c.quem].nivel + nvCombate(c) >= mt) return true;
-  return c.ajudante != null && temRa(E.jog[c.ajudante], 'elfo') && E.jog[c.ajudante].nivel + c.monstros.length >= mt;
+  return ajudantes(c).some(i => temRa(E.jog[i], 'elfo') && E.jog[i].nivel + c.monstros.length >= mt);
 }
 const contraVale = (p, k) => !!k && (k.classe ? temCl(p, k.classe) : k.raca ? temRa(p, k.raca) : p.sexo === k.sexo);
 // quanto uma maldição tira da força de i agora
@@ -944,7 +981,7 @@ function botDeFora(E, j) {
     }
     return { t: 'ok', j };
   }
-  if (c.ajudante != null) return null;
+  if (c.janela) return null;
   const cj = c.contras && c.contras[j];
   if (cj != null) return cj >= (c.ofertas[j] || 0) - 1 || temRa(p, 'elfo') || Math.random() < 0.4 ? { t: 'aceitarContra', j } : { t: 'recusarContra', j };
   if ((c.voto || {})[j] || c.ofertas[j] != null || saldo(E) > 0) return null;
@@ -986,12 +1023,20 @@ function botLutando(E, agora) {
     if (vDup) return { t: 'jogar', j: q, id: dup.id };
   }
   // ajuda: a mais barata que resolve; pechincha uma vez
-  if (c.ajudante == null) {
+  if (saldo(E) <= 0) {
     if (faltaVotar(E).length) return null;
     const t = tesourosCombate(E), justo = Math.floor(t / 2), contras = c.contras || {};
     const ofs = Object.keys(c.ofertas).map(Number)
       .filter(i => comAjudante(E, i, () => saldo(E)) > 0 && !(temRa(E.jog[i], 'elfo') && E.jog[i].nivel + mons.length >= mt))
       .sort((a, b) => c.ofertas[a] - c.ofertas[b]);
+    // ninguém resolve sozinho: chama o que mais ajuda, se todos juntos resolvem
+    if (!ofs.length) {
+      const todas = Object.keys(c.ofertas).map(Number);
+      const juntos = todas.length > 1 && (() => { const L = ajudantes(c), n = L.length; L.push(...todas); try { return saldo(E) > 0; } finally { L.length = n; } })();
+      if (juntos) ofs.push(todas.sort((a, b) => forcaJog(E, b) - forcaJog(E, a))[0]);
+    }
+    const pago = soma(ajudantes(c), i => (c.acordo[i] || {}).pede || 0);
+    for (let x = ofs.length - 1; x >= 0; x--) if (pago + c.ofertas[ofs[x]] > tesourosCombate(E) && (c.contras || {})[ofs[x]] == null) ofs.splice(x, 1);
     if (ofs.length) {
       const i = ofs[0];
       if (contras[i] != null) { if (agora - ((c.contraEm || {})[i] || c.inicio) < 45000) return null; return { t: 'aceitar', j: q, de: i }; }
