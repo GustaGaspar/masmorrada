@@ -1,19 +1,15 @@
 // ===== Online (Firebase do projeto hexastra) =====
 // masmorrada/COD = { host, nome, pub, rapida, esperam, bots, t, at, ini, lugares/UID {nome,sexo,t,on}, estado, acoes, chat, res/UID, pago/UID }
-// masmorradaSalas (lista pública), masmorradaFila (partida rápida), masmorradaRank (pontos)
+// masmorradaSalas (lista pública), masmorradaFila (partida rápida)
 // o anfitrião roda as regras e os bots; os outros mandam ações para masmorrada/COD/acoes
 const BANCO = 'https://hexastra-9b819-default-rtdb.firebaseio.com';
-const H3 = 3 * 3600000, MIN_RANK = 120000, PONTOS = [0, 30, 10, -5, -10];
+const H3 = 3 * 3600000;
 let ON = null, db = null, eu = null, ultimoTxt = '', recebendo = false, offset = 0, conectando = null;
-const CONTA = { perfil: null, ref: null };
 const MENU = { aba: 'rap', ref: null, fila: null };
 const TS = () => firebase.database.ServerValue.TIMESTAMP;
 const agoraServ = () => Date.now() + offset;
 const carregar = s => new Promise((ok, er) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = er; document.head.appendChild(e); });
 const novoCodigo = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
-const LIGAS = [[1400, 'Lenda', '#ffd76a'], [1250, 'Herói', '#c9a2ff'], [1100, 'Aventureiro', '#6ec6ff'], [950, 'Novato', '#8fd18f'], [-1e9, 'Rato de Masmorra', '#b9a48a']];
-const liga = pts => { const l = LIGAS.find(x => (pts == null ? 1000 : pts) >= x[0]); return `<span class="mo-liga" style="--cor:${l[2]}">${l[1]}</span>`; };
-
 function conectar() {
   return conectando = conectando || (async () => {
     const b = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -22,39 +18,22 @@ function conectar() {
     db = firebase.database();
     db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
     eu = await new Promise(ok => { const d = firebase.auth().onAuthStateChanged(u => { d(); ok(u); }); });
-    if (eu) abrirConta();
   })().catch(e => { conectando = null; throw e; });
 }
 // login só com clique (popup precisa de gesto do usuário)
 async function garantirLogin() {
   await conectar();
-  if (!eu) { await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()); eu = firebase.auth().currentUser; abrirConta(); }
+  if (!eu) { await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()); eu = firebase.auth().currentUser; }
 }
 async function entrarGoogle() { try { await garantirLogin(); desenharMenu(); } catch (e) { erroOn(e); } }
 
-// perfil do ranking: começa com 1000 pontos
-async function abrirConta() {
-  try {
-    CONTA.ref = db.ref('masmorradaRank/' + eu.uid);
-    let p = (await CONTA.ref.once('value')).val();
-    if (!p || p.pontos == null) { p = { nome: perfil().nome, pontos: 1000, vitorias: 0, partidas: 0 }; await CONTA.ref.set(p); }
-    CONTA.perfil = p;
-    CONTA.ref.on('value', s => { CONTA.perfil = s.val(); desenharConta(); }, () => { });
-    const pend = localStorage.getItem('masmorrada.pend'); if (pend) registrar(pend);
-  } catch (e) { /* regras do ranking ainda não aplicadas: segue sem ranking */ }
-  desenharConta();
-}
 const limparNome = n => String(n || '').replace(/[<>]/g, '').trim().slice(0, 14);
 function perfil() {
   if ($('nNome')) return guardarPerfil();
-  const n = limparNome(localStorage.getItem('masmorrada.nome')) || limparNome(CONTA.perfil && CONTA.perfil.nome) || limparNome(eu && (eu.displayName || '').split(' ')[0]) || 'Jogador';
+  const n = limparNome(localStorage.getItem('masmorrada.nome')) || limparNome(eu && (eu.displayName || '').split(' ')[0]) || 'Jogador';
   return { nome: n, sexo: localStorage.getItem('masmorrada.sexo') || 'm' };
 }
-// nome novo também vai para o ranking
-function salvarNome() {
-  const pf = perfil();
-  if (CONTA.ref && CONTA.perfil && CONTA.perfil.nome !== pf.nome) CONTA.ref.child('nome').set(pf.nome).catch(() => { });
-}
+function salvarNome() { perfil(); }
 const erroOn = e => {
   let t = (e && e.message) || String(e);
   if (/permission|PERMISSION/.test(t)) t = 'sem permissão no banco (as regras novas ainda não foram aplicadas?)';
@@ -63,16 +42,18 @@ const erroOn = e => {
   if (p) p.textContent = t; else abrir(`<p>${esc(t)}</p><div class="op"><button onclick="telaOnline()">Voltar</button></div>`);
 };
 
-// ===== Menu online: partida rápida, salas e ranking =====
+// ===== Menu online: partida rápida e salas =====
 function telaOnline(aba) {
   if (typeof aba === 'string') MENU.aba = aba;
   const pf = perfil();
-  abrir(`<div id="menuOn"><h3>Jogar online</h3><div id="conta" class="mo-conta"></div>
-  <div class="mo-perfil"><label>Seu nome: <input id="nNome" value="${esc(pf.nome)}" maxlength="14" size="12" onchange="salvarNome()"></label>
-  <label>Herói: <select id="nSexo" onchange="perfil()"><option value="m" ${pf.sexo === 'm' ? 'selected' : ''}>♂ Homem</option><option value="f" ${pf.sexo === 'f' ? 'selected' : ''}>♀ Mulher</option></select></label></div>
-  <div class="mo-abas">${[['rap', 'Partida rápida'], ['salas', 'Salas'], ['rank', 'Ranking']].map(([k, t]) => `<button data-a="${k}" onclick="trocarAba('${k}')">${t}</button>`).join('')}</div>
+  abrir(`<div id="menuOn"><h3>🌐 Jogar online</h3>
+  <div class="mo-perfil"><span class="mo-av" id="moAv">${esc(pf.nome[0] || '?').toUpperCase()}</span>
+    <label>Seu nome<input id="nNome" value="${esc(pf.nome)}" maxlength="14" oninput="$('moAv').textContent=(this.value.trim()[0]||'?').toUpperCase()" onchange="salvarNome()"></label>
+    <label>Herói<select id="nSexo" onchange="perfil()"><option value="m" ${pf.sexo === 'm' ? 'selected' : ''}>♂ Homem</option><option value="f" ${pf.sexo === 'f' ? 'selected' : ''}>♀ Mulher</option></select></label>
+    <div id="conta" class="mo-conta"></div></div>
+  <div class="mo-abas">${[['rap', '⚡', 'Partida rápida', 'Acha gente na hora'], ['salas', '🏰', 'Salas', 'Crie ou entre numa mesa']].map(([k, i, t, d]) => `<button data-a="${k}" onclick="trocarAba('${k}')"><span>${i}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>
   <div id="aba" class="mo-aba"></div><p id="oErro" class="erro"></p>
-  <div class="op"><button onclick="sairMenu()">Voltar</button></div></div>`);
+  <div class="op"><button onclick="sairMenu()">← Voltar</button></div></div>`);
   desenharMenu();
   conectar().then(desenharMenu).catch(erroOn);
 }
@@ -82,31 +63,29 @@ function pararAba() { if (MENU.ref) { MENU.ref.off(); MENU.ref = null; } }
 function desenharConta() {
   const c = $('conta'); if (!c) return;
   if (!db) { c.innerHTML = '<small>Conectando…</small>'; return; }
-  if (!eu) { c.innerHTML = '<button class="pri" onclick="entrarGoogle()">Entrar com Google</button><small>Precisa entrar para jogar online e aparecer no ranking.</small>'; return; }
-  const p = CONTA.perfil;
-  c.innerHTML = p ? `<b>${esc(p.nome || perfil().nome)}</b>${liga(p.pontos)}<span class="mo-pts">${p.pontos} pts</span><small>${p.vitorias || 0} vitórias em ${p.partidas || 0} partidas</small>`
-    : `<b>${esc(perfil().nome)}</b><small>conectado</small>`;
+  c.innerHTML = eu ? '<small class="mo-ok">● conectado</small>' : '<button class="pri" onclick="entrarGoogle()">Entrar com Google</button>';
 }
 function desenharMenu() {
   if (!$('menuOn')) return;
   desenharConta();
   document.querySelectorAll('.mo-abas button').forEach(b => b.classList.toggle('on', b.dataset.a === MENU.aba));
+  pararAba();
   const a = $('aba'), ok = eu ? '' : 'disabled';
+  if (!eu && db) { a.innerHTML = '<p class="mo-vazia">Entre com sua conta Google para jogar online.</p>'; return; }
   if (MENU.aba === 'rap') {
     if (MENU.fila) return mostrarFila();
-    a.innerHTML = `<p class="sub">Mesa de 3 ou 4 jogadores, partida curta (vence quem chegar ao <b>nível 8</b>).<br>Vale pontos no ranking quando houver 2 ou mais pessoas.</p>
-    <div class="op"><button class="pri" ${ok} onclick="entrarFila()">Procurar partida</button></div>`;
-  } else if (MENU.aba === 'salas') {
-    a.innerHTML = `<div id="lista" class="mo-lista"><p class="mo-vazia">Carregando…</p></div>
-    <details class="mo-criar"><summary>Criar sala</summary>
-      <label>Nome da sala: <input id="sNome" maxlength="24" size="16" value="${esc('Sala de ' + perfil().nome)}"></label>
-      <label><input type="checkbox" id="sPub" checked> Aparecer na lista (pública)</label>
-      <div class="op"><button class="pri" ${ok} onclick="criarSala()">Criar</button></div><small>Sala privada: só entra quem tiver o código.</small></details>
-    <label>Tenho um código: <input id="oCod" size="6" maxlength="5" style="text-transform:uppercase"> <button ${ok} onclick="entrarSala($('oCod').value)">Entrar</button></label>`;
-    if (db && !MENU.ref) { MENU.ref = db.ref('masmorradaSalas').orderByChild('at').limitToLast(40); MENU.ref.on('value', s => listarSalas(s.val() || {}), () => listarSalas(null)); }
+    a.innerHTML = `<div class="mo-card mo-centro"><div class="mo-big">⚡</div><p>Mesa de 3 ou 4 jogadores, partida curta: vence quem chegar ao <b>nível 8</b>.</p>
+    <button class="pri grande" ${ok} onclick="entrarFila()">Procurar partida</button></div>`;
   } else {
-    a.innerHTML = '<div id="rank" class="mo-lista"><p class="mo-vazia">Carregando…</p></div>';
-    if (db) abrirRanking();
+    a.innerHTML = `<div class="mo-salas">
+    <div class="mo-card"><h4>Salas abertas</h4><div id="lista" class="mo-lista"><p class="mo-vazia">Carregando…</p></div>
+      <div class="mo-cod"><input id="oCod" maxlength="5" placeholder="CÓDIGO" onkeydown="if(event.key==='Enter')entrarSala(this.value)"><button ${ok} onclick="entrarSala($('oCod').value)">Entrar com código</button></div></div>
+    <div class="mo-card"><h4>Criar sala</h4>
+      <label class="mo-campo">Nome da sala<input id="sNome" maxlength="24" value="${esc('Sala de ' + perfil().nome)}"></label>
+      <div class="mo-tipo"><label><input type="radio" name="sTipo" id="sPub" checked><span>🌍 Pública<small>aparece na lista</small></span></label>
+      <label><input type="radio" name="sTipo"><span>🔒 Privada<small>só com o código</small></span></label></div>
+      <button class="pri" ${ok} onclick="criarSala()">Criar sala</button></div></div>`;
+    if (db && !MENU.ref) { MENU.ref = db.ref('masmorradaSalas').orderByChild('at').limitToLast(40); MENU.ref.on('value', s => listarSalas(s.val() || {}), () => listarSalas(null)); }
   }
 }
 function listarSalas(salas) {
@@ -115,17 +94,8 @@ function listarSalas(salas) {
   const limite = agoraServ() - H3, ids = Object.keys(salas).filter(id => salas[id] && salas[id].at > limite).sort((a, b) => salas[b].at - salas[a].at);
   // limpa salas abandonadas (a regra só deixa apagar se passou de 3 h)
   Object.keys(salas).filter(id => !ids.includes(id)).forEach(id => { db.ref('masmorradaSalas/' + id).remove().catch(() => { }); db.ref('masmorrada/' + id).remove().catch(() => { }); });
-  l.innerHTML = ids.length ? ids.map(id => { const s = salas[id], cheia = (s.dentro || 1) >= (s.vagas || 6); return `<div class="mo-sala"><b>${esc(s.nome)}<small>${s.dentro || 1}/${s.vagas || 6} na mesa</small></b><button ${eu && !cheia ? '' : 'disabled'} onclick="entrarSala('${id}')">Entrar</button></div>`; }).join('')
-    : '<p class="mo-vazia">Nenhuma sala aberta agora. Crie uma!</p>';
-}
-async function abrirRanking() {
-  let d;
-  try { d = (await db.ref('masmorradaRank').orderByChild('pontos').limitToLast(100).once('value')).val() || {}; }
-  catch (e) { if ($('rank')) $('rank').innerHTML = '<p class="mo-vazia">Não deu para carregar o ranking.</p>'; return; }
-  if (!$('rank')) return;
-  const ids = Object.keys(d).filter(id => d[id].partidas > 0).sort((a, b) => d[b].pontos - d[a].pontos).slice(0, 50);
-  $('rank').innerHTML = ids.length ? ids.map((id, i) => { const p = d[id]; return `<div class="mo-rk ${eu && id === eu.uid ? 'eu' : ''}"><span>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1 + 'º'}</span><b>${esc(p.nome || 'Jogador')} ${liga(p.pontos)}<small>${p.vitorias || 0} vitórias · ${p.partidas} partidas</small></b><span class="mo-pts">${p.pontos}</span></div>`; }).join('')
-    : '<p class="mo-vazia">Ninguém pontuou ainda. Seja o primeiro!</p>';
+  l.innerHTML = ids.length ? ids.map(id => { const s = salas[id], n = s.dentro || 1, v = s.vagas || 6, cheia = n >= v; return `<div class="mo-sala"><b>${esc(s.nome)}<small><span class="mo-vagas">${'<i class="on"></i>'.repeat(Math.min(n, v))}${'<i></i>'.repeat(Math.max(0, v - n))}</span> ${n}/${v}</small></b><button class="${cheia ? '' : 'pri'}" ${eu && !cheia ? '' : 'disabled'} onclick="entrarSala('${id}')">${cheia ? 'Cheia' : 'Entrar'}</button></div>`; }).join('')
+    : '<p class="mo-vazia">Nenhuma sala aberta agora.<br>Crie uma ao lado!</p>';
 }
 
 // ===== Partida rápida: masmorradaFila/UID = { nome, sexo, t, v, sala } (sala = código que montaram para mim; 'eu' = estou montando) =====
@@ -152,15 +122,15 @@ async function entrarFila() {
 }
 function mostrarFila() {
   const a = $('aba'); if (!a || MENU.aba !== 'rap') return;
-  a.innerHTML = `<p class="sub"><span class="mo-gira">⚔️</span> Procurando jogadores… <b id="filaTempo">0:00</b></p>
+  a.innerHTML = `<div class="mo-card mo-centro"><div class="mo-big mo-gira">⚔️</div><p>Procurando jogadores… <b id="filaTempo">0:00</b></p>
   <p class="sub" id="filaN"></p>
-  <div class="op"><button onclick="sairFila();desenharMenu()">Cancelar</button><button id="filaBot" class="mo-some" onclick="sairFila();jogarComBots()">Completar com bots</button></div>`;
+  <div class="op"><button onclick="sairFila();desenharMenu()">Cancelar</button><button id="filaBot" class="mo-some" onclick="sairFila();jogarComBots()">Completar com bots</button></div></div>`;
 }
 function sairFila() {
   const f = MENU.fila; if (!f) return; MENU.fila = null;
   clearInterval(f.relogio); f.ref.child('sala').off(); f.ref.onDisconnect().cancel(); f.ref.remove().catch(() => { });
 }
-// ninguém apareceu: partida curta local contra 3 bots (não vale ranking)
+// ninguém apareceu: partida curta local contra 3 bots
 function jogarComBots() {
   const pf = perfil(), nb = [...NOMES_BOT].sort(() => Math.random() - .5).slice(0, 3);
   pararAba(); E = R.novoEstado([{ ...pf, bot: false }, ...nb.map(nome => ({ nome, bot: true }))], { meta: 8 });
@@ -236,7 +206,7 @@ function abrirSala(cod) {
   ON.on = ON.ref.child('lugares/' + eu.uid + '/on');
   ouvir('.info/connected', s => { if (s.val() && ON && ON.cod === cod) { ON.on.onDisconnect().set(false); ON.on.set(true).catch(() => { }); } });
   const campo = k => s => { if (!ON) return; ON.sala[k] = s.val(); mudouSala(); };
-  ['nome', 'pub', 'rapida', 'esperam', 'bots', 'ini', 'res'].forEach(k => ouvir(k, campo(k)));
+  ['nome', 'pub', 'rapida', 'esperam', 'bots', 'ini'].forEach(k => ouvir(k, campo(k)));
   ouvir('host', s => {
     if (!ON) return;
     const antes = ON.hostUid; ON.hostUid = s.val(); const era = ON.host; ON.host = ON.hostUid === eu.uid;
@@ -252,7 +222,6 @@ function abrirSala(cod) {
     if ($('lobby')) fechar();
     desenhar(); recebendo = false;
     if (primeiro) drenarAcoes();
-    verFim();
   });
   ouvir('acoes', acaoChegou, 'child_added');
   Chat.ligar(cod);
@@ -298,19 +267,25 @@ function mudouSala() {
 function desenharSala() {
   const s = ON.sala, lug = Object.entries(s.lugares || {}).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)), bots = s.bots || 0;
   const on = lug.filter(([, l]) => l.on !== false).length;
+  const vaga = (ic, nome, tag, cls) => `<div class="mo-lugar ${cls || ''}"><span class="mo-av">${ic}</span><b>${nome}</b><small>${tag || ''}</small></div>`;
+  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(l.nome), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : '')));
   if (s.rapida) {
-    abrir(`<div id="lobby"><h3>Partida rápida</h3><p class="sub"><span class="mo-gira">⚔️</span> Preparando a mesa… (${on} de ${1 + (s.esperam || 0)})</p>
-    ${lug.map(([u, l]) => `<div class="placar"><span>${l.on === false ? '⚪' : '🟢'} ${l.sexo === 'f' ? '♀' : '♂'} ${esc(l.nome)}</span><small>${u === eu.uid ? 'você' : ''}</small></div>`).join('')}
+    const total = 1 + (s.esperam || 0);
+    abrir(`<div id="lobby"><h3>⚡ Partida rápida</h3><p class="sub"><span class="mo-gira">⚔️</span> Preparando a mesa… ${on} de ${total}</p>
+    <div class="mo-mesa">${pessoas.join('')}${vaga('…', 'chegando', '', 'vazio').repeat(Math.max(0, total - lug.length))}</div>
     <div class="op"><button onclick="sairOnline()">Cancelar</button></div></div>`);
     return;
   }
-  const link = location.origin + location.pathname + '?sala=' + ON.cod;
-  abrir(`<div id="lobby"><h3>${esc(s.nome || 'Sala ' + ON.cod)}</h3><p class="sub">Código <b>${ON.cod}</b> · ${s.pub ? 'sala pública' : 'sala privada'} · mande o link:<br><input value="${esc(link)}" size="34" onclick="this.select()" readonly></p>
-  ${lug.map(([u, l]) => `<div class="placar"><span>${l.on === false ? '⚪' : '🟢'} ${l.sexo === 'f' ? '♀' : '♂'} ${esc(l.nome)}</span><small>${[u === ON.hostUid ? 'anfitrião' : '', u === eu.uid ? 'você' : ''].filter(Boolean).join(' · ')}</small></div>`).join('')}${'<div class="placar"><span>🤖 Bot</span></div>'.repeat(bots)}
-  ${ON.host ? `<div class="op"><button ${lug.length + bots >= 6 ? 'disabled' : ''} onclick="ON.ref.child('bots').set(${bots + 1})">+ Bot</button><button ${bots ? '' : 'disabled'} onclick="ON.ref.child('bots').set(${bots - 1})">− Bot</button>
-  <button class="pri" ${on + bots >= 2 ? '' : 'disabled'} onclick="iniciarOnline()">Iniciar</button></div>` : '<p>Esperando o anfitrião iniciar…</p>'}
-  <div class="op"><button onclick="sairOnline()">Sair</button></div></div>`);
+  const link = location.origin + location.pathname + '?sala=' + ON.cod, cheio = lug.length + bots >= 6;
+  abrir(`<div id="lobby"><h3>${esc(s.nome || 'Sala ' + ON.cod)}</h3>
+  <div class="mo-convite"><div><small>${s.pub ? '🌍 sala pública' : '🔒 sala privada'} · código</small><b class="mo-codigo">${ON.cod}</b></div>
+  <button onclick="copiarLink('${esc(link)}',this)">📋 Copiar convite</button></div>
+  <div class="mo-mesa">${pessoas.join('')}${Array.from({ length: bots }, (_, i) => vaga('🤖', 'Bot', ON.host ? `<button class="mini" onclick="ON.ref.child('bots').set(${bots - 1})">tirar</button>` : '', 'bot')).join('')}
+  ${cheio ? '' : ON.host ? `<button class="mo-lugar vazio mo-add" onclick="ON.ref.child('bots').set(${bots + 1})"><span class="mo-av">+</span><b>Pôr bot</b><small>vaga livre</small></button>` + vaga('', 'vaga livre', '', 'vazio').repeat(Math.max(0, 5 - lug.length - bots)) : vaga('', 'vaga livre', '', 'vazio').repeat(6 - lug.length - bots)}</div>
+  ${ON.host ? `<div class="op"><button class="pri grande" ${on + bots >= 2 ? '' : 'disabled'} onclick="iniciarOnline()">⚔️ Iniciar partida</button></div>${on + bots < 2 ? '<p class="sub">Precisa de pelo menos 2 na mesa (ponha um bot ou chame alguém).</p>' : ''}` : '<p class="sub"><span class="mo-gira">⏳</span> Esperando o anfitrião iniciar…</p>'}
+  <div class="op"><button onclick="sairOnline()">Sair da sala</button></div></div>`);
 }
+function copiarLink(t, b) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = '✔ Copiado!'; setTimeout(() => { if (b.isConnected) b.textContent = '📋 Copiar convite'; }, 1800); }, () => prompt('Copie o link:', t)); }
 function iniciarOnline() {
   if (!ON || !ON.host || ON.jogo) return;
   const s = ON.sala, lug = Object.entries(s.lugares || {}).filter(([, l]) => l.on !== false).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
@@ -347,7 +322,6 @@ function enviar() {
       if (Date.now() - (ON.atT || 0) > 60000) { ON.atT = Date.now(); ON.ref.child('at').set(TS()).catch(() => { }); }
     }
   }
-  verFim();
 }
 
 // ===== Relógio do online: bots no lugar de quem caiu, troca de anfitrião, partida rápida =====
@@ -387,51 +361,6 @@ setInterval(() => {
   }
 }, 1000);
 
-// ===== Ranking: o anfitrião grava a colocação (res) e cada um grava os próprios pontos =====
-function colocacoes(Ef) {
-  const V_ = Ef.vencedores && Ef.vencedores.length ? Ef.vencedores : [Ef.venceu];
-  const ord = Ef.jog.map((p, i) => i).sort((a, b) => V_.includes(b) - V_.includes(a) || Ef.jog[b].nivel - Ef.jog[a].nivel || a - b), pos = [];
-  ord.forEach((j, k) => { pos[j] = V_.includes(j) ? 1 : k + 1; }); return pos;
-}
-const pontosPos = pos => PONTOS[Math.min(pos, 4)];
-function verFim() {
-  if (!ON || !E || !E.fim || ON.fimFeito) return;
-  ON.fimFeito = true;
-  if (E.jog.filter(p => p.uid).length < 2) return;
-  if (E.jog.some(p => p.uid === eu.uid)) localStorage.setItem('masmorrada.pend', ON.cod);
-  if (ON.host && !ON.sala.res) {
-    if (!ON.sala.ini || agoraServ() - ON.sala.ini < MIN_RANK) aviso('Partida curta demais: não vale ranking.');
-    else { const pos = colocacoes(E), up = {}; E.jog.forEach((p, i) => { if (p.uid) up[p.uid] = pos[i]; }); ON.ref.child('res').update(up).catch(() => { }); }
-  }
-  const cod = ON.cod, r = ON.ref.child('res/' + eu.uid);
-  r.on('value', s => { if (s.val() == null) return; r.off(); registrar(cod); }, () => { });
-  ON.ouv.push(r);
-}
-async function registrar(cod) {
-  if (!eu || !db || registrar.ocupado) return; registrar.ocupado = true;
-  const tirar = () => { if (localStorage.getItem('masmorrada.pend') === cod) localStorage.removeItem('masmorrada.pend'); };
-  try {
-    const sr = db.ref('masmorrada/' + cod), [res, pago, est] = await Promise.all(['res', 'pago/' + eu.uid, 'estado'].map(k => sr.child(k).once('value').then(s => s.val())));
-    if (pago || !est) return tirar();
-    if (!res || res[eu.uid] == null) return tirar();
-    const Ef = JSON.parse(est), j = Ef.jog.findIndex(p => p.uid === eu.uid);
-    if (!Ef.fim || j < 0) return;
-    const pos = colocacoes(Ef)[j];
-    if (pos !== res[eu.uid]) { tirar(); return aviso('O resultado gravado não confere: a partida não valeu ranking.'); }
-    const par = Object.keys(res).find(u => u !== eu.uid); if (!par) return tirar();
-    let p = CONTA.perfil || (await db.ref('masmorradaRank/' + eu.uid).once('value')).val();
-    if (!p) { p = { nome: perfil().nome, pontos: 1000, vitorias: 0, partidas: 0 }; await db.ref('masmorradaRank/' + eu.uid).set(p); }
-    const d = pontosPos(pos);
-    await db.ref().update({
-      ['masmorradaRank/' + eu.uid]: { nome: limparNome(p.nome) || 'Jogador', pontos: p.pontos + d, vitorias: (p.vitorias || 0) + (pos === 1 ? 1 : 0), partidas: (p.partidas || 0) + 1, ultima: cod, par },
-      ['masmorrada/' + cod + '/pago/' + eu.uid]: true,
-    });
-    tirar();
-    aviso(`Ranking: ${pos}º lugar, ${d > 0 ? '+' : '−'}${Math.abs(d)} pontos (${p.pontos + d})`);
-  } catch (e) { /* fica pendente para a próxima vez */ }
-  finally { registrar.ocupado = false; }
-}
-
 // ===== Chat da sala: masmorrada/COD/chat (push {uid, nome, txt, t}) =====
 const Chat = (() => {
   const RAPIDAS = ['😂', '😱', '👍', '😡', '🎉', '💀', 'Socorro!', 'Me ajuda?', 'Nem pensar!', 'Boa!', 'Traidor!', 'GG'];
@@ -457,17 +386,37 @@ const Chat = (() => {
 #mChatT{max-width:min(260px,70vw);background:rgba(28,20,14,.94);border:1px solid #5b4630;border-radius:10px;padding:6px 10px;opacity:0;transition:opacity .4s;pointer-events:none;text-align:left}
 #mChatT.on{opacity:1}#mChatT b{color:#f0b93c}
 @keyframes mcFade{from{opacity:0}to{opacity:1}}
-.mo-conta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:4px 0 8px}.mo-conta small{color:var(--sub,#bba78c);width:100%}
-.mo-perfil{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px}
-.mo-abas{display:flex;gap:4px;justify-content:center;margin:6px 0}.mo-abas button{border-radius:9px 9px 0 0;opacity:.7}.mo-abas button.on{opacity:1;background:#5e4630;border-color:#f0b93c}
-.mo-aba{min-height:120px;border-top:1px solid #5b4630;padding-top:8px}
-.mo-lista{max-height:42vh;overflow-y:auto;text-align:left;margin-bottom:8px}.mo-vazia{color:var(--sub,#bba78c);text-align:center}
-.mo-sala,.mo-rk{display:flex;align-items:center;gap:10px;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.07)}
-.mo-sala b,.mo-rk b{flex:1;display:flex;flex-direction:column}.mo-sala small,.mo-rk small{color:var(--sub,#bba78c);font-weight:400}
-.mo-rk.eu{background:rgba(240,185,60,.12);border-radius:8px}.mo-rk>span:first-child{width:34px;text-align:center}
-.mo-pts{color:#f0b93c;font-weight:700}
-.mo-liga{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;color:#1a120c;background:var(--cor);vertical-align:middle;width:max-content}
-.mo-criar{margin:8px 0;text-align:left}.mo-criar summary{cursor:pointer;color:#f0b93c}.mo-criar label{display:block;margin:6px 0}
+#menuOn,#lobby{width:min(640px,88vw)}
+.mo-perfil{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:center;margin:6px 0 12px;padding:10px;border-radius:12px;background:rgba(0,0,0,.22)}
+.mo-perfil label{display:flex;flex-direction:column;gap:3px;text-align:left;font-size:12px;color:var(--sub,#bba78c)}.mo-perfil input{width:130px}
+.mo-av{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(180deg,#f6cc5a,#c98a1c);color:#2a1a00;font-weight:800;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.mo-conta{display:flex;align-items:center;min-height:40px}.mo-ok{color:#8fd18f}
+.mo-abas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.mo-abas button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;opacity:.65;border-radius:12px}
+.mo-abas button span{grid-row:span 2;font-size:24px}.mo-abas button small{color:var(--sub,#bba78c);font-size:12px}
+.mo-abas button.on{opacity:1;border-color:#f0b93c;box-shadow:0 0 0 2px rgba(240,185,60,.35)}
+.mo-aba{min-height:150px;animation:mcFade .3s}
+.mo-card{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px;text-align:left}.mo-card h4{margin:0 0 8px;color:#f0b93c}
+.mo-centro{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}.mo-big{font-size:40px;line-height:1}
+.mo-salas{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}@media(max-width:600px){.mo-salas{grid-template-columns:1fr}.mo-abas button small{display:none}}
+.mo-lista{max-height:34vh;overflow-y:auto;margin-bottom:8px}.mo-vazia{color:var(--sub,#bba78c);text-align:center;padding:14px 0}
+.mo-sala{display:flex;align-items:center;gap:10px;padding:8px;border-radius:9px;transition:background .2s}.mo-sala:hover{background:rgba(255,255,255,.05)}
+.mo-sala b{flex:1;display:flex;flex-direction:column;gap:3px}.mo-sala small{color:var(--sub,#bba78c);font-weight:400;display:flex;align-items:center;gap:6px}
+.mo-vagas{display:inline-flex;gap:3px}.mo-vagas i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.15)}.mo-vagas i.on{background:#8fd18f}
+.mo-cod{display:flex;gap:6px}.mo-centro .pri{width:auto;padding:10px 32px}.mo-cod input{width:120px;text-transform:uppercase;letter-spacing:3px;text-align:center;font-weight:700}
+.mo-campo{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sub,#bba78c);margin-bottom:8px}
+.mo-tipo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.mo-tipo input{display:none}
+.mo-tipo span{display:flex;flex-direction:column;padding:8px;border-radius:9px;border:1px solid rgba(255,255,255,.12);cursor:pointer;transition:border-color .2s,background .2s}
+.mo-tipo small{color:var(--sub,#bba78c);font-size:11px}.mo-tipo input:checked+span{border-color:#f0b93c;background:rgba(240,185,60,.12)}
+.mo-card>.pri{width:100%}
+.mo-convite{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin:6px 0 12px;border-radius:12px;background:rgba(0,0,0,.25);border:1px dashed #f0b93c;text-align:left}
+.mo-convite small{color:var(--sub,#bba78c);display:block}.mo-codigo{font-size:28px;letter-spacing:6px;color:#f0b93c}
+.mo-mesa{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.mo-lugar{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;text-align:left;padding:8px 10px;border-radius:11px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08);animation:mcFade .35s;font:inherit;color:inherit}
+.mo-lugar .mo-av{grid-row:span 2;width:34px;height:34px;font-size:15px}.mo-lugar small{color:var(--sub,#bba78c);font-size:11px}
+.mo-lugar small .mini{padding:1px 8px;font-size:11px;box-shadow:none}.mo-lugar.eu{border-color:#f0b93c}.mo-lugar.off{opacity:.5}.mo-lugar.bot .mo-av{background:#5d6b7a;color:#fff}
+.mo-lugar.vazio{border-style:dashed;background:none;opacity:.55}.mo-lugar.vazio .mo-av{background:none;border:1px dashed rgba(255,255,255,.25);box-shadow:none;color:var(--sub,#bba78c)}
+.mo-add{cursor:pointer;opacity:.85;box-shadow:none}.mo-add:hover{opacity:1;border-color:#f0b93c}
 .mo-gira{display:inline-block;animation:mcGira 1.4s linear infinite}@keyframes mcGira{to{transform:rotate(360deg)}}
 .mo-some{opacity:0;pointer-events:none;transition:opacity .4s}.mo-some.on{opacity:1;pointer-events:auto}`;
     document.head.appendChild(st);
