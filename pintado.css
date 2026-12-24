@@ -339,3 +339,18 @@ button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:
 /* chapéu alto não corta no topo do quadro */
 .heroi .fig.alto{max-height:calc(100cqh - 32px)}.palcoH .fig.alto{scale:1}
 .malG{cursor:pointer}.malG em{font-style:normal;color:#cdb4e2;font-size:15px}
+/* cartas que mexem na luta */
+.lanceC{z-index:36}.lanceC.furia .carta{box-shadow:0 0 34px 6px rgba(255,110,30,.75)}.lanceC.fraqueza .carta{box-shadow:0 0 34px 6px rgba(110,165,255,.7)}
+.lanceQ{position:absolute;left:50%;bottom:100%;translate:-50% -8px;white-space:nowrap;font:700 20px var(--tit);color:#ffe9b0;-webkit-text-stroke:5px var(--nan);paint-order:stroke fill}
+.lanceR{position:fixed;z-index:31;pointer-events:none;overflow:hidden;border-radius:14px}.lanceR>*{position:absolute;inset:0}
+.lrLuz{opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at 50% 55%,transparent 52%,var(--cor) 150%);box-shadow:inset 0 0 44px var(--cor)}.lanceR.fraqueza .lrLuz{mix-blend-mode:normal;background:linear-gradient(180deg,rgba(30,50,100,.55),rgba(40,70,130,.15) 60%,rgba(20,35,80,.6));box-shadow:inset 0 0 50px #2a4a8c}
+.lrRaios{inset:-40%!important;opacity:0;mix-blend-mode:screen;background:repeating-conic-gradient(from 0deg,var(--cor) 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(circle,transparent 22%,#000 60%);mask:radial-gradient(circle,transparent 22%,#000 60%)}
+.lrOnda{inset:auto!important;left:50%!important;top:42%!important;width:130%;aspect-ratio:1;border-radius:50%;border:10px solid #fff;box-shadow:0 0 30px var(--cor),inset 0 0 30px var(--cor)}
+.lrTxt{position:fixed;z-index:37;pointer-events:none;text-align:center;font:700 clamp(21px,2.3vw,38px)/1.05 var(--tit);-webkit-text-stroke:8px var(--nan);paint-order:stroke fill;color:#ffd24a;text-shadow:0 5px 0 rgba(0,0,0,.6)}
+.lrTxt.furia.mon{color:#ff8a4a}.lrTxt.fraqueza{color:#a9d2ff}
+/* quem está reforçado ou enfraquecido fica marcado até a luta acabar */
+.quadro.comFuria::after,.quadro.comFraq::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;animation:auraLuta 1.7s ease-in-out 3s infinite alternate backwards}
+.quadro.comFuria::after{box-shadow:inset 0 0 34px rgba(255,90,20,.85)}.lado.her.comFuria::after{box-shadow:inset 0 0 34px rgba(255,195,60,.75)}.quadro.comFraq::after{box-shadow:inset 0 0 38px rgba(90,150,255,.85)}
+@keyframes auraLuta{from{opacity:0}to{opacity:1}}
+@media (max-width:700px){.lanceQ{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.quadro.comFuria::after,.quadro.comFraq::after{animation:none}}

@@ -143,6 +143,15 @@ const Som = (() => {
       }
     });
   }
+  // carta de força: tambor e corneta subindo
+  function furiaS() {
+    nota(85, .5, .5, 0, 'sine', 38); ruido(.5, 420, .8, .35);
+    [[147, 0], [196, .1], [294, .2]].forEach(([f, t]) => { nota(f, t === .2 ? .75 : .2, .1, t, 'sawtooth'); nota(f * 1.5, t === .2 ? .7 : .18, .05, t, 'square'); });
+  }
+  // carta de fraqueza: apito escorregando para baixo e um "puf"
+  function fraquezaS() {
+    nota(880, .75, .13, 0, 'triangle', 170); nota(890, .75, .06, .02, 'sine', 176); nota(150, .25, .14, .78, 'triangle', 90); ruido(.3, 500, .7, .22, .78);
+  }
   function som(nome, vol, atraso, tom) {
     if (!tocar(nome, vol, atraso, tom) && reserva[nome]) reserva[nome]();
   }
@@ -309,6 +318,8 @@ const Som = (() => {
     nivel() { if (pode('nivel', 300)) { abaixar(1.2); som('nivel', .7, 0, .02); } },
     ruim() { if (pode('ruim', 250)) som('ruim', .6, 0, .02); },
     maldicao() { if (pode('maldicao', 300)) { abaixar(2.8); trombone(); } },
+    furia() { if (pode('furia', 300)) furiaS(); },
+    fraqueza() { if (pode('fraqueza', 300)) fraquezaS(); },
     morte() {
       if (!pode('morte', 500)) return;
       abaixar(2.2);
