@@ -75,6 +75,23 @@ function cenaRuim(j, mon, txt, atraso) {
     setTimeout(() => { som('golpe'); if (j === meu()) { tremor(); vibrar([120, 50, 80]); } }, T * .4);
   }, atraso);
 }
+// carta de fuga: o herói some numa nuvem na frente do monstro
+const TEMPO_FUMACA = () => 2600 * ritmo();
+function cenaFumaca(j, mon, nome, atraso) {
+  setTimeout(() => {
+    if (!E || !E.jog[j]) return;
+    const el = document.createElement('div'), T = TEMPO_FUMACA(), k = [...E.descTes].reverse().find(c => c.nome === nome), eu_ = j === meu(); el.className = 'fumG';
+    const pufs = Array.from({ length: 11 }, (_, n) => `<u style="--x:${20 + (n * 37) % 62}%;--y:${24 + (n * 53) % 60}%;--s:${42 + (n * 29) % 40}%"></u>`).join('');
+    el.innerHTML = ic(`<div class="fumP">${k ? cartaHTML(k, 'p') : ''}<div class="fumH"><img src="${figUrl(E.jog[j])}" alt="">${pufs}</div><i class="mq" style="background-image:${urlsDe(mon)}"></i></div><b>💨 ${eu_ ? 'Você sumiu' : esc(E.jog[j].nome) + ' sumiu'} na fumaça!</b><span>${esc(nome)}: escapou de ${esc(mon.nome)} mesmo com o dado ruim.</span>`);
+    document.body.appendChild(el);
+    el.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .86 }, { opacity: 0 }], { duration: T, fill: 'both' }).onfinish = () => el.remove();
+    if (CALMO.matches) return;
+    el.querySelector('.fumH img').animate([{ opacity: 1, transform: 'none' }, { opacity: 1, transform: 'translateY(-4%)', offset: .3 }, { opacity: 0, transform: 'translate(-30%,-4%) scale(.9)', offset: .5 }, { opacity: 0, transform: 'translate(-30%,-4%) scale(.9)' }], { duration: T, fill: 'both' });
+    el.querySelectorAll('.fumH u').forEach((u, n) => u.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: .96, transform: 'scale(1)', offset: .35 }, { opacity: .8, transform: 'scale(1.25) translateY(-8%)', offset: .7 }, { opacity: 0, transform: 'scale(1.6) translateY(-22%)' }], { duration: T * .62, delay: T * .22 + n * 45, fill: 'both', easing: 'ease-out' }));
+    el.querySelector('.mq').animate([{ transform: 'none' }, { transform: 'none', offset: .45 }, { transform: 'rotate(-7deg) translateX(-4%)', offset: .58 }, { transform: 'rotate(7deg) translateX(4%)', offset: .72 }, { transform: 'none' }], { duration: T, easing: 'ease-in-out' });
+    setTimeout(() => { som('fumaca', 'fraqueza'); if (eu_) vibrar([40, 40, 120]); }, T * .22);
+  }, atraso);
+}
 // maldições nas linhas novas do registro: quem jogou, em quem, qual carta e o que aconteceu
 function acharMaldicoes(linhas) {
   const L = [];
@@ -152,7 +169,7 @@ const c_ = i => conta[E.jog[i].nome + i] = conta[E.jog[i].nome + i] || ZERO();
 function clima(ev, m) {
   const quem = l => acharAtor([l]), nm = i => i === m ? E.jog[i].nome : E.jog[i].nome;
   let fala = null; const diz = (k, d, peso) => { if (!fala || peso > fala[2]) fala = [k, d, peso]; };
-  let ruimEm = -1, mal = null;
+  let ruimEm = -1, mal = null, fum = null;
   for (const l of ev.linhas) {
     const i = quem(l), N = i >= 0 ? nm(i) : ''; let x;
     if ((x = l.match(/abriu a porta: (.+) \(nível (\d+)\)!$/)) && i >= 0) diz(+x[2] >= 14 ? 'chefe' : 'portaMonstro', { p: N, m: x[1] }, +x[2] >= 14 ? 6 : 2);
@@ -165,11 +182,12 @@ function clima(ev, m) {
       if (q != null) { diz(L.length > 1 ? 'ajudou' : 'vitoria', { p: nm(q), a: L.length > 1 ? nm(L.find(k => k !== q)) : '', m: x[2] }, 3); falaBot(q, 'venceu'); }
       if (L.includes(m)) { vibrar([30, 30, 60]); if (m === q) conquista('monstros', 1, ms.nivel); else conquista('ajudas', 1); }
     }
-    else if ((x = l.match(/^🎲 .+ contra (.+): (não )?escapou[!.]$/)) && i >= 0) {
-      if (x[2]) { c_(i).pego++; ruimEm = i; mal = acharMonstro(x[1]); diz('pego', { p: N, m: x[1] }, 5); falaBot(i, 'apanhou', 2900); }
+    else if ((x = l.match(/^🎲 .+ contra (.+): (não )?escapou[!.]$/) || l.match(/^😵 .+ não escapou de (.+)\.$/)) && i >= 0) {
+      if (x[2] || l.startsWith('😵')) { c_(i).pego++; ruimEm = i; mal = acharMonstro(x[1]); diz('pego', { p: N, m: x[1] }, 5); falaBot(i, 'apanhou', 2900); }
       else { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); reagir(i, 'foge'); falaBot(i, 'fugiu', 1100); if (i === m) conquista('fugas', 1); }
     }
-    else if (/💨 .+ escapou de/.test(l) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N }, 3); reagir(i, 'foge'); }
+    else if ((x = l.match(/^💨 .+ usou (.+) e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[2] }, 4); falaBot(i, 'fugiu', 2400); if (i === m) conquista('fugas', 1); fum = { i, mon: acharMonstro(x[2]), nome: x[1] }; }
+    else if ((x = l.match(/^🔮 .+ voou e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); reagir(i, 'foge'); if (i === m) conquista('fugas', 1); }
     else if (/💀 .+ morreu!/.test(l) && i >= 0) { c_(i).morreu++; diz('morte', { p: N }, 8); setTimeout(() => reagir(i, 'fantasma'), ruimEm >= 0 ? 2700 : 300); }
     else if (/punhalada|soltou um monstro errante|a favor do monstro/.test(l) && i >= 0) trair(i);
     else if ((x = l.match(/ jogou (.+) em (.+)[!.]$/)) && i >= 0) {
@@ -186,10 +204,11 @@ function clima(ev, m) {
   function trair(i) { c_(i).traiu++; diz('traicao', { p: nm(i) }, 4); falaBot(i, 'traiu', 2000); if (i === m) conquista('traicoes', 1); }
   ev.niv.forEach(([i, d]) => { if (d > 0) setTimeout(() => reagir(i, 'feliz'), 200); else if (ruimEm < 0) reagir(i, 'dor'); if (d > 0 && E.jog[i].nivel === meta() - 1) diz('quase', { p: nm(i) }, 7); });
   if (ruimEm >= 0) { const l = ev.linhas.find(t => t.startsWith(mal.nome + ': ')); cenaRuim(ruimEm, mal, l ? l.slice(mal.nome.length + 2) : mal.txt || '', ev.dado ? 700 : 200); }
+  if (fum) cenaFumaca(fum.i, fum.mon, fum.nome, 150);
   if (ev.dano && ruimEm < 0) vibrar(120);
   if (ev.fim) { const V_ = vencedores(); V_.forEach(i => setTimeout(() => reagir(i, 'feliz'), 600)); if (V_.includes(m)) conquista('vitorias', 1); }
   if (fala && (fala[2] > 2 || Math.random() < .6)) comentar(Sabor.narrar(fala[0], fala[1]), ruimEm >= 0 ? 2700 : ev.porta ? temposCena(ev.porta.c, true).total : ev.combateNovo ? 2300 * ritmo() : 700);
-  return { ruim: ruimEm >= 0 };
+  return { ruim: ruimEm >= 0, fumaca: !!fum };
 }
 
 // ===== Prêmios e história do fim =====

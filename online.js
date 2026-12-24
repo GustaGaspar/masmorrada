@@ -204,7 +204,12 @@ function abrirSala(cod) {
   const ouvir = (k, fn, ev) => { const r = k === '.info/connected' ? db.ref(k) : ON.ref.child(k); r.on(ev || 'value', fn, () => { }); ON.ouv.push(r); };
   // presença: on = false quando a conexão cai
   ON.on = ON.ref.child('lugares/' + eu.uid + '/on');
-  ouvir('.info/connected', s => { if (s.val() && ON && ON.cod === cod) { ON.on.onDisconnect().set(false); ON.on.set(true).catch(() => { }); } });
+  ouvir('.info/connected', s => {
+    if (!ON || ON.cod !== cod) return;
+    const v = !!s.val(), era = ON.vivo; ON.vivo = v;
+    if (v) { ON.on.onDisconnect().set(false); ON.on.set(true).catch(() => { }); ON.voltouEm = Date.now(); if (era === false && ON.jogo) aviso('Conexão de volta!'); }
+    else if (era && ON.jogo) aviso('Sem conexão. Tentando voltar…');
+  });
   const campo = k => s => { if (!ON) return; ON.sala[k] = s.val(); mudouSala(); };
   ['nome', 'pub', 'rapida', 'esperam', 'bots', 'ini'].forEach(k => ouvir(k, campo(k)));
   ouvir('host', s => {
@@ -258,7 +263,10 @@ function presenca(antes, depois) {
     else if (!a && d && antes[u]) aviso(`${nome} voltou`);
   });
 }
-function voltouHumano(j) { const p = E.jog[j]; p.bot = false; delete p.ausente; delete p.parado; E.log.push(`${p.nome} voltou para a mesa.`); }
+const ESPERA_VOLTA = 60000;
+// sem internet (ou acabou de voltar): espera saber quem é o anfitrião antes de mexer no jogo
+const semRede = () => !!ON && (ON.vivo === false || Date.now() - (ON.voltouEm || 0) < 1500);
+function voltouHumano(j) { const p = E.jog[j]; p.bot = false; delete p.ausente; delete p.parado; delete p.caiu; E.log.push(`${p.nome} voltou para a mesa.`); }
 function mudouSala() {
   if (!ON || ON.jogo || !ON.sala.lugares) return;
   const lug = ON.sala.lugares, n = Object.keys(lug).length;
@@ -336,7 +344,7 @@ function sairOnline() {
 // só o anfitrião grava o estado
 function enviar() {
   if (!ON || !E) return;
-  if (ON.host && !recebendo) {
+  if (ON.host && !recebendo && !semRede()) {
     const t = JSON.stringify(E);
     if (t !== ultimoTxt) {
       ultimoTxt = t; ON.ref.child('estado').set(t).catch(e => aviso('Falha ao enviar: ' + e.message));
@@ -349,12 +357,17 @@ function enviar() {
 setInterval(() => {
   if (!ON || !ON.sala.lugares) return;
   const lug = ON.sala.lugares, ligado = u => lug[u] && lug[u].on !== false, agora = Date.now();
-  // anfitrião: quem caiu há 6 s vira bot; quem voltou volta a ser humano
-  if (ON.host && E && ON.jogo && !E.fim) {
+  // anfitrião: quem caiu tem 1 minuto para voltar antes de virar bot; quem voltou volta a ser humano
+  if (ON.host && E && !semRede()) enviar();
+  if (ON.host && E && ON.jogo && !E.fim && !semRede()) {
     let mudou = false;
     E.jog.forEach((p, j) => {
       if (!p.uid || p.uid === eu.uid) return;
-      if (!ligado(p.uid) && !p.bot && agora - (ON.offDesde[p.uid] || agora) >= 6000) { p.bot = true; p.ausente = true; E.log.push(`${p.nome} caiu: um bot joga no lugar até voltar.`); mudou = true; }
+      const fora = ligado(p.uid) ? 0 : agora - (ON.offDesde[p.uid] || agora);
+      // sem conexão: avisa a mesa e espera; só depois do prazo o bot assume
+      if (!p.bot && fora >= 4000 && !p.caiu) { p.caiu = agora - fora + ESPERA_VOLTA; E.log.push(`${p.nome} perdeu a conexão: tem 1 minuto para voltar antes de um bot assumir.`); mudou = true; }
+      else if (!p.bot && p.caiu && !fora) { delete p.caiu; E.log.push(`${p.nome} voltou a tempo.`); mudou = true; }
+      if (!ligado(p.uid) && !p.bot && fora >= ESPERA_VOLTA) { p.bot = true; p.ausente = true; delete p.caiu; E.log.push(`${p.nome} não voltou: um bot joga no lugar até voltar.`); mudou = true; }
       else if (ligado(p.uid) && p.ausente && !p.parado) { voltouHumano(j); mudou = true; }
     });
     // humano parado segurando o jogo: depois do prazo um bot joga por ele até voltar

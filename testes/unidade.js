@@ -21,38 +21,124 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   const k = pegar(E, k => k.tipo === tipo && (k.ra || k.cl) === chave); (tipo === 'raca' ? E.jog[j].racas : E.jog[j].classes).push(k);
 }
 
-// Halfling escolhe a carta e rola de novo
+// fuga: o dado falhou e o Halfling escolhe a carta para rolar de novo
 {
   const E = luta('Troll do Comentário'); virar(E, 0, 'raca', 'gnomo');
   const p = E.jog[0]; p.nivel = 5;
   ok(R.aplicar(E, { t: 'porta', j: 0 }, 0) === '', 'abrir porta');
   const alvo = p.mao[0], n = p.mao.length;
-  dados([0, 0.99]);
-  ok(R.aplicar(E, { t: 'fugir', j: 0, descarte: alvo.id }, 0) === '', 'fugir com descarte');
+  dados([0]);
+  ok(R.aplicar(E, { t: 'fugir', j: 0 }, 0) === '' && E.combate && E.combate.fuga.pend && p.nivel === 5, 'dado falhou: espera a decisão');
+  ok(R.aplicar(E, { t: 'fugir', j: 0 }, 0) !== '' && R.aplicar(E, { t: 'lutar', j: 0 }, 0) !== '', 'não rola de novo nem luta antes de decidir');
+  ok(R.aplicar(E, { t: 'fugaUsa', j: 0, id: 'nao-existe', halfling: true }, 0) !== '' && R.aplicar(E, { t: 'fugaUsa', j: 1, id: alvo.id, halfling: true }, 0) !== '', 'descarte inválido não rola de novo');
+  dados([0.99]);
+  ok(R.aplicar(E, { t: 'fugaUsa', j: 0, id: alvo.id, halfling: true }, 0) === '', 'Halfling rola de novo');
   Math.random = rnd;
   ok(!p.mao.includes(alvo) && p.mao.length === n - 1, 'descartou a carta escolhida');
   ok(E.descPorta.includes(alvo) || E.descTes.includes(alvo), 'carta foi para o descarte');
-  ok(p.nivel === 5, 'escapou na segunda rolagem');
+  ok(p.nivel === 5 && !E.combate, 'escapou na segunda rolagem');
 }
 {
   const E = luta('Troll do Comentário'); virar(E, 0, 'raca', 'gnomo');
   const p = E.jog[0]; p.nivel = 5;
   R.aplicar(E, { t: 'porta', j: 0 }, 0);
   const n = p.mao.length;
-  dados([0, 0.99]);
-  R.aplicar(E, { t: 'fugir', j: 0 }, 0);
-  Math.random = rnd;
-  ok(p.mao.length === n && p.nivel === 3, 'sem descarte não rola de novo');
+  dados([0]); R.aplicar(E, { t: 'fugir', j: 0 }, 0); Math.random = rnd;
+  ok(R.aplicar(E, { t: 'fugaAceita', j: 0 }, 0) === '' && p.mao.length === n && p.nivel === 3 && !E.combate, 'aceitar: sofre a coisa ruim sem descartar');
 }
+// sem carta nem poder de fuga: a coisa ruim vem na hora
 {
-  const E = luta('Troll do Comentário'); virar(E, 0, 'raca', 'gnomo');
-  const p = E.jog[0]; p.nivel = 5;
+  const E = luta('Troll do Comentário'), p = E.jog[0]; p.nivel = 5; p.racas = []; p.classes = []; p.mao = p.mao.filter(k => k.ef !== 'fumaca');
   R.aplicar(E, { t: 'porta', j: 0 }, 0);
-  const n = p.mao.length;
-  dados([0, 0.99]);
-  R.aplicar(E, { t: 'fugir', j: 0, descarte: 'nao-existe' }, 0);
+  dados([0]); R.aplicar(E, { t: 'fugir', j: 0 }, 0); Math.random = rnd;
+  ok(!E.combate && p.nivel === 3, 'sem saída: pego na hora');
+}
+// Pó de Fumaça e Dado Viciado: quem corre decide em qual monstro gasta
+{
+  const E = luta('Troll do Comentário'), p = E.jog[0]; p.nivel = 5; p.racas = []; p.classes = [];
+  const fum = pegar(E, k => k.ef === 'fumaca'), dv = pegar(E, k => k.ef === 'dado'), m2 = pegar(E, k => k.nome === 'Rato Contador'), er = pegar(E, k => k.tipo === 'errante');
+  p.mao = [fum, dv]; E.jog[1].mao = [er, m2];
+  R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: fum.id }, 0) !== '' && p.mao.includes(fum), 'fumaça não se joga antes da fuga');
+  ok(R.aplicar(E, { t: 'jogar', j: 1, id: er.id, id2: m2.id }, 0) === '' && E.combate.monstros.length === 2, 'segundo monstro na luta');
+  const [a, b] = E.combate.monstros.map(x => x.carta.id);
+  dados([0]);
+  ok(R.aplicar(E, { t: 'fugir', j: 0, mid: b }, 0) === '' && E.combate.fuga.pend.mid === b, 'escolheu de qual monstro fugir primeiro');
+  const d1 = E.dado.n;
+  ok(R.aplicar(E, { t: 'fugaUsa', j: 0, id: fum.id }, 0) === '' && !p.mao.includes(fum) && E.combate && E.combate.fuga.feito.includes(b) && p.nivel === 5, 'fumaça salva de um monstro só');
+  ok(E.log.some(l => l.startsWith('💨') && l.includes('escapou de')), 'fumaça aparece no registro');
+  dados([0]);
+  ok(R.aplicar(E, { t: 'fugir', j: 0 }, 0) === '' && E.combate.fuga.pend.mid === a && E.dado.n !== d1, 'um dado para cada monstro');
+  ok(R.aplicar(E, { t: 'fugaUsa', j: 0, id: dv.id }, 0) === '' && E.dado.v === 6 && E.dado.ok && !E.combate && p.nivel === 5, 'dado viciado vira 6');
   Math.random = rnd;
-  ok(p.mao.length === n && p.nivel === 3, 'descarte inválido não rola de novo');
+}
+// quem ajuda também corre, depois de quem luta; na fuga ninguém reforça o monstro
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
+  E.vez = 0; E.fase = 'inicio'; E.jog.forEach(p => { p.nivel = 5; p.equip = []; p.classes = []; p.racas = []; p.mao = []; });
+  E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário'));
+  const rf = pegar(E, k => k.tipo === 'reforco' && k.bonus > 0); E.jog[2].mao = [rf];
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); E.combate.ajudantes = [1]; E.combate.acordo = { 1: { pede: 0 } }; E.combate.mon = 99;
+  dados([0.99]);
+  ok(R.aplicar(E, { t: 'fugir', j: 1 }, 0) !== '', 'só quem luta começa a fuga');
+  ok(R.aplicar(E, { t: 'fugir', j: 0 }, 0) === '' && E.combate && R.quemCorre(E.combate) === 1, 'depois corre quem ajuda');
+  ok(R.aplicar(E, { t: 'jogar', j: 2, id: rf.id, alvo: 0 }, 0) !== '' && R.aplicar(E, { t: 'fugir', j: 0 }, 0) !== '', 'na fuga ninguém mexe na luta');
+  ok(R.botAgir(E, 0) === null, 'bot não age na vez de humano correr');
+  dados([0]);
+  ok(R.aplicar(E, { t: 'fugir', j: 1 }, 0) === '' && !E.combate && E.jog[1].nivel === 3 && E.jog[0].nivel === 5, 'ajudante foi pego, quem lutou escapou');
+  Math.random = rnd;
+}
+// proteção só é gasta se a maldição for afetar
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), [A, B] = E.jog;
+  const anel = pegar(E, k => k.ef === 'anel'), fer = pegar(E, k => k.tipo === 'maldicao' && k.mal.slot === 'armadura'), arm = pegar(E, k => k.tipo === 'item' && k.slot === 'armadura');
+  B.equip = []; B.mao = [anel]; A.mao = [fer];
+  ok(fer && R.aplicar(E, { t: 'jogar', j: 0, id: fer.id, alvo: 1 }, 0) === '' && B.mao.includes(anel), 'maldição sem efeito não gasta a proteção');
+  ok(E.log[E.log.length - 1].includes('Não aconteceu nada'), 'e avisa que nada aconteceu');
+  A.mao = [pegar(E, k => k === fer)]; B.equip = [arm];
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: fer.id, alvo: 1 }, 0) === '' && !B.mao.includes(anel) && B.equip.includes(arm), 'maldição que afeta gasta a proteção e é cancelada');
+}
+// oferta de ajuda cai quando a luta muda
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
+  E.vez = 0; E.fase = 'inicio'; E.jog.forEach(p => { p.nivel = 2; p.equip = []; p.classes = []; p.racas = []; p.mao = []; });
+  E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário'));
+  const rf = pegar(E, k => k.tipo === 'reforco' && k.bonus > 0), nv = pegar(E, k => k.tipo === 'nivel'); E.jog[2].mao = [rf]; E.jog[1].mao = [nv];
+  R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  R.aplicar(E, { t: 'ajuda', j: 1, pede: 1 }, 0); R.aplicar(E, { t: 'semAjuda', j: 2 }, 0);
+  ok(E.combate.ofertas[1] === 1, 'oferta feita');
+  ok(R.aplicar(E, { t: 'jogar', j: 2, id: rf.id, alvo: 0 }, 0) === '' && E.combate.ofertas[1] == null && E.combate.expirou[1], 'monstro mudou: a oferta expirou');
+  ok(R.faltaVotar(E).includes(1) && E.log.some(l => l.startsWith('⌛')), 'quem ofereceu responde de novo');
+  R.aplicar(E, { t: 'ajuda', j: 1, pede: 2 }, 0);
+  ok(E.combate.ofertas[1] === 2 && !E.combate.expirou[1], 'oferta nova vale');
+  ok(R.aplicar(E, { t: 'jogar', j: 1, id: nv.id }, 0) === '' && E.combate.ofertas[1] == null, 'força de quem ofereceu mudou: expirou');
+}
+// doar e trocar cartas de classe e raça da mão
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), [A, B] = E.jog;
+  const cl = pegar(E, k => k.tipo === 'classe'), ra = pegar(E, k => k.tipo === 'raca'), it = pegar(E, k => k.tipo === 'item');
+  A.mao = [cl, ra]; B.equip = [it]; B.mao = [];
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [cl.id], presente: true }, 0) === '', 'classe pode ser dada de presente');
+  ok(R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && B.mao.includes(cl) && !A.mao.includes(cl), 'classe mudou de mão');
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [ra.id], quero: [it.id] }, 0) === '' && R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && B.mao.includes(ra) && A.mao.includes(it), 'raça trocada por item');
+}
+// Mestiço: só entra com uma raça na mesa
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), p = E.jog[0], me = pegar(E, k => k.ef === 'mestico');
+  p.racas = []; p.mao = [me];
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: me.id }, 0) !== '' && p.mao.includes(me), 'Mestiço sem raça fica na mão');
+  virar(E, 0, 'raca', 'elfo');
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: me.id }, 0) === '' && p.mestico === me && R.maxRacas(p) === 2, 'Mestiço entra com uma raça');
+  const an = pegar(E, k => k.ra === 'anao'); p.mao.push(an);
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: an.id }, 0) === '' && p.racas.length === 2, 'segunda raça com o Mestiço');
+}
+// proposta de troca parada não trava os bots numa luta
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B', bot: true }]), a = pegar(E, k => k.tipo === 'item');
+  E.jog[0].mao.push(a); E.vez = 0; E.fase = 'inicio'; E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário'));
+  R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: a.id, presente: true }, 0); R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  const x = R.botAgir(E, 0);
+  ok(!x || x.t !== 'aceitarTroca', 'bot não tenta trocar no meio da luta');
 }
 
 // contraoferta

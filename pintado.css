@@ -360,3 +360,36 @@ button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:
 @keyframes arcoIris{0%{filter:drop-shadow(-4px 0 5px #ff3b3b) drop-shadow(0 -4px 5px #f7f03a) drop-shadow(4px 0 5px #35c8ff)}16.67%{filter:drop-shadow(-4px 0 5px #ffb020) drop-shadow(0 -4px 5px #3ee05a) drop-shadow(4px 0 5px #b04cff)}33.33%{filter:drop-shadow(-4px 0 5px #f7f03a) drop-shadow(0 -4px 5px #35c8ff) drop-shadow(4px 0 5px #ff3b3b)}50%{filter:drop-shadow(-4px 0 5px #3ee05a) drop-shadow(0 -4px 5px #b04cff) drop-shadow(4px 0 5px #ffb020)}66.67%{filter:drop-shadow(-4px 0 5px #35c8ff) drop-shadow(0 -4px 5px #ff3b3b) drop-shadow(4px 0 5px #f7f03a)}83.33%{filter:drop-shadow(-4px 0 5px #b04cff) drop-shadow(0 -4px 5px #ffb020) drop-shadow(4px 0 5px #3ee05a)}100%{filter:drop-shadow(-4px 0 5px #ff3b3b) drop-shadow(0 -4px 5px #f7f03a) drop-shadow(4px 0 5px #35c8ff)}}
 .conq.plat b{background:linear-gradient(90deg,#ff6b6b,#ffc04a,#f2ee60,#5fe67a,#5cccff,#c37bff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
 @media (prefers-reduced-motion:reduce){.fig.aura-platina.aura-platina.aura-platina{animation:none}}
+
+/* números da luta ao lado dos ícones, fora da barra */
+.cmb>.cabo{width:min(760px,calc(100% - var(--h)*1.9))}
+.cabo b,.cabo b.her,.cabo b.mon{width:auto;min-width:calc(var(--h)*.6);top:24%;font-size:calc(var(--h)*.6)}
+.cabo b.her{left:auto;right:calc(100% + var(--h)*.06);text-align:right}.cabo b.mon{right:auto;left:calc(100% + var(--h)*.06);text-align:left}
+/* fuga: monstro de quem já se escapou fica apagado */
+.mon .quadro{transition:filter .5s,opacity .5s}.mon.jaFoi .quadro{filter:grayscale(.85) brightness(.55);opacity:.8}
+.cmb-acoes .barra .oferta.fugaP{flex:1 1 100%;gap:8px;line-height:1.3}.oferta.fugaP>span{flex:1 1 100%}
+/* ficha do jogador: tocar no personagem mostra ele grande */
+.figBt{position:relative;background:none;border:0;box-shadow:none;padding:0 0 18px;cursor:zoom-in;flex:none;min-height:0;border-radius:12px;transition:background .2s}
+.figBt:hover,.figBt:focus-visible{background:rgba(255,215,120,.12)}
+.figBt .fig{pointer-events:none}.figBt small{position:absolute;left:0;right:0;bottom:0;font:700 12px/1.3 var(--txtf);color:#ffe9b0;text-shadow:0 1px 2px #000;white-space:nowrap}
+.skinG{display:flex;justify-content:center;align-items:flex-end;padding:10px 0 4px;border-radius:14px;background:radial-gradient(ellipse at 50% 88%,rgba(255,214,130,.28),transparent 62%),radial-gradient(ellipse at 50% 96%,rgba(0,0,0,.55),transparent 46%)}
+.fig.gg{height:min(64vh,720px);width:auto;max-width:92vw}
+/* proposta de troca: as cartas aparecem de verdade */
+.oferta.troca{flex-direction:column;align-items:stretch;gap:6px;text-align:center}
+.trocaTit{font-size:1.02em}.trocaLados{display:flex;align-items:center;justify-content:center;gap:8px}
+.trocaLados>div{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.trocaLados small{font:700 12.5px/1 var(--txtf);color:#ffe9b0}
+.trocaLados>i,.trocaG>i{font:700 26px/1 var(--tit);font-style:normal;color:var(--ouro)}
+.trocaC{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.trocaC .carta{--w:min(92px,7vw);cursor:zoom-in}
+.trocaB{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.trocaRes{display:none;font:700 13.5px/1.25 var(--txtf);color:#ffe9b0}
+.trocaG{display:flex;flex-direction:column;align-items:center;gap:4px}.trocaLado .grade{margin:4px 0}.trocaLado{display:flex;flex-direction:column;align-items:center;gap:2px}
+.trocaLado>b{font:700 18px/1.2 var(--tit);color:#ffe9b0}.trocaG .carta{--w:min(200px,26vw,24vh);cursor:zoom-in}
+@media (min-width:701px){.trocasV{width:auto;max-width:46vw;max-height:62vh;overflow:auto}}
+/* carta de fuga: o herói some na fumaça */
+.fumG{position:fixed;inset:0;z-index:41;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:12px;background:radial-gradient(ellipse at 50% 45%,rgba(84,98,120,.92),rgba(8,10,16,.97))}
+.fumP{--fh:min(46vh,380px);display:flex;align-items:center;justify-content:center;gap:min(5vw,60px);height:var(--fh);max-width:100%}
+.fumP .carta{--w:min(170px,22vh)}.fumH{position:relative;flex:none;height:100%;width:calc(var(--fh)*.62)}.fumH img{position:absolute;left:50%;bottom:0;height:100%;translate:-50% 0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.7))}
+.fumH u{position:absolute;left:var(--x);top:var(--y);width:var(--s);aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:0;text-decoration:none;filter:blur(3px);background:radial-gradient(circle at 40% 35%,#f4f7fb,#cdd6e2 40%,rgba(150,166,190,.65) 60%,transparent 72%)}
+.fumP .mq{flex:none;width:min(30vw,300px);height:min(21vw,210px)}.fumG{overflow:hidden}
+.fumG>b{font:700 clamp(26px,4.6vw,50px)/1.1 var(--tit);color:#eaf2ff;-webkit-text-stroke:8px var(--nan);paint-order:stroke fill}
+.fumG>span{font:700 20px/1.25 var(--txtf);color:#eef3fa;max-width:660px;text-shadow:0 2px 5px #000}
+@media (max-width:700px){.trocasV .trocaLados{display:none}.trocaRes{display:block}.oferta.troca{gap:4px}.fumP .carta{display:none}.fumP{--fh:min(30vh,230px);gap:12px}.fumP .mq{width:38vw;height:26vw}.fumG>span{font-size:16px}.trocaG .carta{--w:min(150px,40vw)}}

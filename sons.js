@@ -152,6 +152,8 @@ const Som = (() => {
   function fraquezaS() {
     nota(880, .75, .13, 0, 'triangle', 170); nota(890, .75, .06, .02, 'sine', 176); nota(150, .25, .14, .78, 'triangle', 90); ruido(.3, 500, .7, .22, .78);
   }
+  // carta de fuga: um "puf" de fumaça e um apito subindo
+  function fumacaS() { ruido(.9, 420, .5, .5); ruido(.5, 1500, .7, .2, .05); nota(240, .3, .1, 0, 'sine', 80); nota(420, .32, .07, .28, 'triangle', 1250); }
   function som(nome, vol, atraso, tom) {
     if (!tocar(nome, vol, atraso, tom) && reserva[nome]) reserva[nome]();
   }
@@ -320,6 +322,7 @@ const Som = (() => {
     maldicao() { if (pode('maldicao', 300)) { abaixar(2.8); trombone(); } },
     furia() { if (pode('furia', 300)) furiaS(); },
     fraqueza() { if (pode('fraqueza', 300)) fraquezaS(); },
+    fumaca() { if (pode('fumaca', 300)) fumacaS(); },
     morte() {
       if (!pode('morte', 500)) return;
       abaixar(2.2);
