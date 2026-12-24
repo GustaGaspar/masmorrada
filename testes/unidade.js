@@ -374,5 +374,32 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(!G.combate && G.jog[0].nivel === 5 + 2 && G.jog[0].mao.length === t * 2, 'Casal: vencer vale os dois monstros ' + G.jog[0].nivel + ' ' + G.jog[0].mao.length);
 }
 
+// última chance: dá para oferecer, negociar e aceitar ajuda sem parar o relógio
+{
+  const E = R.novoEstado([{ nome: 'A', sexo: 'm' }, { nome: 'B', sexo: 'm' }, { nome: 'C', sexo: 'm' }]);
+  E.vez = 0; E.fase = 'inicio'; E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário'));
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); const c = E.combate; c.her = 99; E.jog.forEach(p => { p.mao = []; p.racas = []; });
+  ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '' && c.janela, 'abre a última chance');
+  ok(R.aplicar(E, { t: 'ajuda', j: 1, pede: 1 }, 100) === '', 'oferece na última chance');
+  ok(!R.tique(E, 200) && E.combate, 'a luta espera a resposta');
+  ok(R.aplicar(E, { t: 'contra', j: 0, de: 1, pede: 0 }, 300) === '' && !R.tique(E, 400), 'contraoferta na última chance');
+  ok(R.aplicar(E, { t: 'aceitarContra', j: 1 }, 500) === '' && c.ajudantes[0] === 1 && c.janela, 'entra e o relógio continua');
+  ok(R.aplicar(E, { t: 'ajuda', j: 2, pede: 0 }, 600) !== '', 'segundo ajudante não entra');
+  ok(R.tique(E, 700) && !E.combate, 'sem ninguém para atrapalhar, vence');
+}
+{
+  const E = R.novoEstado([{ nome: 'A', sexo: 'm' }, { nome: 'B', sexo: 'm' }]);
+  E.vez = 0; E.fase = 'inicio'; E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário'));
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); E.combate.her = 99; E.jog.forEach(p => { p.mao = []; p.racas = []; });
+  R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.aplicar(E, { t: 'ajuda', j: 1, pede: 1 }, 0);
+  ok(R.tique(E, 9001) && !E.combate, 'sem resposta, o tempo acaba e a luta termina');
+  const F = R.novoEstado([{ nome: 'A', sexo: 'm', bot: true }, { nome: 'B', sexo: 'm' }]);
+  F.vez = 0; F.fase = 'inicio'; F.portas.unshift(pegar(F, k => k.nome === 'Troll do Comentário'));
+  R.aplicar(F, { t: 'porta', j: 0 }, 0); F.combate.her = 99; F.jog.forEach(p => { p.mao = []; p.racas = []; p.nivel = 1; });
+  R.aplicar(F, { t: 'lutar', j: 0 }, 0); R.aplicar(F, { t: 'ajuda', j: 1, pede: 1 }, 0);
+  const a = R.botAgir(F, 0); ok(a && a.t === 'recusar' && R.aplicar(F, a, 0) === '' && F.combate.ofertas[1] == null, 'bot vencendo dispensa ajuda paga');
+  R.aplicar(F, { t: 'ajuda', j: 1, pede: 0 }, 0); const b = R.botAgir(F, 0); ok(b && b.t === 'aceitar' && R.aplicar(F, b, 0) === '', 'bot aceita de graça');
+}
+
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);

@@ -713,15 +713,15 @@ function aplicar0(E, a, agora) {
         return '';
       }
       case 'ajuda': {
-        if (!c || emCombate(E, j) || c.janela || ajudantes(c).length) return 'agora não';
+        if (!c || emCombate(E, j) || ajudantes(c).length) return 'agora não';
         c.ofertas[j] = joelho(j) ? 0 : Math.max(0, Math.min(10, a.pede | 0));
         (c.escolhe || (c.escolhe = {}))[j] = !!(a.escolhe && c.ofertas[j]);
-        delete contras()[j]; delete (c.contraEsc || {})[j]; delete (c.expirou || {})[j]; voto()[j] = 1;
+        delete contras()[j]; delete (c.contraEsc || {})[j]; delete (c.expirou || {})[j]; voto()[j] = 1; negociando(j);
         log(E, `🤝 ${p.nome} ofereceu ajuda${c.ofertas[j] ? ` em troca de ${c.ofertas[j]} ${c.ofertas[j] > 1 ? 'tesouros' : 'tesouro'}${c.escolhe[j] ? ', escolhendo primeiro' : ''}` : ' de graça'}.`); return '';
       }
       case 'aceitar': {
-        if (!c || c.quem !== j || c.janela || ajudantes(c).length || c.ofertas[a.de] == null) return 'agora não';
-        if (faltaVotar(E).length) return 'espere todos responderem';
+        if (!c || c.quem !== j || ajudantes(c).length || c.ofertas[a.de] == null) return 'agora não';
+        if (!vence(E) && faltaVotar(E).length) return 'espere todos responderem';
         if (!cabe(c.ofertas[a.de])) return 'os tesouros não dão para pagar mais essa ajuda';
         entra(a.de, c.ofertas[a.de], !!(c.escolhe || {})[a.de]);
         log(E, `${p.nome} aceitou a ajuda de ${E.jog[a.de].nome}.`); return '';
@@ -731,12 +731,15 @@ function aplicar0(E, a, agora) {
         voto()[j] = 1; delete c.ofertas[j]; delete contras()[j]; delete (c.expirou || {})[j];
         log(E, `${p.nome} não vai ajudar.`); return '';
       }
-      case 'recusar': { if (!c || c.quem !== j) return 'agora não'; delete c.ofertas[a.de]; delete contras()[a.de]; return ''; }
+      case 'recusar': {
+        if (!c || c.quem !== j || c.ofertas[a.de] == null) return 'agora não';
+        delete c.ofertas[a.de]; delete contras()[a.de]; log(E, `${p.nome} dispensou a ajuda de ${E.jog[a.de].nome}.`); return '';
+      }
       // contraoferta: quem luta propõe outro preço a quem ofereceu ajuda
       case 'contra': {
-        if (!c || c.quem !== j || c.janela || ajudantes(c).length || c.ofertas[a.de] == null) return 'agora não';
-        if (faltaVotar(E).length) return 'espere todos responderem';
-        (c.contraEm || (c.contraEm = {}))[a.de] = agora;
+        if (!c || c.quem !== j || ajudantes(c).length || c.ofertas[a.de] == null) return 'agora não';
+        if (!vence(E) && faltaVotar(E).length) return 'espere todos responderem';
+        (c.contraEm || (c.contraEm = {}))[a.de] = agora; negociando(a.de);
         const v = joelho(a.de) ? 0 : Math.max(0, Math.min(10, a.pede | 0));
         contras()[a.de] = v;
         // quem luta pode exigir escolher primeiro os tesouros
@@ -744,7 +747,7 @@ function aplicar0(E, a, agora) {
         log(E, `🤝 ${p.nome} propôs a ${E.jog[a.de].nome}: ajuda por ${v ? `${v} ${v > 1 ? 'tesouros' : 'tesouro'}` : 'nada'}${euEsc ? `, com ${p.nome} escolhendo primeiro` : ''}.`); return '';
       }
       case 'aceitarContra': {
-        if (!c || emCombate(E, j) || c.janela || ajudantes(c).length || contras()[j] == null) return 'agora não';
+        if (!c || emCombate(E, j) || ajudantes(c).length || contras()[j] == null) return 'agora não';
         if (!cabe(c.contras[j])) return 'os tesouros não dão para pagar mais essa ajuda';
         entra(j, c.contras[j], !!(c.escolhe || {})[j] && !(c.contraEsc || {})[j]);
         log(E, `${p.nome} topou a proposta e vai ajudar ${E.jog[c.quem].nome}.`); return '';
@@ -799,8 +802,12 @@ function aplicar0(E, a, agora) {
   // quem ajuda entra na luta com o que foi combinado
   function entra(i, pede, escolhe) {
     ajudantes(c).push(i); (c.acordo || (c.acordo = {}))[i] = { pede, escolhe };
-    c.ofertas = {}; c.contras = {}; c.janela = null;
+    c.ofertas = {}; c.contras = {};
+    // na última chance o relógio continua, com um mínimo para reagir
+    if (c.janela) c.janela.ate = Math.max(c.janela.ate, agora + 10000);
   }
+  // oferta feita na última chance: a luta espera a resposta (até o tempo acabar)
+  function negociando(i) { if (c.janela) (c.janela.neg || (c.janela.neg = {}))[i] = 1; }
   // o que já foi prometido mais isso cabe nos tesouros da luta
   function cabe(n) { return !n || soma(ajudantes(c), i => (c.acordo[i] || {}).pede || 0) + n <= tesourosCombate(E); }
   function voto() { return c.voto || (c.voto = {}); }
@@ -932,7 +939,8 @@ function podeInterferir(E, j) {
 function tique(E, agora) {
   const c = E.combate; if (E.fim || !c || !c.janela) return false;
   const outros = E.jog.map((q, i) => i).filter(i => !emCombate(E, i));
-  if (agora < c.janela.ate && !outros.every(i => c.janela.ok[i] || !podeInterferir(E, i))) return false;
+  const espera = Object.keys(c.janela.neg || {}).some(i => c.ofertas[i] != null);
+  if (agora < c.janela.ate && (espera || !outros.every(i => c.janela.ok[i] || !podeInterferir(E, i)))) return false;
   if (vence(E)) vitoria(E); else { c.janela = null; log(E, 'A luta virou! Os monstros estão mais fortes agora.'); }
   E.n++; return true;
 }
@@ -1058,6 +1066,8 @@ function botEquipar(E, j) {
 // bot fora da luta: ajuda, contraproposta e última chance
 function botDeFora(E, j) {
   const c = E.combate, p = E.jog[j], herois = participantes(c);
+  const cj = c.contras && c.contras[j];
+  if (cj != null && !ajudantes(c).length) return cj >= (c.ofertas[j] || 0) - 1 || temRa(p, 'elfo') || Math.random() < 0.4 ? { t: 'aceitarContra', j } : { t: 'recusarContra', j };
   if (c.janela) {
     if (c.janela.ok[j]) return null;
     const s = saldo(E), decisivo = lutaDecisiva(E);
@@ -1078,9 +1088,7 @@ function botDeFora(E, j) {
     }
     return { t: 'ok', j };
   }
-  if (c.janela || ajudantes(c).length) return null;
-  const cj = c.contras && c.contras[j];
-  if (cj != null) return cj >= (c.ofertas[j] || 0) - 1 || temRa(p, 'elfo') || Math.random() < 0.4 ? { t: 'aceitarContra', j } : { t: 'recusarContra', j };
+  if (ajudantes(c).length) return null;
   if ((c.voto || {})[j] || c.ofertas[j] != null || saldo(E) > 0) return null;
   const nao = { t: 'semAjuda', j };
   const mt = meta(E), t = tesourosCombate(E), elfo = temRa(p, 'elfo');
@@ -1090,6 +1098,14 @@ function botDeFora(E, j) {
   const jeito = personalidade(p), gula = jeito === 'ganancioso' ? 1 : jeito === 'bondoso' ? -1 : Math.random() < 0.35 ? 1 : 0;
   const pede = euVenco ? 0 : elfo ? Math.floor(t / 2) : Math.min(t, Math.max(1, Math.ceil(t / 2) + gula));
   return { t: 'ajuda', j, pede, escolhe: pede > 0 && pede < t && Math.random() < 0.3 };
+}
+// bot vencendo: aceita ajuda de graça, ou paga pouco se a luta vale a vitória
+function botNaJanela(E) {
+  const c = E.combate, q = c.quem, L = Object.keys(c.ofertas).map(Number).sort((a, b) => c.ofertas[a] - c.ofertas[b]);
+  if (!L.length || ajudantes(c).length) return null;
+  const i = L[0], v = c.ofertas[i], elfo = temRa(E.jog[i], 'elfo');
+  const serve = elfo ? lutaDecisiva(E) && E.jog[i].nivel + c.monstros.length < meta(E) : true;
+  return { t: serve && (!v || (lutaDecisiva(E) && v <= Math.floor(tesourosCombate(E) / 2))) ? 'aceitar' : 'recusar', j: q, de: i };
 }
 // bot que está lutando
 function botLutando(E, agora) {
@@ -1249,7 +1265,8 @@ function botAgir(E, agora) {
       if (!E.jog[j].bot || emCombate(E, j)) continue;
       const a = botDeFora(E, j); if (a) return a;
     }
-    if (!E.jog[c.quem].bot || c.janela) return null;
+    if (!E.jog[c.quem].bot) return null;
+    if (c.janela) return botNaJanela(E);
     return botLutando(E, agora);
   }
   if (!pv.bot) return null;

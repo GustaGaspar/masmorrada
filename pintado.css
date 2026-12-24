@@ -407,3 +407,5 @@ button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:
 @media (max-width:700px){.cenC .fumP{height:auto;flex-wrap:wrap}.cenC .fumP .carta{display:block;--w:min(150px,20vh)}.cenC .fumH{height:var(--fh)}.fumP.n1 .cM .mq{width:52vw;height:36vw}.fumP.n2 .mq,.fumP.n3 .mq,.fumP.n4 .mq{width:38vw;height:27vw}.cM s{font-size:30px}.cenC>b{-webkit-text-stroke-width:6px}}
 @media (min-width:1900px) and (min-height:950px){.cenC{zoom:1.45}}
 button.chip.dupla{background:#3a2a5e;border-color:#b994ff;color:#efe4ff;white-space:nowrap;flex:none}
+/* última chance com oferta de ajuda no celular: tudo cabe sem rolar */
+@media (max-width:700px){.cmb:has(.ultima):has(.oferta) .ringue{flex-basis:130px;min-height:130px}.cmb:has(.ultima):has(.oferta) .qtx,.cmb:has(.ultima):has(.oferta) .uesp{display:none}.cmb:has(.ultima):has(.oferta){gap:4px}.cmb:has(.oferta) .ultima{padding:4px 8px;gap:4px 8px}.cmb:has(.oferta) .ultima button{min-height:36px;padding:4px 12px;font-size:15px}}

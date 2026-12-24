@@ -263,10 +263,12 @@ function precisoAgir() {
   if (E.partilha) return E.partilha.de === m ? 'Escolha os tesouros da ajuda!' : '';
   if (c) {
     if (c.fuga) return R.quemCorre(c) !== m ? '' : c.fuga.pend ? 'O dado falhou: use uma carta de fuga ou aceite!' : 'Sua fuga: escolha de qual monstro correr!';
+    if ((c.contras || {})[m] != null) return 'Responda a proposta de ajuda!';
+    if (c.janela && c.quem === m) return Object.keys(c.ofertas).some(k => (c.contras || {})[k] == null) ? 'Ofereceram ajuda: aceite ou recuse!' : '';
     if (c.janela) return !R.emCombate(E, m) && !c.janela.ok[m] && R.podeInterferir(E, m) ? 'Atrapalhar ou deixar passar?' : '';
     if (c.quem === m) return 'Sua luta: lute, peça ajuda ou fuja!';
     if (R.faltaVotar(E).includes(m) && R.saldo(E) <= 0) return 'Vai ajudar ou não?';
-    return (c.contras || {})[m] != null ? 'Responda a proposta de ajuda!' : '';
+    return '';
   }
   if ((E.trocas || []).some(t => t.para === m)) return 'Responda a proposta de troca!';
   return E.vez === m ? (E.fase === 'caridade' ? 'Doe as cartas que sobraram!' : 'Sua vez! Não esqueça de encerrar o turno.') : '';
@@ -495,7 +497,7 @@ function htmlCombate(m) {
   if (c.fuga) barra += htmlFuga(m);
   else if (c.janela) {
     const fl = Math.max(0, c.janela.ate - Date.now()), pode = !part && m >= 0 && !c.janela.ok[m];
-    ult = `<div id="ultima" class="ultima"><div class="ucont" id="ucont" data-vivo>${tempoTxt(fl)}</div><div class="utxt"><b>${esc(quem.nome)} vai vencer!</b><span>Última chance para atrapalhar a luta.</span><div class="relogio"><i id="relogio" data-vivo></i></div></div>
+    ult = `<div id="ultima" class="ultima"><div class="ucont" id="ucont" data-vivo>${tempoTxt(fl)}</div><div class="utxt"><b>${esc(quem.nome)} vai vencer!</b><span>${R.participantes(c).length < 2 ? 'Última chance para atrapalhar ou ajudar.' : 'Última chance para atrapalhar a luta.'}</span><div class="relogio"><i id="relogio" data-vivo></i></div></div>
       ${pode ? `<div class="ubot"><button class="perigo grande" onclick="telaAtrapalhar()">😈 Atrapalhar!</button><button onclick="executar({t:'ok'})">Deixar passar</button></div>` : `<span class="uesp">${part ? 'Segure firme…' : 'Você deixou passar.'}</span>`}</div>`;
   } else if (c.quem === m) {
     const b = R.bonusFuga(E, m, c.monstros[0]), precisa = Math.max(1, 5 - b);
@@ -503,7 +505,7 @@ function htmlCombate(m) {
     if (R.temCl(E.jog[m], 'feiticeiro') && c.monstros.length === 1) barra += `<button ${E.jog[m].mao.length >= 3 ? '' : 'disabled'} onclick="confirmarEncanto()">🔮 Encantar</button>`;
   } else if (part) barra += '<span class="tag">Você está ajudando nesta luta.</span>';
   const contras = c.contras || {}, faltaV = R.faltaVotar(E), outrosFalta = faltaV.filter(i => i !== m);
-  if (!part && m >= 0 && !c.janela && !c.fuga && !R.participantes(c).slice(1).length) {
+  if (!part && m >= 0 && !c.fuga && !R.participantes(c).slice(1).length) {
     const t = R.tesourosCombate(E), meuEsc = (c.escolhe || {})[m];
     // caixa de oferta: valor + "eu escolho primeiro" (guarda o que estava marcado)
     const caixaOferta = (rot, padrao) => `<span class="oferta">🤝 ${rot} <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === padrao ? 'selected' : ''}>${i}</option>`).join('')}</select> ${t === 1 ? 'tesouro' : 'tesouros'}
@@ -517,14 +519,14 @@ function htmlCombate(m) {
       if (caiu && (v || !faltaV.includes(m))) barra += `<span class="tag pergunta">${caiu}Quer oferecer de novo?</span>`;
       if (!v && faltaV.includes(m)) barra += `<span class="tag pergunta">${caiu || '🆘 '}${esc(quem.nome)} está perdendo. Você ajuda?${c.votoAte ? ` <b id="vcont" data-vivo>${tempoTxt(Math.max(0, c.votoAte - Date.now()))}</b>` : ''}</span>`;
       else if (!v && (c.voto || {})[m] && !caiu) barra += '<span class="tag">Você disse que não ajuda. Ainda dá para mudar de ideia:</span>';
-      if (!(c.voto || {})[m]) barra += `<button class="perigo" onclick="executar({t:'semAjuda'})">🙅 Não vou ajudar</button>`;
+      if (!(c.voto || {})[m] && !c.janela) barra += `<button class="perigo" onclick="executar({t:'semAjuda'})">🙅 Não vou ajudar</button>`;
       barra += caixaOferta('Ajudar por', Math.ceil(t / 2));
     }
   }
   const t = R.tesourosCombate(E);
-  const ofertas = c.quem === m && !c.janela && R.participantes(c).length < 2 ? Object.keys(c.ofertas).map(k => `<div class="oferta destaque" data-k="of${k}">${avatarHTML(E.jog[k], 'p')} <span><b>${esc(E.jog[k].nome)}</b> (força ${R.forcaJog(E, +k)}) ajuda por <b>${c.ofertas[k]}</b> 💰${(c.escolhe || {})[k] ? ' · quer escolher primeiro' : ''}${contras[k] != null ? ` · você propôs ${contras[k]}` : ''}</span>
-     <button class="mini pri" ${faltaV.length ? 'disabled' : ''} onclick="executar({t:'aceitar',de:${k}})">Aceitar</button><button class="mini" onclick="executar({t:'recusar',de:${k}})">Recusar</button>
-     <span class="contra">ou <select id="contra${k}">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.max(0, c.ofertas[k] - 1) ? 'selected' : ''}>${i}</option>`).join('')}</select>${(c.escolhe || {})[k] ? `<label class="chk" title="Na vitória, você vê os tesouros e escolhe antes"><input type="checkbox" id="cesc${k}"> eu escolho primeiro</label>` : ''}<button class="mini" ${faltaV.length ? 'disabled' : ''} onclick="executar({t:'contra',de:${k},pede:+$('contra${k}').value,euEscolho:!!($('cesc${k}')&&$('cesc${k}').checked)})">Contraoferta</button></span></div>`).join('') : '';
+  const ofertas = c.quem === m && !c.fuga && R.participantes(c).length < 2 ? Object.keys(c.ofertas).map(k => `<div class="oferta destaque" data-k="of${k}">${avatarHTML(E.jog[k], 'p')} <span><b>${esc(E.jog[k].nome)}</b> (força ${R.forcaJog(E, +k)}) ajuda por <b>${c.ofertas[k]}</b> 💰${(c.escolhe || {})[k] ? ' · quer escolher primeiro' : ''}${contras[k] != null ? ` · você propôs ${contras[k]}` : ''}</span>
+     <button class="mini pri" ${!v && faltaV.length ? 'disabled' : ''} onclick="executar({t:'aceitar',de:${k}})">Aceitar</button><button class="mini" onclick="executar({t:'recusar',de:${k}})">Recusar</button>
+     <span class="contra">ou <select id="contra${k}">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === Math.max(0, c.ofertas[k] - 1) ? 'selected' : ''}>${i}</option>`).join('')}</select>${(c.escolhe || {})[k] ? `<label class="chk" title="Na vitória, você vê os tesouros e escolhe antes"><input type="checkbox" id="cesc${k}"> eu escolho primeiro</label>` : ''}<button class="mini" ${!v && faltaV.length ? 'disabled' : ''} onclick="executar({t:'contra',de:${k},pede:+$('contra${k}').value,euEscolho:!!($('cesc${k}')&&$('cesc${k}').checked)})">Contraoferta</button></span></div>`).join('') : '';
   // todos veem quem ainda não respondeu
   if (!v && !c.janela && outrosFalta.length && !faltaV.includes(m)) barra += `<span class="tag">⏳ Esperando ${outrosFalta.map(i => esc(E.jog[i].nome)).join(', ')} dizer se ajuda…</span>`;
   const dica = c.janela || c.fuga ? '' : part ? (c.quem === m ? 'Use poções da mão (arraste para o lado dos heróis), espere ajuda ou fuja.' : '') : 'Arraste cartas da mão até o monstro para atrapalhar, ou ofereça ajuda.';
@@ -979,7 +981,7 @@ function textoAcao(a) {
     case 'encantar': return 'encanta o monstro…';
     case 'ajuda': return `oferece ajuda por ${a.pede} ${a.pede === 1 ? 'tesouro' : 'tesouros'}${a.escolhe ? ', escolhendo primeiro' : ''}.`;
     case 'aceitar': return `aceita a ajuda de ${quem(a.de)}.`;
-    case 'recusar': return `recusa a ajuda de ${quem(a.de)}.`;
+    case 'recusar': return `dispensa a ajuda de ${quem(a.de)}.`;
     case 'contra': return `pede para ${quem(a.de)} ajudar por ${a.pede}${a.euEscolho ? ', escolhendo primeiro' : ''}.`;
     case 'aceitarContra': return 'topa a proposta.';
     case 'recusarContra': return 'recusa a proposta.';
@@ -1221,7 +1223,7 @@ const guardarTuto = () => { try { localStorage.setItem(TUTO_K, JSON.stringify(tu
 const TUTO = [
   { k: 'porta', alvo: '.portao', se: (m) => E.vez === m && E.fase === 'inicio' && !E.combate, txt: 'Sua vez! Toque na <b>porta</b> para abrir a porta e ver o que tem lá dentro.' },
   { k: 'lutar', alvo: '.cabo', se: (m) => E.combate && E.combate.quem === m && !E.combate.janela, txt: 'Combate! Sua força (verde) precisa ser <b>maior</b> que a do monstro (vermelho). Mais forte? <b>Lutar!</b> Mais fraco? Use poções, aceite ajuda ou <b>Fuja</b> no dado.' },
-  { k: 'ultima', alvo: '#ultima', se: (m) => E.combate && E.combate.janela && !R.emCombate(E, m), txt: 'Última chance: alguém vai vencer. <b>Atrapalhar!</b> joga cartas contra ele; ou deixe passar.' },
+  { k: 'ultima', alvo: '#ultima', se: (m) => E.combate && E.combate.janela && !R.emCombate(E, m), txt: 'Última chance: alguém vai vencer. <b>Atrapalhar!</b> joga cartas contra ele; você também pode <b>oferecer ajuda</b> ou deixar passar.' },
   { k: 'ajudar', alvo: '.barra', se: (m) => E.combate && !R.emCombate(E, m) && !E.combate.janela, txt: 'Outro jogador está lutando. Ofereça <b>ajuda</b> em troca de tesouros, ou arraste cartas até o monstro para atrapalhar.' },
   { k: 'equipar', alvo: '#euEquip', se: (m, p) => !R.emCombate(E, m) && p.mao.some(k => k.tipo === 'item' && !R.podeEquipar(p, k)), txt: 'Itens dão força. <b>Arraste</b> um item da mão até o seu boneco (ou toque no item e escolha Equipar).' },
   { k: 'porta2', alvo: '#acoes', se: (m) => E.vez === m && E.fase === 'porta2' && !E.combate, txt: 'Nenhum monstro? <b>Saqueie a sala</b> para pegar uma carta, ou arraste um monstro da mão até a mesa para procurar encrenca.' },
@@ -1504,7 +1506,7 @@ function mostrarRegras(voltar) {
   <li><b>Caridade</b>: no fim do turno, se tiver mais de 5 cartas (6 para Anão), doe o excesso para quem tiver menos cartas na mão.</li></ol>
   <p><b>Online:</b> quem perde a conexão tem <b>1 minuto</b> para voltar antes de um bot assumir. Quem fica 1 minuto e meio parado quando é a vez de agir também ganha um bot jogando no lugar, até a pessoa voltar e mexer no jogo. Se fechar a página, é só abrir de novo: você volta direto para a mesa.</p>
   <p>Fora de combate você pode equipar itens, assumir classe e raça, usar cartas de nível e <b>vender itens</b> (1000 de ouro = 1 nível) no seu turno.</p>
-  <h4>Combate</h4><p>Sua força = nível + itens. Precisa ser <b>maior</b> que a do monstro (empate é do monstro, menos para o Guerreiro). Vencendo, sobe 1 nível por monstro (2 nos grandes) e pega os tesouros. Antes do golpe final, os outros têm uns segundos para atrapalhar.</p>
+  <h4>Combate</h4><p>Sua força = nível + itens. Precisa ser <b>maior</b> que a do monstro (empate é do monstro, menos para o Guerreiro). Vencendo, sobe 1 nível por monstro (2 nos grandes) e pega os tesouros. Antes do golpe final, os outros têm um tempo para atrapalhar ou oferecer ajuda.</p>
   <p>Perdendo, você pode <b>pedir ajuda</b> (os outros oferecem ajuda em troca de tesouros; você aceita, recusa ou faz contraoferta) ou <b>fugir</b>: role um dado para cada monstro, na ordem que quiser; 5 ou 6 escapa. Se um dado falhar, dá para usar uma carta de fuga (Pó de Fumaça, Dado Viciado…) naquele monstro; sem isso, você sofre a <b>coisa ruim</b> dele. Quem ajudou corre depois de você.</p>
   <p>Se a luta mudar (força do monstro ou de alguém), as ofertas de ajuda feitas antes <b>expiram</b> e precisam ser refeitas.</p>
   <p>Qualquer um pode jogar poções a favor de qualquer lado, reforçar o monstro, soltar um Monstro Errante e amaldiçoar alguém a qualquer hora.</p>
