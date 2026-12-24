@@ -219,7 +219,7 @@ function abrirSala(cod) {
     const primeiro = !ON.jogo; ON.jogo = true;
     if (t === ultimoTxt) return;
     ultimoTxt = t; recebendo = true; E = JSON.parse(t);
-    if ($('lobby')) fechar();
+    if (primeiro || $('lobby')) fechar();
     desenhar(); recebendo = false;
     if (primeiro) drenarAcoes();
   });
@@ -263,13 +263,33 @@ function mudouSala() {
   if (!ON || ON.jogo || !ON.sala.lugares) return;
   const lug = ON.sala.lugares, n = Object.keys(lug).length;
   if (ON.host && ON.sala.pub) db.ref('masmorradaSalas/' + ON.cod).update({ dentro: n + (ON.sala.bots || 0), at: TS() }).catch(() => { });
+  // não fecha a troca de nome nem as configurações quando alguém entra ou sai
+  if (ON.viu && !$('lobby') && $('fundo').classList.contains('on')) return;
   desenharSala();
 }
+// troca o nome dentro da sala, antes de a partida começar
+function trocarNome() {
+  if (!ON || ON.jogo) return;
+  const l = (ON.sala.lugares || {})[eu.uid] || {};
+  abrir(`<div id="trocaNome"><h3>✏️ Trocar nome</h3><form onsubmit="event.preventDefault();salvarNomeSala()"><input id="nNovo" value="${esc(l.nome || perfil().nome)}" maxlength="14" autocomplete="off" aria-label="Seu nome"><p id="oErro" class="erro"></p>
+  <div class="op"><button type="submit" class="pri">Salvar</button><button type="button" onclick="desenharSala()">Cancelar</button></div></form></div>`);
+  $('nNovo').focus(); $('nNovo').select();
+}
+async function salvarNomeSala() {
+  if (!ON || ON.jogo) return;
+  const n = limparNome($('nNovo').value); if (!n) { $('oErro').textContent = 'Digite um nome.'; return; }
+  try {
+    await ON.ref.child('lugares/' + eu.uid + '/nome').set(n);
+    localStorage.setItem('masmorrada.nome', n);
+    if (ON && !ON.jogo) desenharSala();
+  } catch (e) { erroOn(e); }
+}
 function desenharSala() {
+  ON.viu = true;
   const s = ON.sala, lug = Object.entries(s.lugares || {}).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)), bots = s.bots || 0;
   const on = lug.filter(([, l]) => l.on !== false).length;
-  const vaga = (ic, nome, tag, cls) => `<div class="mo-lugar ${cls || ''}"><span class="mo-av">${ic}</span><b>${nome}</b><small>${tag || ''}</small></div>`;
-  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(l.nome), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : '')));
+  const vaga = (ic, nome, tag, cls, bt) => `<div class="mo-lugar ${cls || ''}"><span class="mo-av">${ic}</span><b>${nome}</b><small>${tag || ''}</small>${bt || ''}</div>`;
+  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(l.nome), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : ''), u === eu.uid && !s.rapida ? '<button class="mini mo-lapis" onclick="trocarNome()" title="Trocar nome">✏️ Trocar nome</button>' : ''));
   if (s.rapida) {
     const total = 1 + (s.esperam || 0);
     abrir(`<div id="lobby"><h3>⚡ Partida rápida</h3><p class="sub"><span class="mo-gira">⚔️</span> Preparando a mesa… ${on} de ${total}</p>
@@ -416,6 +436,7 @@ const Chat = (() => {
 .mo-lugar{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;text-align:left;padding:8px 10px;border-radius:11px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08);animation:mcFade .35s;font:inherit;color:inherit}
 .mo-lugar .mo-av{grid-row:span 2;width:34px;height:34px;font-size:15px}.mo-lugar small{color:var(--sub,#bba78c);font-size:11px}
 .mo-lugar small .mini{padding:1px 8px;font-size:11px;box-shadow:none}.mo-lugar.eu{border-color:#f0b93c}.mo-lugar.off{opacity:.5}.mo-lugar.bot .mo-av{background:#5d6b7a;color:#fff}
+.mo-lapis{grid-column:1/-1;margin-top:6px;padding:4px 8px;font-size:13px}#trocaNome{width:min(340px,80vw)}#nNovo{width:100%;box-sizing:border-box;text-align:center;font-size:20px;margin-top:8px}
 .mo-lugar.vazio{border-style:dashed;background:none;opacity:.55}.mo-lugar.vazio .mo-av{background:none;border:1px dashed rgba(255,255,255,.25);box-shadow:none;color:var(--sub,#bba78c)}
 .mo-add{cursor:pointer;opacity:.85;box-shadow:none}.mo-add:hover{opacity:1;border-color:#f0b93c}
 .mo-gira{display:inline-block;animation:mcGira 1.4s linear infinite}@keyframes mcGira{to{transform:rotate(360deg)}}
