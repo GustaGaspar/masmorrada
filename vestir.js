@@ -46,9 +46,9 @@ const Vestir = (() => {
   };
   // armas: tamanho, onde a mão pega (x, y na peça), giro para fora; giro acima de 90 = ponta para baixo
   const ARMAS = {
-    'Espada de Isopor': [185, .5, .87, 14], 'Frigideira de Combate': [165, .5, .84, 16], 'Escudo de Tampa de Lixo': [150, .425, .5, 0], 'Varinha Rachada': [165, .52, .8, 16], 'Adaga Sorrateira': [145, .55, .82, 14], 'Martelo de Forja': [165, .5, .78, 16],
-    'Estilingue de Bolso': [120, .48, .8, 6], 'Vela Abençoada': [130, .42, .84, 0], 'Bengala do Cavalheiro': [0, .5, .25, 5, 1.2], 'Rolo de Macarrão': [150, .5, .93, 152], 'Guarda-Chuva Pontudo': [185, .45, .84, 14], 'Bumerangue': [125, .72, .84, 6],
-    'Arco de Folhas': [290, .47, .5, 0], 'Machado Enorme': [330, .5, .62, 6], 'Lança Comprida': [385, .24, .58, 4], 'Taco de Golfe': [0, .8, .9, 170, 1.7], 'Cajado de Vassoura': [345, .5, .6, 4], 'Marreta de Obra': [320, .5, .62, 7],
+    'Espada de Isopor': [185, .5, .9, 150], 'Frigideira de Combate': [165, .5, .87, 150], 'Escudo de Tampa de Lixo': [150, .425, .5, 0], 'Varinha Rachada': [165, .56, .88, 150], 'Adaga Sorrateira': [145, .55, .87, 150], 'Martelo de Forja': [165, .5, .84, 152],
+    'Estilingue de Bolso': [120, .48, .84, 156], 'Vela Abençoada': [130, .42, .84, 0], 'Bengala do Cavalheiro': [0, .5, .25, 5, 1.2], 'Rolo de Macarrão': [150, .5, .93, 152], 'Guarda-Chuva Pontudo': [185, .45, .87, 152], 'Bumerangue': [125, .72, .84, 160],
+    'Arco de Folhas': [290, .47, .5, 0], 'Machado Enorme': [300, .5, .66, 158], 'Lança Comprida': [385, .24, .58, 4], 'Taco de Golfe': [0, .8, .9, 170, 1.7], 'Cajado de Vassoura': [345, .5, .6, 4], 'Marreta de Obra': [290, .5, .66, 158],
   };
   const GRANDES = { 'Escada Dobrável': 185, 'Pônei de Guerra': 175, 'Canhão de Confete': 140, 'Carrinho de Mão Blindado': 125 };
   const V = '.webp?v=' + PECAS.V, base = (n, r) => PintUI.BASE + 'img/herois/' + n + (r ? '-r' : '') + V;
@@ -154,11 +154,26 @@ const Vestir = (() => {
     x.fillStyle = 'rgba(0,0,0,.38)'; x.beginPath(); x.ellipse(cx, chao - 2, M.pe * .62, 8, 0, 0, 7); x.fill();
     Object.keys(GRANDES).filter(tem).forEach((n, i) => { const a = GRANDES[n], w = a / prop(n), l = i % 2 ? 1 : -1, px = cx + l * (74 + w * .3); x.drawImage(P[n], Math.max(S, Math.min(S + PECAS.L - w, px - w / 2)), chao - a + 2 - (i > 1 ? 60 : 0), w, a); });
     const arma = (y, n, m, l, solta) => {
-      const [a0, gx, g0, gi, grosso = 1] = ARMAS[n] || [160, .5, .8, 8], chaoMao = -m[1] - 1; let gy = g0, a = a0 ? a0 * tam : chaoMao / (n === 'Taco de Golfe' ? .87 : 1 - g0);
+      const [a0, gx, g0, gi, grosso = 1] = ARMAS[n] || [160, .5, .8, 8], chaoMao = -m[1] - 1; let gy = g0, ang = gi, a = a0 ? a0 * tam : chaoMao / (n === 'Taco de Golfe' ? .87 : 1 - g0);
       // arma comprida não passa do chão
       if (gi < 90 && a * (1 - gy) > chaoMao) { if (n === 'Arco de Folhas') a = chaoMao / (1 - gy); else gy = 1 - chaoMao / a; }
+      const desce = !solta && gi > 90 && a0, longa = desce && a0 > 250;
+      // ponta para baixo: escolhe a inclinação em que a arma cabe maior, sem furar o chão nem sair do quadro
+      if (desce) {
+        const lado = PECAS.L / 2 - 4 - Math.abs(m[0]), rel = grosso / prop(n) * .3; let melhor = 0;
+        if (longa) { const g = gi * Math.PI / 180; gy = Math.min(gy, (chaoMao / a - rel * Math.sin(g)) / -Math.cos(g)); }
+        for (let d = 0; d <= 34; d += 2) for (const g of longa ? [gi] : [gi + d, gi - d]) {
+          if (g > 168 || g < 116) continue;
+          const t = g * Math.PI / 180, sn = Math.sin(t), cs = -Math.cos(t), q = Math.min(1, chaoMao / (a * (gy * cs + rel * sn)), lado / (a * (gy * sn + rel * cs)));
+          if (q > melhor + .02) { melhor = q; ang = g; }
+        }
+        a *= melhor;
+      }
       const w = a / prop(n) * grosso;
-      y.save(); y.translate(cx + m[0], chao - sobe + m[1]); if (l > 0) y.scale(-1, 1); y.rotate(-(solta ? 38 : gi) * Math.PI / 180); y.drawImage(P[n], -w * gx, -a * gy, w, a); y.restore();
+      y.save(); y.translate(cx + m[0], chao - sobe + m[1]); if (l > 0) y.scale(-1, 1); y.rotate(-(solta ? 38 : ang) * Math.PI / 180);
+      // o cabo comprido termina dentro da mão
+      if (longa) { y.beginPath(); y.rect(-LT, -AT, LT * 2, AT + h * .03); y.clip(); }
+      y.drawImage(P[n], -w * gx, -a * gy, w, a); y.restore();
       if (solta || n === 'Escudo de Tampa de Lixo') return;
       // o punho fecha por cima do cabo
       y.save(); y.beginPath(); y.ellipse(cx + m[0], chao - sobe + m[1], h * .058, h * .05, 0, 0, 7); y.clip(); y.drawImage(corpo, 0, 0); y.restore();
