@@ -218,6 +218,7 @@ function abrirSala(cod) {
     if (ON.host && !era) { if (antes) aviso('Você agora é o anfitrião da mesa.'); drenarAcoes(); }
     mudouSala();
   });
+  ouvir('nicks', s => { if (!ON) return; ON.sala.nicks = s.val(); mudouSala(); });
   ouvir('lugares', s => { if (!ON) return; const l = s.val() || {}; presenca(ON.sala.lugares, l); ON.sala.lugares = l; mudouSala(); });
   ouvir('estado', s => {
     const t = s.val(); if (!ON || !t) return;
@@ -275,20 +276,30 @@ function mudouSala() {
   if (ON.viu && !$('lobby') && $('fundo').classList.contains('on')) return;
   desenharSala();
 }
-// troca o nome dentro da sala, antes de a partida começar
-function trocarNome() {
-  if (!ON || ON.jogo) return;
-  const l = (ON.sala.lugares || {})[eu.uid] || {};
-  abrir(`<div id="trocaNome"><h3>✏️ Trocar nome</h3><form onsubmit="event.preventDefault();salvarNomeSala()"><input id="nNovo" value="${esc(l.nome || perfil().nome)}" maxlength="14" autocomplete="off" aria-label="Seu nome"><p id="oErro" class="erro"></p>
+// nome posto pelo anfitrião vale até a pessoa trocar o próprio nome
+function nomeSala(u) {
+  const l = (ON.sala.lugares || {})[u] || {}, k = (ON.sala.nicks || {})[u];
+  return String(k && k.n && k.de === l.nome ? k.n : l.nome || '').trim();
+}
+// troca o nome dentro da sala, antes de a partida começar (o anfitrião troca o de qualquer um)
+function trocarNome(u = eu.uid) {
+  if (!ON || ON.jogo || (u !== eu.uid && !ON.host)) return;
+  const meuNome = u === eu.uid, atual = nomeSala(u);
+  abrir(`<div id="trocaNome"><h3>✏️ ${meuNome ? 'Trocar nome' : 'Trocar nome de ' + esc(atual)}</h3><form onsubmit="event.preventDefault();salvarNomeSala('${esc(u)}')"><input id="nNovo" value="${esc(atual || (meuNome ? perfil().nome : ''))}" maxlength="14" autocomplete="off" aria-label="${meuNome ? 'Seu nome' : 'Novo nome'}"><p id="oErro" class="erro"></p>
   <div class="op"><button type="submit" class="pri">Salvar</button><button type="button" onclick="desenharSala()">Cancelar</button></div></form></div>`);
   $('nNovo').focus(); $('nNovo').select();
 }
-async function salvarNomeSala() {
+async function salvarNomeSala(u = eu.uid) {
   if (!ON || ON.jogo) return;
   const n = limparNome($('nNovo').value); if (!n) { $('oErro').textContent = 'Digite um nome.'; return; }
   try {
-    await ON.ref.child('lugares/' + eu.uid + '/nome').set(n);
-    localStorage.setItem('masmorrada.nome', n);
+    const l = (ON.sala.lugares || {})[u];
+    if (u !== eu.uid) { if (l && ON.host) await ON.ref.child('nicks/' + u).set({ n, de: l.nome }); }
+    else {
+      // o espaço no fim marca a troca quando a pessoa volta ao nome que já tinha
+      if (n !== nomeSala(u)) await ON.ref.child('lugares/' + u + '/nome').set(l && l.nome === n ? n + ' ' : n);
+      localStorage.setItem('masmorrada.nome', n);
+    }
     if (ON && !ON.jogo) desenharSala();
   } catch (e) { erroOn(e); }
 }
@@ -297,7 +308,7 @@ function desenharSala() {
   const s = ON.sala, lug = Object.entries(s.lugares || {}).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)), bots = s.bots || 0;
   const on = lug.filter(([, l]) => l.on !== false).length;
   const vaga = (ic, nome, tag, cls, bt) => `<div class="mo-lugar ${cls || ''}"><span class="mo-av">${ic}</span><b>${nome}</b><small>${tag || ''}</small>${bt || ''}</div>`;
-  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(l.nome), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : ''), u === eu.uid && !s.rapida ? '<button class="mini mo-lapis" onclick="trocarNome()" title="Trocar nome">✏️ Trocar nome</button>' : ''));
+  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(nomeSala(u)), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : ''), (u === eu.uid || ON.host) && !s.rapida ? `<button class="mini mo-lapis" onclick="trocarNome('${esc(u)}')" title="Trocar nome">✏️ Trocar nome</button>` : ''));
   if (s.rapida) {
     const total = 1 + (s.esperam || 0);
     abrir(`<div id="lobby"><h3>⚡ Partida rápida</h3><p class="sub"><span class="mo-gira">⚔️</span> Preparando a mesa… ${on} de ${total}</p>
@@ -319,7 +330,7 @@ function iniciarOnline() {
   if (!ON || !ON.host || ON.jogo) return;
   const s = ON.sala, lug = Object.entries(s.lugares || {}).filter(([, l]) => l.on !== false).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
   const nb = [...NOMES_BOT].sort(() => Math.random() - .5), nBots = s.rapida ? Math.max(0, 4 - lug.length) : (s.bots || 0);
-  const cfg = lug.map(([u, l]) => ({ nome: l.nome, sexo: l.sexo, bot: false, uid: u })).concat(Array.from({ length: nBots }, (_, i) => ({ nome: nb[i % nb.length] + ' 🤖', bot: true })));
+  const cfg = lug.map(([u, l]) => ({ nome: nomeSala(u), sexo: l.sexo, bot: false, uid: u })).concat(Array.from({ length: nBots }, (_, i) => ({ nome: nb[i % nb.length] + ' 🤖', bot: true })));
   E = s.rapida ? R.novoEstado(cfg, { meta: 8 }) : R.novoEstado(cfg);
   ON.jogo = true;
   ON.ref.update({ ini: TS(), at: TS() }).catch(() => { });
@@ -468,7 +479,7 @@ const Chat = (() => {
     if (!txt || !ref || !eu) return false;
     if (Date.now() - ultimoEnvio < 1200) { aviso('Calma, espere um pouco para mandar outra.'); return false; }
     ultimoEnvio = Date.now();
-    ref.push({ uid: eu.uid, nome: perfil().nome, txt: filtrar(txt), t: TS() }).catch(e => aviso('Chat: ' + e.message));
+    ref.push({ uid: eu.uid, nome: (ON && nomeSala(eu.uid)) || perfil().nome, txt: filtrar(txt), t: TS() }).catch(e => aviso('Chat: ' + e.message));
     return true;
   }
   function chegou(sn) {
