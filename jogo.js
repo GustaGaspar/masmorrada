@@ -600,7 +600,7 @@ function desenharEu(m) {
     <div class="acoes" id="acoes">${ac}${!E.fim && !E.combate && !E.partilha ? '<button onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 Trocar</button>' : ''}</div>${htmlTrocas(m)}`);
   set($('euEquip'), htmlBoneco(p));
   const lim = R.limiteMao(p);
-  set($('maoRot'), `<b>Mão ${p.mao.length}/${lim}</b>${p.mao.length > lim ? ' <span class="mal">cartas demais</span>' : ''} <span class="dicaMao">arraste até onde quer jogar · arraste sobre outra carta para mudar a ordem</span> <button class="mini" onclick="ordenarMao()">↕ Ordenar</button>`);
+  set($('maoRot'), `<b>Mão ${p.mao.length}/${lim}</b>${p.mao.length > lim ? ' <span class="mal">cartas demais</span>' : ''} <span class="dicaMao">arraste até onde quer jogar</span>`);
   set($('leque'), htmlLeque(m, p));
 }
 function htmlBoneco(p) {
@@ -615,18 +615,9 @@ function htmlBoneco(p) {
     <small class="rotEq">equipado</small></div>`;
 }
 // leque: posições calculadas pela largura da área
-let ordemMao = [];
-function maoOrdenada(p) {
-  const pos = id => { const i = ordemMao.indexOf(id); return i < 0 ? 1e6 : i; };
-  return p.mao.map((k, i) => [k, i]).sort((a, b) => pos(a[0].id) - pos(b[0].id) || a[1] - b[1]).map(x => x[0]);
-}
-// arrastar uma carta sobre outra da mão muda a ordem
-function moverNaMao(id, antesDe) {
-  const p = E.jog[meu()], L = maoOrdenada(p).map(k => k.id).filter(x => x !== id);
-  const i = L.indexOf(antesDe); L.splice(i < 0 ? L.length : i, 0, id); ordemMao = L; arrumarLeque();
-}
+// a mão fica sempre em ordem: por tipo e depois por nome
 const ORDEM_TIPO = { item: 0, uso: 1, nivel: 2, classe: 3, raca: 4, especial: 5, monstro: 6, errante: 7, reforco: 8, maldicao: 9 };
-function ordenarMao() { const p = E.jog[meu()]; ordemMao = [...p.mao].sort((a, b) => (ORDEM_TIPO[a.tipo] ?? 9) - (ORDEM_TIPO[b.tipo] ?? 9) || a.nome.localeCompare(b.nome)).map(k => k.id); arrumarLeque(); }
+const maoOrdenada = p => [...p.mao].sort((a, b) => (ORDEM_TIPO[a.tipo] ?? 9) - (ORDEM_TIPO[b.tipo] ?? 9) || a.nome.localeCompare(b.nome));
 function htmlLeque(m, p) {
   const n = p.mao.length; if (!n) return '<div class="vazio maoVazia">Mão vazia</div>';
   const box = $('leque'), W = (box && box.clientWidth) || 600, w = cartaLarg();
@@ -1110,9 +1101,9 @@ function devolver(a) {
   else g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }).onfinish = () => g.remove();
 }
 function soltar(a, x, y) {
-  // solta em cima de outra carta da mão: só muda a ordem
+  // solta em cima da própria mão: a carta volta para o lugar
   const sob = document.elementsFromPoint(x, y).find(el => el.matches && el.matches('#leque .carta[data-cid]') && el.dataset.cid !== a.id);
-  if (sob) { limparArrasto(a); a.g.remove(); moverNaMao(a.id, sob.dataset.cid); return; }
+  if (sob) return devolver(a);
   const z = zonaEm(x, y), jog = z && jogadaSolta(a.k, z.dataset.solta);
   const erro = !jog ? (z ? 'essa carta não serve aí' : '') : typeof jog === 'string' ? '' : validar(jog);
   if (!jog || erro) { if (erro) aviso(erro); devolver(a); return; }
@@ -1217,11 +1208,16 @@ function verDescCarta(id, q) {
 }
 const NOME_SLOT = { cabeca: 'cabeça', armadura: 'armadura', pes: 'pés' };
 function slotDe(k) { return k.slot === 'mao' ? (k.maos === 2 ? 'duas mãos' : 'uma mão') : NOME_SLOT[k.slot] || 'extra'; }
+// carta grande, com volta para a ficha do jogador
+function verCartaJog(id, i) {
+  const c = acharCarta(id); if (!c) return;
+  abrir(cartaHTML(c, 'g') + `<div class="op"><button class="pri" onclick="verJogador(${i})">← Voltar</button><button onclick="fechar()">Fechar</button></div>`);
+}
 function verJogador(i) {
-  const p = E.jog[i];
+  const p = E.jog[i], amp = k => `onclick="verCartaJog('${k.id}',${i})" title="Toque para ampliar"`;
   abrir(`<div class="perfilJ">${figHTML(p, i, 'gr')}<div><h3>${esc(p.nome)} ${p.sexo === 'f' ? '♀' : '♂'} — nível ${p.nivel}</h3><p class="sub">💪 ${esc(contaForca(i) || 'Força ' + R.forcaJog(E, i))}<br>${p.mao.length} ${p.mao.length === 1 ? 'carta' : 'cartas'} na mão${p.bot && !p.ausente ? `<br>${Sabor.perso(R.personalidade(p))[0]} Bot ${Sabor.perso(R.personalidade(p))[1]}. ${Sabor.perso(R.personalidade(p))[2]}` : ''}</p></div></div>
-  <div class="grade">${[...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : [])].map(k => cartaHTML(k, '')).join('')}
-    ${p.equip.map(k => `<div class="itemSlot">${cartaHTML(k, R.reqOk(p, k) ? '' : 'inativo')}<small>${slotDe(k)}${R.reqOk(p, k) ? '' : ' · não conta'}</small></div>`).join('')}
+  <div class="grade">${[...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : [])].map(k => cartaHTML(k, 'clic', amp(k))).join('')}
+    ${p.equip.map(k => `<div class="itemSlot">${cartaHTML(k, 'clic' + (R.reqOk(p, k) ? '' : ' inativo'), amp(k))}<small>${slotDe(k)}${R.reqOk(p, k) ? '' : ' · não conta'}</small></div>`).join('')}
     ${!p.classes.length && !p.racas.length && !p.equip.length ? '<p class="tag">Nada na mesa.</p>' : ''}</div>
   ${Object.keys(MARCAS).some(k => p[k]) ? `<p class="efeitosJ"><b>Efeitos:</b> ${marcasHTML(p)}</p>` : ''}
   <div class="op">${i !== meu() && meu() >= 0 && !E.fim ? `<button class="pri" ${E.combate ? 'disabled title="Não dá para trocar durante uma luta"' : ''} onclick="novaTroca(${i})">🔄 Propor troca</button>` : ''}<button onclick="fechar()">Fechar</button></div>`);
