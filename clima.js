@@ -185,7 +185,7 @@ function clima(ev, m) {
   if (ruimEm >= 0) { const l = ev.linhas.find(t => t.startsWith(mal.nome + ': ')); cenaRuim(ruimEm, mal, l ? l.slice(mal.nome.length + 2) : mal.txt || '', ev.dado ? 700 : 200); }
   if (ev.dano && ruimEm < 0) vibrar(120);
   if (ev.fim) { const V_ = vencedores(); V_.forEach(i => setTimeout(() => reagir(i, 'feliz'), 600)); if (V_.includes(m)) conquista('vitorias', 1); }
-  if (fala && (fala[2] > 2 || Math.random() < .6)) comentar(Sabor.narrar(fala[0], fala[1]), ruimEm >= 0 ? 2700 : ev.porta ? temposCena(ev.porta.c, true, E.vez === m).total : ev.combateNovo ? 2300 * ritmo() : 700);
+  if (fala && (fala[2] > 2 || Math.random() < .6)) comentar(Sabor.narrar(fala[0], fala[1]), ruimEm >= 0 ? 2700 : ev.porta ? temposCena(ev.porta.c, true).total : ev.combateNovo ? 2300 * ritmo() : 700);
   return { ruim: ruimEm >= 0 };
 }
 

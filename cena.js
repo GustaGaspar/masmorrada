@@ -101,19 +101,20 @@ function particulas(cx, fx, cor, T, atraso = 0) {
 
 // ===== Porta abrindo e entrada =====
 // tempos da cena: abre a porta, entra na sala, mostra, encaixa na mesa
-function temposCena(c, porta, minha) {
+// a cena é igual para todos, seja quem for que abriu
+function temposCena(c, porta) {
   if (CALMO.matches) return { abre: 0, entra: 0, fim: 0, total: 0 };
-  const f = ritmo() * (minha ? 1 : .7), mon = c.tipo === 'monstro', entra = porta ? 1750 * f : 40, mostra = (mon ? (c.nivel >= 14 ? 2700 : 2150) : 1350) * f;
+  const f = ritmo(), mon = c.tipo === 'monstro', entra = porta ? 1750 * f : 40, mostra = (mon ? (c.nivel >= 14 ? 2700 : 2150) : 1350) * f;
   return { f, abre: 880 * f, entra, mostra, fim: entra + mostra, total: entra + mostra + 430 * f };
 }
 let cenaAtual = null;
 function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
-  const mon = c.tipo === 'monstro', ruim = c.tipo === 'maldicao', t = temposCena(c, porta, minha), rugido = () => { if (!ruim) som(mon ? 'monstro' : 'nivel', 'porta'); if (mon && typeof Som !== 'undefined' && Som.fera) Som.fera(Sabor.familia(c.nome)); };
+  const mon = c.tipo === 'monstro', ruim = c.tipo === 'maldicao', t = temposCena(c, porta), rugido = () => { if (!ruim) som(mon ? 'monstro' : 'nivel', 'porta'); if (mon && typeof Som !== 'undefined' && Som.fera) Som.fera(Sabor.familia(c.nome)); };
   if (!t.total) { if (porta) som('porta'); rugido(); return 0; }
   if (cenaAtual) cenaAtual();
-  const r = minha ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : $('meio').getBoundingClientRect(), W = r.width, H = r.height, f = t.f, chefe = mon && c.nivel >= 14;
+  const r = { left: 0, top: 0, width: innerWidth, height: innerHeight }, W = r.width, H = r.height, f = t.f, chefe = mon && c.nivel >= 14;
   const [mv, fx, cor] = cenaDe(c), bg = urlsDe(c), bw = Math.min(H * 1.7, W * 2.05), bh = bw / 1.4906, el = document.createElement('div'), T = [], ui = PintUI.ui;
-  el.className = `cenaG ${mon ? 'temM' : ruim ? 'temR' : 'temB'} ${minha ? '' : 'dentro'}`;
+  el.className = `cenaG ${mon ? 'temM' : ruim ? 'temR' : 'temB'}`;
   Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: W + 'px', height: H + 'px' }); el.style.setProperty('--cor', cor); el.style.setProperty('--e', Math.min(1, Math.max(.42, Math.min(W / 900, H / 620))));
   el.innerHTML = `<div class="cFundo"></div>
     ${porta ? `<div class="cCam" style="width:${bw}px;height:${bh}px;left:${(W - bw) / 2}px;top:${(H - bh) / 2}px"><div class="cVao"><div class="cDentro" style="background-image:${bg}"></div><div class="cLuz"></div></div>
@@ -134,7 +135,7 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
       an('.cCam', [{ transform: 'none' }, { transform: `translate(${4 * k}px,${-3 * k}px) scale(${1 + .012 * k})`, offset: .3 }, { transform: `translate(${-3 * k}px,2px)`, offset: .6 }, { transform: 'none' }], 230);
       for (const [s, g] of [['.cFolha.e', 1], ['.cFolha.d', -1]]) an(s, [{ transform: 'none' }, { transform: `rotateY(${-g * 5 * k}deg)`, offset: .3 }, { transform: 'none' }], 260);
       an('.cFresta', [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: .35 }], 300);
-      if (minha) { vibrar(mon ? 35 : 15); if (mon) som('golpe'); }
+      if (minha) vibrar(mon ? 35 : 15); if (mon) som('golpe');
     });
     if (!ruim) { soco(300 * f, mon ? 1 : .5); soco(580 * f, mon ? 1.6 : .6); } else an('.cFresta', [{ opacity: 0 }, { opacity: 1 }], 700 * f);
     em(t.abre, () => {
