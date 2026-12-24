@@ -89,19 +89,22 @@ function acharMaldicoes(linhas) {
   });
   return L;
 }
-// a carta grande, quem jogou em quem e o que mudou; não dá para pular
+// a carta grande, quem jogou em quem e o que mudou; tocar pula
+const malPend = new Set();
 function cenaMaldicao(x, atraso) {
   const T = 5600 * Math.max(.75, Math.min(1.5, fator())), m = meu(), p = E.jog[x.alvo], nm = i => i === m ? 'você' : esc(E.jog[i].nome), mai = t => t[0].toUpperCase() + t.slice(1);
   const quem = x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e caiu numa maldição` : x.de === x.alvo ? `${mai(nm(x.de))} jogou a maldição em si` : `${mai(nm(x.de))} amaldiçoou ${nm(x.alvo)}`;
-  const html = `<div class="malQ">${cartaHTML(x.k, 'g')}<div class="malT"><small>🔮 Maldição!</small><b>${quem}</b><p><i>O que ela faz</i>${esc(x.k.txt)}</p><p class="malR"><i>O que aconteceu</i>${x.res.map(l => esc(l.replace(/^[^\p{L}\p{N}]+/u, ''))).join('<br>') || 'Nada mudou.'}</p></div>${figHTML(p, x.alvo, 'malF')}</div><span class="malBarra"><i></i></span>`;
-  setTimeout(() => {
-    if (!E) return; som('maldicao', 'ruim'); if (x.alvo === m) { tremor(); vibrar([120, 60, 120, 60, 260]); }
+  const html = `<div class="malQ">${cartaHTML(x.k, 'g')}<div class="malT"><small>🔮 Maldição!</small><b>${quem}</b><p><i>O que ela faz</i>${esc(x.k.txt)}</p><p class="malR"><i>O que aconteceu</i>${x.res.map(l => esc(l.replace(/^[^\p{L}\p{N}]+/u, ''))).join('<br>') || 'Nada mudou.'}</p></div>${figHTML(p, x.alvo, 'malF')}</div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
+  const pend = { quando: Date.now() + atraso, fn: () => {
+    malPend.delete(pend); if (!E) return; som('maldicao', 'ruim'); if (x.alvo === m) { tremor(); vibrar([120, 60, 120, 60, 260]); }
     const el = document.createElement('div'); el.className = 'malG'; el.innerHTML = ic(html); document.body.appendChild(el);
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' });
     const c = el.querySelector('.carta'); if (c && !CALMO.matches) c.animate([{ transform: 'rotateY(180deg) scale(.4)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 700, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' });
     el.querySelector('.malBarra i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: T, fill: 'both' });
-    setTimeout(() => { el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => el.remove(); }, T);
-  }, atraso);
+    let foi = false; const nasceu = Date.now(), sair = () => { if (foi) return; foi = true; clearTimeout(fim); el.style.pointerEvents = 'none'; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => el.remove(); };
+    const fim = setTimeout(sair, T); el.onclick = () => { const passou = Date.now() - nasceu; if (foi || passou < 400) return; sair(); pularCena(T - passou); };
+  } };
+  malPend.add(pend); pend.timer = setTimeout(pend.fn, atraso);
   return T + 350;
 }
 // perseguição enquanto o dado rola

@@ -327,6 +327,13 @@ function tocarFila() {
 }
 // cena na tela (porta, maldição, derrota): nada passa na frente dela
 let cenaAte = 0;
+// pulou a cena: a fila e as próximas maldições andam esse tanto
+function pularCena(ms) {
+  if (ms <= 0) return;
+  cenaAte -= ms; mostrandoAte -= ms; palcoAte -= ms;
+  for (const p of malPend) { clearTimeout(p.timer); p.quando -= ms; p.timer = setTimeout(p.fn, Math.max(0, p.quando - Date.now())); }
+  tocarFila();
+}
 let rolandoAte = 0, dadoVisto = -1;
 function rolarAntes(s, d) {
   comV(() => {

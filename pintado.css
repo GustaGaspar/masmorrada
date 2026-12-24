@@ -338,3 +338,4 @@ button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:
 @media (max-width:700px){.malQ{flex-direction:column;gap:12px}.malG .carta{--w:min(200px,28vh)}.malG .malF{display:none}.malT{text-align:center}.malT p{font-size:17px}.cfgVel{grid-template-columns:1fr 1fr}}
 /* chapéu alto não corta no topo do quadro */
 .heroi .fig.alto{max-height:calc(100cqh - 32px)}.palcoH .fig.alto{scale:1}
+.malG{cursor:pointer}.malG em{font-style:normal;color:#cdb4e2;font-size:15px}

@@ -127,6 +127,8 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
   let saiu = false;
   const sair = (ms = 240) => { if (saiu) return; saiu = true; T.forEach(clearTimeout); if (cenaAtual === sair) cenaAtual = null; el.style.pointerEvents = 'none'; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).onfinish = () => el.remove(); };
   cenaAtual = sair;
+  // só a cena de monstro não pode ser pulada
+  const nasceu = Date.now(); if (!mon) el.onclick = () => { const passou = Date.now() - nasceu; if (saiu || passou < 400) return; sair(); pularCena(t.total - passou); };
   an('.cFundo', [{ opacity: 0 }, { opacity: 1 }], 200);
   if (porta) {
     an('.cCam', [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }], 260);
