@@ -400,9 +400,13 @@ const MARCAS = {
 };
 function marcasHTML(p) {
   const i = E ? E.jog.indexOf(p) : -1, m = (k, rot, tit, cls) => `<button class="chip ${cls}" title="${tit} Toque para ver a carta." onclick="event.stopPropagation();verMarca(${i},'${k}')">${rot}</button>`;
-  return (p.super ? m('super', '🦸', 'Super-Herói: pode ter 2 classes.', 'cl') : '') + (p.mestico ? m('mestico', '🧬', 'Mestiço: pode ter 2 raças.', 'cl') : '') +
-    Object.entries(MARCAS).map(([k, x]) => p[k] ? m(k, `${x[0]} ${x[1](p)}`, x[2], 'mal') : '').join('') +
+  return Object.entries(MARCAS).map(([k, x]) => p[k] ? m(k, `${x[0]} ${x[1](p)}`, x[2], 'mal') : '').join('') +
     (E && !E.fim && p.nivel === meta() - 1 ? '<span class="chip quase" title="Falta 1 nível para vencer">⚠️ quase vence</span>' : '');
+}
+// Super-Herói e Mestiço na mesa: tocar mostra a carta
+function duplaHTML(p) {
+  const i = E ? E.jog.indexOf(p) : -1;
+  return [['super', 'classes'], ['mestico', 'raças']].map(([k, q]) => p[k] ? `<button class="chip cl dupla" title="${esc(p[k].nome)}: pode ter duas ${q}. Toque para ver a carta." onclick="event.stopPropagation();verMarca(${i},'${k}')">${mini(p[k])} ${esc(p[k].nome)}</button>` : '').join('');
 }
 function miniItem(k, p) {
   const il = arte('ilustracao', k);
@@ -410,7 +414,7 @@ function miniItem(k, p) {
 }
 function htmlOutro(p, i) {
   const c = E.combate, luta = c && R.emCombate(E, i), vez = i === E.vez && !E.fim;
-  const ids = [...p.classes, ...p.racas].map(k => `<span>${mini(k)} ${esc(k.nome)}</span>`).join('') || '<span class="vazio">sem classe nem raça</span>';
+  const ids = [...p.classes, ...p.racas].map(k => `<span>${mini(k)} ${esc(k.nome)}</span>`).join('') || (p.super || p.mestico ? '' : '<span class="vazio">sem classe nem raça</span>');
   const n = p.mao.length, nl = Math.min(n, 7);
   const leque = Array.from({ length: nl }, (_, k) => `<i style="--k:${k - (nl - 1) / 2}"></i>`).join('');
   return `<div class="op-j ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente || p.caiu ? 'ausente' : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">
@@ -419,7 +423,7 @@ function htmlOutro(p, i) {
     <div class="op-fig">${figHTML(p, i)}</div><div class="op-top"><div class="nvg" data-nv="${i}">${p.nivel}<small>nível</small></div>
       <div class="op-nome"><b>${esc(p.nome)}</b>${p.ausente ? '<em>(ausente)</em>' : p.caiu ? '<em>(sem conexão…)</em>' : ''}<div class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</div></div>
       <div class="mleque" title="${n} ${n === 1 ? 'carta' : 'cartas'} na mão">${leque}<b>${n}</b></div></div>
-    <div class="op-id">${ids}${marcasHTML(p)}</div><div class="op-eq">${p.equip.map(k => miniItem(k, p)).join('') || '<span class="vazio">sem itens</span>'}</div></div>`;
+    <div class="op-id">${duplaHTML(p)}${ids}${marcasHTML(p)}</div><div class="op-eq">${p.equip.map(k => miniItem(k, p)).join('') || '<span class="vazio">sem itens</span>'}</div></div>`;
 }
 function sombraPilha(n) {
   const k = Math.min(10, Math.ceil(n / 4)), s = [];
@@ -626,7 +630,7 @@ function desenharEu(m) {
   set($('euFicha'), `<div class="fic-top">${avatarHTML(p, 'g')}<div class="nvg grande" data-nv="${m}">${p.nivel}<small>nível</small></div>
     <div class="fic-nome"><b>${esc(p.nome)}</b><div class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)} <small>· fuga +${R.bonusFuga(E, m)}</small></div></div></div>
     <div class="conta" title="Como sua força é calculada">${esc(contaForca(m))}</div>
-    <div class="op-id">${minhas.map(([q, k]) => `<span class="clic" onclick="menuIdentidade('${q}','${k.id}')">${mini(k)} ${esc(k.nome)}</span>`).join('') || '<span class="vazio">sem classe nem raça</span>'}${marcasHTML(p)}</div>
+    <div class="op-id">${duplaHTML(p)}${minhas.map(([q, k]) => `<span class="clic" onclick="menuIdentidade('${q}','${k.id}')">${mini(k)} ${esc(k.nome)}</span>`).join('') || (p.super || p.mestico ? '' : '<span class="vazio">sem classe nem raça</span>')}${marcasHTML(p)}</div>
     <div class="acoes" id="acoes">${ac}${!E.fim && !E.combate && !E.partilha ? '<button onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 Trocar</button>' : ''}</div><div class="trocasV">${htmlTrocas(m)}</div>`);
   set($('euEquip'), htmlBoneco(p));
   const lim = R.limiteMao(p);
@@ -670,7 +674,7 @@ function destaque(m, p, k) {
   if (k.tipo === 'nivel') return p.nivel < meta() - 1;
   if (k.tipo === 'monstro') return minha && E.fase === 'porta2';
   if (k.ef === 'dado' || k.ef === 'fumaca') return !!(c && R.saidasFuga(E, m));
-  if (k.ef === 'super' || k.ef === 'mestico') return !R.emCombate(E, m) && !p[k.ef] && (k.ef === 'super' ? p.classes : p.racas).length > 0;
+  if (k.ef === 'super' || k.ef === 'mestico') return !R.emCombate(E, m) && !p[k.ef];
   if (c && c.fuga) return ['amizade', 'lampada', 'polimorfo'].includes(k.ef);
   if (c && ['reforco', 'errante'].includes(k.tipo)) return true;
   if (c && k.tipo === 'uso' && !['anel', 'dado', 'bau', 'roubaNivel'].includes(k.ef)) return true;
@@ -1256,7 +1260,9 @@ function verMarca(i, k) {
   const p = E && E.jog[i]; if (!p) return;
   const x = MARCAS[k], c = x ? (p.marcas || {})[k] : p[k], eu_ = i === meu();
   if (!x && !c) return;
-  abrir(`<h3>${x ? x[0] + ' Efeito em ' : ''}${eu_ ? 'você' : esc(p.nome)}</h3>${c ? cartaHTML(c, 'g') : ''}${x ? `<p class="marcaTxt"><b>${x[2]}</b><br>Dura ${x[3]}.</p>` : ''}<div class="op"><button onclick="fechar()">Fechar</button></div>`);
+  // carta que libera duas classes ou raças: diz o que a pessoa tem agora
+  const sp = k === 'super', L = sp ? p.classes : p.racas, q = sp ? 'classes' : 'raças', dupla = !x && `<p class="marcaTxt"><b>${eu_ ? 'Você pode' : esc(p.nome) + ' pode'} ter duas ${q} por causa desta carta.</b><br>${L.length ? 'Agora: ' + L.map(z => esc(z.nome)).join(' e ') + '.' : `Ainda não tem nenhuma ${sp ? 'classe' : 'raça'}.`}</p>`;
+  abrir(`<h3>${x ? x[0] + ' Efeito em ' : ''}${eu_ ? 'você' : esc(p.nome)}</h3>${c ? cartaHTML(c, 'g') : ''}${x ? `<p class="marcaTxt"><b>${x[2]}</b><br>Dura ${x[3]}.</p>` : dupla}<div class="op"><button onclick="fechar()">Fechar</button></div>`);
 }
 function verDescarte(qual) {
   const q = qual || (E.descPorta.length || !E.descTes.length ? 'porta' : 'tes'), L = q === 'porta' ? E.descPorta : E.descTes;
@@ -1281,7 +1287,7 @@ function verJogador(i) {
   abrir(`<div class="perfilJ"><button class="figBt" onclick="verSkin(${i})" title="Ver o personagem em tamanho grande">${figHTML(p, i, 'gr')}<small>🔍 ampliar</small></button><div><h3>${esc(p.nome)} ${p.sexo === 'f' ? '♀' : '♂'} — nível ${p.nivel}</h3><p class="sub">💪 ${esc(contaForca(i) || 'Força ' + R.forcaJog(E, i))}<br>${p.mao.length} ${p.mao.length === 1 ? 'carta' : 'cartas'} na mão${p.bot && !p.ausente ? `<br>${Sabor.perso(R.personalidade(p))[0]} Bot ${Sabor.perso(R.personalidade(p))[1]}. ${Sabor.perso(R.personalidade(p))[2]}` : ''}</p></div></div>
   <div class="grade">${[...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : [])].map(k => cartaHTML(k, 'clic', amp(k))).join('')}
     ${p.equip.map(k => `<div class="itemSlot">${cartaHTML(k, 'clic' + (R.reqOk(p, k) ? '' : ' inativo'), amp(k))}<small>${slotDe(k)}${R.reqOk(p, k) ? '' : ' · não conta'}</small></div>`).join('')}
-    ${!p.classes.length && !p.racas.length && !p.equip.length ? '<p class="tag">Nada na mesa.</p>' : ''}</div>
+    ${!p.classes.length && !p.racas.length && !p.super && !p.mestico && !p.equip.length ? '<p class="tag">Nada na mesa.</p>' : ''}</div>
   ${Object.keys(MARCAS).some(k => p[k]) ? `<p class="efeitosJ"><b>Efeitos:</b> ${marcasHTML(p)}</p>` : ''}
   <div class="op">${i !== meu() && meu() >= 0 && !E.fim ? `<button class="pri" ${E.combate ? 'disabled title="Não dá para trocar durante uma luta"' : ''} onclick="novaTroca(${i})">🔄 Propor troca</button>` : ''}<button onclick="fechar()">Fechar</button></div>`);
 }
@@ -1369,12 +1375,10 @@ function menuMao(id) {
         if (its.length) b += '<p class="sub">Prender em qual item?</p>' + its.map(x => botao(`${mini(x)} ${esc(x.nome)}${x.bonus ? ' +' + x.bonus : ''} <small>${p.mao.includes(x) ? 'da mão' : R.reqOk(p, x) ? 'na mesa' : 'parado na mesa'}</small>`, { t: 'jogar', id, item: x.id }, falta(x) ? 'pri' : '')).join(''); else motivo = 'Você não tem item para prender o Jeitinho.';
       }
       else if (k.ef === 'super' || k.ef === 'mestico') {
-        // só entra quando já existe uma classe (ou raça) na mesa
-        const sp = k.ef === 'super', tem = (sp ? p.classes : p.racas).length;
+        const sp = k.ef === 'super';
         if (part) motivo = 'Não dá para jogar no meio da luta.';
         else if (p[k.ef]) motivo = 'Você já tem essa carta na mesa.';
-        else if (!tem) motivo = sp ? 'Você ainda não tem classe. O Super-Herói só entra quando você já tem uma classe na mesa: aí passa a poder ter duas. Guarde a carta até lá.' : 'Você ainda não tem raça (todo mundo começa Humano, que não conta). O Mestiço só entra quando você já tem uma raça na mesa: aí passa a poder ter duas. Guarde a carta até lá.';
-        else b += botao(sp ? 'Jogar (libera a 2ª classe)' : 'Jogar (libera a 2ª raça)', { t: 'jogar', id }, 'pri');
+        else b += botao(sp ? 'Jogar (pode ter 2 classes)' : 'Jogar (pode ter 2 raças)', { t: 'jogar', id }, 'pri');
       }
       else b += botao('Jogar', { t: 'jogar', id }, 'pri');
       break;
@@ -1506,7 +1510,7 @@ function mostrarRegras(voltar) {
   <p>Qualquer um pode jogar poções a favor de qualquer lado, reforçar o monstro, soltar um Monstro Errante e amaldiçoar alguém a qualquer hora.</p>
   <h4>Itens</h4><p>1 na cabeça, 1 armadura, 1 nos pés, até 2 mãos, e só 1 item grande (Anão pode mais). Item com requisito só conta para quem cumpre. O <b>Jeitinho</b> fica preso a um item e libera tudo isso para ele, até o item ser descartado, vendido, trocado ou roubado.</p>
   <h4>Classes e raças</h4><p>${Object.values(R.CLASSES).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p><p>${Object.values(R.RACAS).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p>
-  <p>Super-Herói permite duas classes; Mestiço, duas raças (só entram quando você já tem uma classe ou raça na mesa). Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p>
+  <p>Super-Herói permite duas classes; Mestiço, duas raças (entram a qualquer hora fora da luta e ficam na mesa, mesmo que você ainda não tenha classe ou raça). Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p>
   <h4>Controles</h4><p>Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela.</p>
   <h4>Créditos</h4><p class="creditos">Ilustrações: geradas com IA (Thrixel). Ícones: game-icons.net (CC BY 3.0). Sons e músicas: Kenney.nl, rubberduck, RandomMind (CC0).</p></div>
   <div class="op"><button onclick="${voltar || !E ? 'telaInicio()' : 'fechar()'}">Voltar</button></div>`);

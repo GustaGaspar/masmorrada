@@ -91,8 +91,8 @@ const RACAS = {
 const ESPECIAIS = [
   ['Monstro Errante', 'errante', '🚪', 'Jogue junto com um monstro da sua mão: ele entra no combate de alguém.'],
   ['Monstro Errante', 'errante', '🚪', 'Jogue junto com um monstro da sua mão: ele entra no combate de alguém.'],
-  ['Super-Herói', 'super', '🦸', 'Jogue quando já tiver uma classe: você passa a poder ter duas ao mesmo tempo (fica com as vantagens das duas).'],
-  ['Mestiço', 'mestico', '🧬', 'Jogue quando já tiver uma raça: você passa a poder ter duas ao mesmo tempo (fica com as vantagens das duas).'],
+  ['Super-Herói', 'super', '🦸', 'Fica na sua mesa, mesmo sem classe ainda: você pode ter duas classes ao mesmo tempo, com as vantagens das duas.'],
+  ['Mestiço', 'mestico', '🧬', 'Fica na sua mesa, mesmo sem raça ainda: você pode ter duas raças ao mesmo tempo, com as vantagens das duas.'],
   ['Milagre Divino', 'milagre', '🙏', 'Todo Clérigo sobe 1 nível na hora (pode até vencer com isso).'],
   ['Jeitinho', 'jeitinho', '🤞', 'Prenda em um item seu, da mão ou já na mesa. Ele ignora classe, raça e sexo e não conta nos limites: vale 3ª arma, 2º capacete ou 2º item grande. Use a qualquer hora, até na luta. Fica preso até o item sair.'],
   ['Monstro Errante', 'errante', '🚪', 'Jogue junto com um monstro da sua mão: ele entra no combate de alguém.'],
@@ -439,8 +439,8 @@ function aplicarMal0(E, j, mal, ehMaldicao) {
   if (mal.item && p.equip.length) perder(p.equip[Math.random() * p.equip.length | 0]);
   if (mal.mao && p.mao.length) { p.mao.forEach(c => descartar(E, c)); log(E, `${p.nome} descartou a mão inteira (${p.mao.length}).`); p.mao = []; }
   if (mal.cartas) { let k = 0; for (let i = 0; i < mal.cartas && p.mao.length; i++, k++) descartar(E, p.mao.splice(Math.random() * p.mao.length | 0, 1)[0]); if (k) log(E, `${p.nome} descartou ${k} ${k > 1 ? 'cartas' : 'carta'} ao acaso.`); }
-  if (mal.classe && p.classes.length) { const k = p.classes.pop(); descartar(E, k); log(E, `${p.nome} esqueceu que era ${k.nome}.`); if (!p.classes.length && p.super) { descartar(E, p.super); p.super = null; } }
-  if (mal.raca && p.racas.length) { const k = p.racas.pop(); descartar(E, k); log(E, `${p.nome} deixou de ser ${k.nome}.`); if (!p.racas.length && p.mestico) { descartar(E, p.mestico); p.mestico = null; } }
+  if (mal.classe && p.classes.length) { const k = p.classes.pop(); descartar(E, k); log(E, `${p.nome} esqueceu que era ${k.nome}.`); }
+  if (mal.raca && p.racas.length) { const k = p.racas.pop(); descartar(E, k); log(E, `${p.nome} deixou de ser ${k.nome}.`); }
   if (mal.sexo) { p.sexo = p.sexo === 'm' ? 'f' : 'm'; p.penal = -5; log(E, `${p.nome} trocou de sexo e terá −5 na próxima luta.`); }
   if (mal.galinha) { p.galinha = true; log(E, `🐓 Uma galinha pousou na cabeça de ${p.nome}: −1 em todas as lutas.`); }
   if (mal.espelho) { p.espelho = true; log(E, `🪞 Na próxima luta de ${p.nome} só conta o nível.`); }
@@ -652,8 +652,6 @@ function aplicar0(E, a, agora) {
         if (emCombate(E, j)) return 'não no meio da luta';
         const lista = a.qual === 'raca' ? p.racas : p.classes, x = tirar(lista, a.id); if (!x) return 'não tem';
         descartar(E, x); log(E, `${p.nome} largou ${x.nome}.`);
-        if (!p.classes.length && p.super) { descartar(E, p.super); p.super = null; }
-        if (!p.racas.length && p.mestico) { descartar(E, p.mestico); p.mestico = null; }
         return '';
       }
       case 'vender': {
@@ -827,9 +825,8 @@ function aplicar0(E, a, agora) {
       case 'especial': {
         if (x.ef === 'super' || x.ef === 'mestico') {
           if (emCombate(E, j)) return 'não no meio da luta';
-          const k = x.ef === 'super' ? 'super' : 'mestico', lista = x.ef === 'super' ? p.classes : p.racas;
+          const k = x.ef === 'super' ? 'super' : 'mestico';
           if (p[k]) return 'você já tem essa carta';
-          if (!lista.length) return x.ef === 'super' ? 'precisa ter uma classe' : 'precisa ter uma raça';
           usar(); p[k] = x; log(E, `${x.e} ${p.nome} jogou ${x.nome}: agora pode ter duas ${x.ef === 'super' ? 'classes' : 'raças'}.`); return '';
         }
         if (x.ef === 'milagre') { usar(); log(E, `${p.nome} jogou ${x.nome}.`); milagre(); descartar(E, x); return ''; }
@@ -1178,8 +1175,7 @@ function botTurno(E, j) {
   const eq = botEquipar(E, j); if (eq) return eq;
   const cl = p.mao.find(k => k.tipo === 'classe' && !temCl(p, k.cl)); if (cl && p.classes.length < maxClasses(p)) return { t: 'jogar', j, id: cl.id };
   const ra = p.mao.find(k => k.tipo === 'raca' && !temRa(p, k.ra)); if (ra && p.racas.length < maxRacas(p)) return { t: 'jogar', j, id: ra.id };
-  const outroCl = p.mao.some(k => k.tipo === 'classe' && !temCl(p, k.cl)), outraRa = p.mao.some(k => k.tipo === 'raca' && !temRa(p, k.ra));
-  const sp = p.mao.find(k => (k.ef === 'super' && p.classes.length && !p.super && outroCl) || (k.ef === 'mestico' && p.racas.length && !p.mestico && outraRa));
+  const sp = p.mao.find(k => (k.ef === 'super' && !p.super) || (k.ef === 'mestico' && !p.mestico));
   if (sp) return { t: 'jogar', j, id: sp.id };
   const mil = p.mao.find(k => k.ef === 'milagre');
   if (mil && temCl(p, 'clerigo') && !outros.some(i => temCl(E.jog[i], 'clerigo') && E.jog[i].nivel >= mt - 1)) return { t: 'jogar', j, id: mil.id };

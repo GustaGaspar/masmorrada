@@ -30,7 +30,7 @@ function acharCenas(a, ev) {
     else if ((x = l.match(/^🧰 .+ abriu um (.+) e pegou (\d+) tesouros\.$/))) add('bau', saiu(i, ef('bau')), `🧰 ${nm(i)} usou ${x[1]}!`, `Pegou ${x[2]} tesouros.`, { n: +x[2] });
     else if ((x = l.match(/^🫴 .+ pegou emprestado um nível de (.+)\.$/))) { const q = E.jog.findIndex(p => p.nome === x[1]); if (q >= 0) add('nivelDe', saiu(i, ef('roubaNivel')), `🫴 ${nm(i)} pegou um nível de ${nmin(q)}!`, `${nm(i)} sobe 1 nível e ${nmin(q)} desce 1.`, { q }); }
     else if ((x = l.match(/^🤞 .+ deu um jeitinho e (equipou|liberou) (.+)\.$/))) add('jeito', saiu(i, ef('jeitinho')), `🤞 ${nm(i)} deu um jeitinho!`, `Agora pode usar ${x[2]}, mesmo sem poder.`, { item: E.jog[i].equip.find(k => k.jeitinho && k.nome === x[2]) });
-    else if (/ jogou .+: agora pode ter duas (classes|raças)\.$/.test(l)) { const s = / classes\.$/.test(l); add('duplo', saiu(i, ef('super', 'mestico')), `✨ ${nm(i)} agora pode ter duas ${s ? 'classes' : 'raças'}!`, s ? 'Vale até perder a carta ou a classe.' : 'Vale até perder a carta ou a raça.'); }
+    else if (/ jogou .+: agora pode ter duas (classes|raças)\.$/.test(l)) { const s = / classes\.$/.test(l); add('duplo', saiu(i, ef('super', 'mestico')), `✨ ${nm(i)} agora pode ter duas ${s ? 'classes' : 'raças'}!`, 'A carta fica na mesa: toque nela para ver.'); }
     else if (/ agora é .+\.$/.test(l)) { const k = saiu(i, q => q.tipo === 'classe' || q.tipo === 'raca'); if (k) add('virou', k, `${nm(i)} virou ${k.nome}!`, k.txt); }
     else if (/ abriu a porta: [^(]+!$| jogou [^:]+\.$/.test(l)) {
       const k = E.descPorta.find(q => q.ef === 'milagre'); if (!k || !(l.endsWith(`: ${k.nome}!`) || l.endsWith(` jogou ${k.nome}.`))) continue;

@@ -123,15 +123,16 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && B.mao.includes(cl) && !A.mao.includes(cl), 'classe mudou de mão');
   ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [ra.id], quero: [it.id] }, 0) === '' && R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && B.mao.includes(ra) && A.mao.includes(it), 'raça trocada por item');
 }
-// Mestiço: só entra com uma raça na mesa
+// Mestiço: entra mesmo sem raça e fica pronto para receber duas
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), p = E.jog[0], me = pegar(E, k => k.ef === 'mestico');
   p.racas = []; p.mao = [me];
-  ok(R.aplicar(E, { t: 'jogar', j: 0, id: me.id }, 0) !== '' && p.mao.includes(me), 'Mestiço sem raça fica na mão');
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: me.id }, 0) === '' && p.mestico === me && R.maxRacas(p) === 2, 'Mestiço entra sem raça');
   virar(E, 0, 'raca', 'elfo');
-  ok(R.aplicar(E, { t: 'jogar', j: 0, id: me.id }, 0) === '' && p.mestico === me && R.maxRacas(p) === 2, 'Mestiço entra com uma raça');
   const an = pegar(E, k => k.ra === 'anao'); p.mao.push(an);
   ok(R.aplicar(E, { t: 'jogar', j: 0, id: an.id }, 0) === '' && p.racas.length === 2, 'segunda raça com o Mestiço');
+  p.racas.slice().forEach(k => R.aplicar(E, { t: 'abandonar', j: 0, qual: 'raca', id: k.id }, 0));
+  ok(!p.racas.length && p.mestico === me, 'Mestiço continua na mesa sem raça');
 }
 // proposta de troca parada não trava os bots numa luta
 {

@@ -406,3 +406,4 @@ button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:
 .c-anel .cH::after{content:'';position:absolute;inset:-4% -12%;border-radius:50%;border:4px solid #a9e2ff;background:radial-gradient(circle,transparent 55%,rgba(140,215,255,.45));box-shadow:0 0 26px #7ccfff}
 @media (max-width:700px){.cenC .fumP{height:auto;flex-wrap:wrap}.cenC .fumP .carta{display:block;--w:min(150px,20vh)}.cenC .fumH{height:var(--fh)}.fumP.n1 .cM .mq{width:52vw;height:36vw}.fumP.n2 .mq,.fumP.n3 .mq,.fumP.n4 .mq{width:38vw;height:27vw}.cM s{font-size:30px}.cenC>b{-webkit-text-stroke-width:6px}}
 @media (min-width:1900px) and (min-height:950px){.cenC{zoom:1.45}}
+button.chip.dupla{background:#3a2a5e;border-color:#b994ff;color:#efe4ff;white-space:nowrap;flex:none}
