@@ -70,7 +70,7 @@ select,input:not([type=checkbox]):not([type=radio]){font-family:var(--txtf);font
 .flut{font-family:var(--tit);font-size:38px}
 
 /* tela inicial */
-#capa{position:fixed;inset:0;z-index:5;background:#0b0705 url(img/ui/capa.webp?v=1) center/cover;transition:opacity .6s;pointer-events:none}
+#capa{position:fixed;inset:0;z-index:5;background:#0b0705 url(img/ui/capa.webp?v=2) center/cover;transition:opacity .6s;pointer-events:none}
 body.jogando #capa{opacity:0}
 body:not(.jogando) #fundo{background:rgba(5,2,1,.28)}
 .logo{font-size:58px!important;margin:0 0 4px!important;text-shadow:none!important}
@@ -237,7 +237,7 @@ body:not(.jogando) #fundo{background:rgba(5,2,1,.28)}
   .portao{width:min(66vw,250px)}.portao.clic~.dica.grande,.varios .conta{display:none}.aberta{width:calc(100% - 14px)}.aberta .quadro{height:20vh}.aberta small{display:none}.dica.grande{font-size:14.5px}
   .fic-nome b{font-size:15px}.slot>span{font-size:9.5px}
   #narrador{left:8px;font-size:14.5px}
-  .logo{font-size:40px!important}#capa{background:#0b0705 url(img/ui/capa.webp?v=1) 50% -34px/auto 34vh no-repeat}
+  .logo{font-size:40px!important}#capa{background:#0b0705 url(img/ui/capa.webp?v=2) 50% -34px/auto 34vh no-repeat}
   #capa::after{content:"";position:absolute;left:0;right:0;top:calc(24vh - 34px);height:10.2vh;background:linear-gradient(180deg,transparent,#0b0705)}
   body:not(.jogando) #fundo{align-items:flex-end}#caixa{padding:16px 14px}
   .estado{font-size:14.5px}.mq{width:130px;height:92px}#fuga img{height:100px}
@@ -354,3 +354,9 @@ button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:
 @keyframes auraLuta{from{opacity:0}to{opacity:1}}
 @media (max-width:700px){.lanceQ{font-size:17px}}
 @media (prefers-reduced-motion:reduce){.quadro.comFuria::after,.quadro.comFraq::after{animation:none}}
+/* platina: o contorno brilha com as cores do arco-íris girando */
+.fig.aura-platina.aura-platina.aura-platina{filter:drop-shadow(-4px 0 5px #ff3b3b) drop-shadow(0 -4px 5px #f7f03a) drop-shadow(4px 0 5px #35c8ff);animation:arcoIris 5s linear infinite}
+.palcoH .fig.aura-platina.aura-platina.aura-platina{animation:respiraH 3.4s ease-in-out infinite,arcoIris 5s linear infinite}
+@keyframes arcoIris{0%{filter:drop-shadow(-4px 0 5px #ff3b3b) drop-shadow(0 -4px 5px #f7f03a) drop-shadow(4px 0 5px #35c8ff)}16.67%{filter:drop-shadow(-4px 0 5px #ffb020) drop-shadow(0 -4px 5px #3ee05a) drop-shadow(4px 0 5px #b04cff)}33.33%{filter:drop-shadow(-4px 0 5px #f7f03a) drop-shadow(0 -4px 5px #35c8ff) drop-shadow(4px 0 5px #ff3b3b)}50%{filter:drop-shadow(-4px 0 5px #3ee05a) drop-shadow(0 -4px 5px #b04cff) drop-shadow(4px 0 5px #ffb020)}66.67%{filter:drop-shadow(-4px 0 5px #35c8ff) drop-shadow(0 -4px 5px #ff3b3b) drop-shadow(4px 0 5px #f7f03a)}83.33%{filter:drop-shadow(-4px 0 5px #b04cff) drop-shadow(0 -4px 5px #ffb020) drop-shadow(4px 0 5px #3ee05a)}100%{filter:drop-shadow(-4px 0 5px #ff3b3b) drop-shadow(0 -4px 5px #f7f03a) drop-shadow(4px 0 5px #35c8ff)}}
+.conq.plat b{background:linear-gradient(90deg,#ff6b6b,#ffc04a,#f2ee60,#5fe67a,#5cccff,#c37bff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+@media (prefers-reduced-motion:reduce){.fig.aura-platina.aura-platina.aura-platina{animation:none}}

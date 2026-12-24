@@ -227,22 +227,26 @@ function htmlFimExtra() {
 const CONQ = [
   ['ouro', '🏆', 'Campeão', 'Vença 1 partida', 'vitorias', 1], ['fogo', '🐲', 'Mata-Chefe', 'Derrote um monstro de nível 14 ou mais', 'chefes', 1],
   ['gelo', '🏃', 'Fujão Profissional', 'Fuja 10 vezes', 'fugas', 10], ['sombra', '😈', 'Amigo da Onça', 'Atrapalhe 10 vezes', 'traicoes', 10], ['trevo', '🤝', 'Mão Amiga', 'Ajude em 5 lutas', 'ajudas', 5],
+  ['platina', '👑', 'Platina', 'Desbloqueie todas as outras conquistas', 'todas', 5],
 ];
-const NOME_AURA = { ouro: 'Aura de ouro', fogo: 'Aura de fogo', gelo: 'Aura de gelo', sombra: 'Aura das sombras', trevo: 'Aura da sorte' };
+// quanto já fez de uma conquista; a platina conta as outras prontas
+const feito = (T, c) => c[4] === 'todas' ? CONQ.filter(o => o[4] !== 'todas' && (T[o[4]] || 0) >= o[5]).length : T[c[4]] || 0;
+const NOME_AURA = { ouro: 'Aura de ouro', fogo: 'Aura de fogo', gelo: 'Aura de gelo', sombra: 'Aura das sombras', trevo: 'Aura da sorte', platina: 'Aura arco-íris' };
 function conquista(k, n, nivel) {
-  const T = LER('feitos', {}), antes = CONQ.filter(c => (T[c[4]] || 0) >= c[5]).length;
+  const T = LER('feitos', {}), antes = CONQ.filter(c => feito(T, c) >= c[5]);
   T[k] = (T[k] || 0) + n; if (nivel >= 14) T.chefes = (T.chefes || 0) + 1;
   GUARDAR('feitos', T);
-  const L = CONQ.filter(c => (T[c[4]] || 0) >= c[5]);
-  if (L.length > antes) { const c = CONQ.find(c => (c[4] === k || (c[4] === 'chefes' && nivel >= 14)) && T[c[4]] === c[5]); if (c) anunciar(`🏅 ${c[2]}`, `Conquista nova! Liberou: ${NOME_AURA[c[0]]}. Use em Conquistas, no menu.`, 'bom'); }
+  const novas = CONQ.filter(c => feito(T, c) >= c[5] && !antes.includes(c)), plat = novas.some(c => c[0] === 'platina');
+  novas.filter(c => c[0] !== 'platina').forEach(c => anunciar(`🏅 ${c[2]}`, `Conquista nova! Liberou: ${NOME_AURA[c[0]]}. Use em Conquistas, na tela inicial.`, 'bom'));
+  if (plat) anunciar('👑 Platina!', 'Você completou todas as conquistas! Liberou: Aura arco-íris. Use em Conquistas, na tela inicial.', 'bom');
 }
-const temAura = v => { const c = CONQ.find(x => x[0] === v); return !!c && (LER('feitos', {})[c[4]] || 0) >= c[5]; };
+const temAura = v => { const c = CONQ.find(x => x[0] === v); return !!c && feito(LER('feitos', {}), c) >= c[5]; };
 const minhaAura = () => { const v = LER('aura', ''); return temAura(v) ? v : ''; };
 function telaConquistas() {
   const T = LER('feitos', {}), at = minhaAura(), eu_ = { nome: localStorage.getItem('masmorrada.nome') || 'Você', sexo: localStorage.getItem('masmorrada.sexo') || 'm' };
   abrir(`<h3>🏅 Conquistas</h3><p class="sub">Cada conquista libera uma aura para o seu herói. É só enfeite, não dá vantagem.</p><div class="conqs">
   <button class="conq ${at ? '' : 'on'}" onclick="usarAura('')">${figHTML(eu_, 'x')}<b>Sem aura</b></button>
-  ${CONQ.map(([v, e, t, d, k, n]) => { const q = Math.min(n, T[k] || 0), ok = q >= n; return `<button class="conq ${at === v ? 'on' : ''}" ${ok ? '' : 'disabled'} onclick="usarAura('${v}')">${figHTML({ ...eu_, visual: v }, 'x')}<b>${e} ${t}</b><small>${d}</small><small>${ok ? NOME_AURA[v] : `${q} de ${n}`}</small></button>`; }).join('')}</div>
+  ${CONQ.map(([v, e, t, d, k, n]) => { const q = Math.min(n, feito(T, [v, e, t, d, k, n])), ok = q >= n; return `<button class="conq ${v === 'platina' ? 'plat' : ''} ${at === v ? 'on' : ''}" ${ok ? '' : 'disabled'} onclick="usarAura('${v}')">${figHTML({ ...eu_, visual: v }, 'x')}<b>${e} ${t}</b><small>${d}</small><small>${ok ? NOME_AURA[v] : `${q} de ${n}`}</small></button>`; }).join('')}</div>
   <div class="op"><button onclick="telaInicio()">Voltar</button></div>`);
   $('caixa').classList.add('larga');
 }

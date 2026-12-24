@@ -32,7 +32,7 @@ const ARMADURAS = {
   'Armadura de Papelão': ['#c89a5c', 'caixa'], 'Cota de Tampinhas': ['#aab4be', 'malha'], 'Armadura Brilhante': ['#ffd45a', 'placa'], 'Moletom do Herói': ['#e05a3a', 'moletom'],
   'Vestido de Gala Blindado': ['#e05aa8', 'vestido'], 'Túnica Sagrada': ['#f4f0e0', 'tunica'], 'Colete de Couro Velho': ['#a86a3a', 'colete'],
 };
-const VISUAIS = { ouro: '#ffd45a', fogo: '#ff6a2a', gelo: '#8adcff', sombra: '#9a5ae0', trevo: '#5ae06a' };
+const VISUAIS = { ouro: '#ffd45a', fogo: '#ff6a2a', gelo: '#8adcff', sombra: '#9a5ae0', trevo: '#5ae06a', platina: '#ff8ad0' };
 
 function heroi(p, o) {
   o = o || {};

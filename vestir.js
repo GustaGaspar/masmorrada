@@ -51,12 +51,13 @@ const Vestir = (() => {
     'Arco de Folhas': [290, .47, .5, 0], 'Machado Enorme': [300, .5, .66, 158], 'Lança Comprida': [385, .24, .58, 4], 'Taco de Golfe': [0, .8, .9, 170, 1.7], 'Cajado de Vassoura': [345, .5, .6, 4], 'Marreta de Obra': [290, .5, .66, 158],
   };
   const GRANDES = { 'Escada Dobrável': 185, 'Pônei de Guerra': 175, 'Canhão de Confete': 140, 'Carrinho de Mão Blindado': 125 };
-  const V = '.webp?v=' + PECAS.V, base = (n, r) => PintUI.BASE + 'img/herois/' + n + (r ? '-r' : '') + V;
+  const V = '.webp?v=' + PECAS.V, base = (n, r) => PintUI.BASE + (r ? 'img/herois/' + n + '-r' : 'img/herois-g/' + n) + V;
+  const E = 2; // a figura é montada no dobro do tamanho para ficar nítida em tela grande
   const imgs = new Map(), prontos = new Map(), fazendo = new Map(), ultimo = new Map();
   const img = u => { if (!imgs.has(u)) imgs.set(u, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; })); return imgs.get(u); };
-  const peca = n => { const p = PECAS.pecas[n]; return p ? img(PintUI.BASE + 'img/vestir/' + p[0] + V) : Promise.resolve(null); };
+  const peca = n => { const p = PECAS.pecas[n]; return p ? img(PintUI.BASE + 'img/vestir-g/' + p[0] + V) : Promise.resolve(null); };
   const chave = p => [figNome(p), ...(p.equip || []).map(k => k.nome), p.galinha ? 'galinha' : ''].join('|');
-  const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; return [c, x]; };
+  const tela = (w, h, e = 1) => { const c = document.createElement('canvas'); c.width = w * e; c.height = h * e; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.scale(e, e); return [c, x]; };
   // frente da peça: sem a parte de dentro (que é desenhada atrás do corpo)
   const frentes = new Map();
   function frente(n, im, furo) {
@@ -68,11 +69,11 @@ const Vestir = (() => {
   function moldar(x, im, L) {
     const W = im.width, H = im.height, n = L.length, k0 = (L[1][3] - L[0][3]) / (L[1][0] - L[0][0]), k1 = (L[n - 1][3] - L[n - 2][3]) / (L[n - 1][0] - L[n - 2][0]);
     const ini = Math.floor(L[0][3] - L[0][0] * k0), fim = Math.ceil(L[n - 1][3] + (1 - L[n - 1][0]) * k1);
-    for (let y = ini; y < fim; y++) {
+    for (let y = ini; y < fim; y += 1 / E) {
       let i = 0; while (i < n - 2 && y > L[i + 1][3]) i++;
-      const a = L[i], b = L[i + 1], t = (y - a[3]) / (b[3] - a[3]), u = Math.max(0, Math.min(1, t)), v = a[0] + (b[0] - a[0]) * t, m = j => a[j] + (b[j] - a[j]) * u, passo = (b[0] - a[0]) / (b[3] - a[3]) * H, sy = v * H;
+      const a = L[i], b = L[i + 1], t = (y - a[3]) / (b[3] - a[3]), u = Math.max(0, Math.min(1, t)), v = a[0] + (b[0] - a[0]) * t, m = j => a[j] + (b[j] - a[j]) * u, passo = (b[0] - a[0]) / (b[3] - a[3]) * H / E, sy = v * H;
       if (sy < 0 || sy + .5 > H) continue; const e = (m(5) - m(4)) / (m(2) - m(1));
-      x.drawImage(im, 0, sy, W, Math.min(Math.max(1, passo), H - sy), m(4) - m(1) * e, y, e, 1.02);
+      x.drawImage(im, 0, sy, W, Math.min(Math.max(1, passo), H - sy), m(4) - m(1) * e, y, e, 1.02 / E);
     }
   }
 
@@ -88,11 +89,11 @@ const Vestir = (() => {
     const T = md.t.length ? md.t : [[50, -42, 34], [42, -52, 42], [35, -53, 50]], lados = f => { if (f >= T[0][0]) return [T[0][1], T[0][2]]; for (let i = 1; i < T.length; i++) if (f >= T[i][0]) { const a = T[i - 1], b = T[i], t = (a[0] - f) / (a[0] - b[0]); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; } const z = T[T.length - 1]; return [z[1], z[2]]; };
     const pernas = f => md.pernas.reduce((a, b) => !a || Math.abs(b[0] - f) < Math.abs(a[0] - f) ? b : a, null), axila = Math.max(T[0][0], gola - 21), chapeus = de('cabeca'), fecha = chapeus.some(n => CABECA[n] && CABECA[n].fecha), capa = tem('Capa da Sombra');
     // corpo, com o cabelo preso quando usa capuz ou chapéu fechado
-    const [corpo, xc] = tela(LT, AT); xc.save();
+    const [corpo, xc] = tela(LT, AT, E); xc.save();
     if (capa) { xc.beginPath(); xc.rect(0, Y(gola), LT, AT); xc.ellipse(X(meio), Y((gola + 98) / 2), (cabD - cabE) / 2 + 1, h * (98 - gola) / 200 + 4, 0, 0, 7); xc.clip(); }
-    xc.drawImage(corpo0, S, S - sobe); xc.restore();
-    const [B, b] = tela(LT, AT), atras = f => { b.globalCompositeOperation = 'destination-over'; f(); b.globalCompositeOperation = 'source-over'; };
-    b.drawImage(corpo, 0, 0);
+    xc.drawImage(corpo0, S, S - sobe, PECAS.L, PECAS.A); xc.restore();
+    const [B, b] = tela(LT, AT, E), atras = f => { b.globalCompositeOperation = 'destination-over'; f(); b.globalCompositeOperation = 'source-over'; };
+    b.drawImage(corpo, 0, 0, LT, AT);
     // calçados: um para cada pé
     for (const n of pes) for (const s of [0, 1]) {
       const [e, d, yb] = md.pe[s], lar = larPe, bx = s ? 1 : -1, q = PES[n], chaoPe = Y(yb) + 2;
@@ -126,7 +127,7 @@ const Vestir = (() => {
       b.save(); b.beginPath(); const mR = (rosE + rosD) / 2, mj = queixo + (testa - queixo) * .36;
       b.moveTo(X(rosE), Y(testa)); b.lineTo(X(rosE), Y(mj)); b.quadraticCurveTo(X(rosE + 4), Y(queixo + 1), X(mR), Y(queixo - .6)); b.quadraticCurveTo(X(rosD - 4), Y(queixo + 1), X(rosD), Y(mj)); b.lineTo(X(rosD), Y(testa)); b.closePath();
       if (raca === 'anao' && sx === 'm') { const k = cl === 'clerigo' ? 1.1 : 1, z = cl === 'feiticeiro' ? BARBA.slice(0, 5) : BARBA; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(-u * k), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(u * k), Y(v))); b.closePath(); }
-      b.clip(); b.drawImage(corpo, 0, 0); b.restore();
+      b.clip(); b.drawImage(corpo, 0, 0, LT, AT); b.restore();
     }
     const mao = i => i ? M.d : M.e;
     if (capa) {
@@ -150,7 +151,7 @@ const Vestir = (() => {
     });
     if (P.Galinha) { const g = P.Galinha, w = 62 * tam, a = g.height * .72; b.drawImage(g, 0, 0, g.width, a, X(meio) - w / 2, alto - w * a / g.width + 9, w, w * a / g.width); }
     // atrás de tudo: sombra, trambolhos e a arma que não coube nas mãos
-    const [C, x] = tela(LT, AT);
+    const [C, x] = tela(LT, AT, E);
     x.fillStyle = 'rgba(0,0,0,.38)'; x.beginPath(); x.ellipse(cx, chao - 2, M.pe * .62, 8, 0, 0, 7); x.fill();
     Object.keys(GRANDES).filter(tem).forEach((n, i) => { const a = GRANDES[n], w = a / prop(n), l = i % 2 ? 1 : -1, px = cx + l * (74 + w * .3); x.drawImage(P[n], Math.max(S, Math.min(S + PECAS.L - w, px - w / 2)), chao - a + 2 - (i > 1 ? 60 : 0), w, a); });
     const arma = (y, n, m, l, solta) => {
@@ -176,21 +177,21 @@ const Vestir = (() => {
       y.drawImage(P[n], -w * gx, -a * gy, w, a); y.restore();
       if (solta || n === 'Escudo de Tampa de Lixo') return;
       // o punho fecha por cima do cabo
-      y.save(); y.beginPath(); y.ellipse(cx + m[0], chao - sobe + m[1], h * .058, h * .05, 0, 0, 7); y.clip(); y.drawImage(corpo, 0, 0); y.restore();
+      y.save(); y.beginPath(); y.ellipse(cx + m[0], chao - sobe + m[1], h * .058, h * .05, 0, 0, 7); y.clip(); y.drawImage(corpo, 0, 0, LT, AT); y.restore();
     };
     const maos = eq.filter(k => k.slot === 'mao' && P[k.nome]).sort((a, b) => !!a.jeitinho - !!b.jeitinho), segura = [], costas = [];
     let livres = 2; for (const k of maos) { if (k.maos <= livres) { livres -= k.maos; segura.push(k.nome); } else if (livres === 1 && k.maos === 2) { livres = 0; segura.push(k.nome); } else costas.push(k.nome); }
     costas.forEach((n, i) => arma(x, n, [0, -h * .55], i % 2 ? 1 : -1, true));
     segura.forEach((n, i) => arma(b, n, mao(i), i ? 1 : -1));
     if (tem('Anel Bonitinho')) { const w = 24 * tam + 4; b.drawImage(P['Anel Bonitinho'], cx + M.d[0] - w / 2, chao - sobe + M.d[1] - w * .75, w, w * prop('Anel Bonitinho')); }
-    x.drawImage(B, 0, 0);
+    x.drawImage(B, 0, 0, LT, AT);
     // encolhe um pouco só quando algo passaria do quadro (chifres, lança, molas)
-    let k = 1; try { const D = x.getImageData(0, 0, LT, AT).data; let t = AT, e = LT, d = 0; for (let j = 0; j < AT; j += 2) for (let i = 0; i < LT; i += 2) if (D[(j * LT + i) * 4 + 3] > 90) { if (j < t) t = j; if (i < e) e = i; if (i > d) d = i; } k = Math.max(.8, Math.min(1, (PECAS.CHAO - 3) / (chao - t), (PECAS.L / 2 - 2) / Math.max(cx - e, d - cx))); } catch (e) { /* aberto direto do arquivo */ }
-    const [f, xf] = tela(PECAS.L, PECAS.A); xf.drawImage(C, PECAS.L / 2 - cx * k, PECAS.CHAO - chao * k, LT * k, AT * k);
+    let k = 1; try { const D = x.getImageData(0, 0, LT * E, AT * E).data; let t = AT, e = LT, d = 0; for (let j = 0; j < AT; j += 2) for (let i = 0; i < LT; i += 2) if (D[(j * LT * E + i) * E * 4 + 3] > 90) { if (j < t) t = j; if (i < e) e = i; if (i > d) d = i; } k = Math.max(.8, Math.min(1, (PECAS.CHAO - 3) / (chao - t), (PECAS.L / 2 - 2) / Math.max(cx - e, d - cx))); } catch (e) { /* aberto direto do arquivo */ }
+    const [f, xf] = tela(PECAS.L, PECAS.A, E); xf.drawImage(C, PECAS.L / 2 - cx * k, PECAS.CHAO - chao * k, LT * k, AT * k);
     const url = (t, q) => new Promise(ok => t.toBlob(b => ok(URL.createObjectURL(b)), 'image/webp', q));
     // retrato: a cabeça já com o chapéu
     const [r, xr] = tela(144, 144), lado = h * (raca === 'gnomo' ? .52 : raca === 'anao' ? .46 : .42);
-    xr.drawImage(C, X(meio) - lado / 2, Y(queixo) + h * .07 - lado, lado, lado, 0, 0, 144, 144);
+    xr.drawImage(C, (X(meio) - lado / 2) * E, (Y(queixo) + h * .07 - lado) * E, lado * E, lado * E, 0, 0, 144, 144);
     return [await url(f, .92), await url(r, .9)];
   }
   // devolve a figura pronta ou a última do mesmo herói, e troca na tela quando terminar

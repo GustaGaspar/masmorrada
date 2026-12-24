@@ -111,7 +111,9 @@ function cartaHTML(c, cls = '', extra = '', estilo = '') {
   const info = mon ? [`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`, `⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`, c.mv ? '💀 morto-vivo' : ''] : [c.fugaB ? `🏃 +${c.fugaB} na fuga` : '', c.valor ? `🪙 ${c.valor}` : ''];
   const fr = mon && cls === 'g' ? Sabor.frase(c.nome) : '', chips = info.filter(Boolean).map(t => `<span>${t}</span>`).join('');
   const txt = (mon ? `${c.esp ? '<b>' + esc(c.esp) + '</b> ' : ''}<i>Coisa ruim:</i> ${esc(c.txt)}` : esc(c.txt || '')) + (fr ? `<em class="cfr">“${esc(fr)}”</em>` : '');
-  const img = il ? imgArte(il, 'cimg') : `<div class="cimg emo"><span>${c.e}</span></div>`;
+  // carta grande usa a pintura grande; a pequena aparece enquanto ela carrega
+  const gr = il && (cls === 'g' || cls === 'palcoC') && Arte.pinturaGrande && Arte.pinturaGrande(c);
+  const img = gr ? `<div class="cimg" style="background-image:url('${gr}'),url('${il}')"></div>` : il ? imgArte(il, 'cimg') : `<div class="cimg emo"><span>${c.e}</span></div>`;
   return `<div class="carta ${ehTes(c) ? 'tes' : 'porta'} t-${c.tipo} ${cls}" data-cid="${c.id}" style="${st}" ${extra} title="${esc(c.nome)}">${img}${badge}${c.jeitinho ? '<div class="cjt" title="Com Jeitinho">🤞</div>' : ''}<div class="ctp">${TIPO[c.tipo] || ''}</div>
     <div class="cp"><div class="cn">${esc(c.nome)}</div><div class="cs">${curto(c)}</div><div class="ct">${chips ? `<div class="ci">${chips}</div>` : ''}${txt}</div></div></div>`;
 }
@@ -1355,7 +1357,7 @@ function volMenu(k, v) { Som.volume(k, v / 100); $('vol_' + k).textContent = v +
 function telaMenu() {
   const on = typeof ON !== 'undefined' && ON, conv = on && !ON.host, va = velAgora(), log = document.body.classList.contains('log-aberto');
   const barra = (k, rot, off) => `<label class="cfgVol ${off ? 'off' : ''}"><span>${rot}</span><input type="range" min="0" max="100" step="5" value="${Math.round(Som.volume(k) * 100)}" oninput="volMenu('${k}',+this.value)"><b id="vol_${k}">${Math.round(Som.volume(k) * 100)}%</b></label>`;
-  abrir(`<div class="cfg"><h3>⚙️ Menu</h3>
+  abrir(`<div class="cfg"><h3>⚙️ ${E ? 'Menu' : 'Configurações'}</h3>
   <h4>Velocidade</h4><div class="cfgVel">${Object.entries(VEL).map(([k, v]) => `<button class="${k === va ? 'pri' : ''}" ${conv ? 'disabled' : ''} onclick="mudarVel('${k}');telaMenu()">${v[2]}</button>`).join('')}</div>
   <p class="sub">${conv ? 'Na sala online vale a velocidade do anfitrião.' : on ? 'Você é o anfitrião: vale para todos da sala.' : 'Tempo dos bots, das cenas e dos avisos.'}</p>
   <h4>Som</h4>${barra('musica', '🎵 Música', Som.mudo || Som.musicaOff)}${barra('efeitos', '🎺 Efeitos', Som.mudo)}
@@ -1383,7 +1385,7 @@ function telaInicio() {
   <label>Velocidade <select id="nVel" onchange="mudarVel(this.value)">${Object.entries(VEL).map(([k, v]) => `<option value="${k}" ${k === vel ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="nCurta" ${curta ? 'checked' : ''}> Partida curta (vence no nível 8)</label>
   <label class="chk"><input type="checkbox" id="nTuto" ${tutoVistos.pular ? '' : 'checked'}> Dicas de tutorial</label></div>
-  <div class="op"><button class="pri grande" onclick="iniciar()">⚔️ Jogar contra bots</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Som</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a></div>`);
+  <div class="op"><button class="pri grande" onclick="iniciar()">⚔️ Jogar contra bots</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a></div>`);
 }
 const NOMES_BOT = ['Brutus', 'Dona Zica', 'Tobias', 'Maga Lu', 'Seu Juca', 'Pipoca'];
 function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }

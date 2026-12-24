@@ -11,3 +11,4 @@ Ilustrações das cartas, versos, retratos, mesa e tocha: desenhados por código
   Crédito obrigatório: manter esta nota e citar "Ícones: game-icons.net (CC BY 3.0)" nos créditos do jogo.
 
 Pinturas em img/ (cartas e salas): geradas com IA pelo Thrixel (thrixel.com) para este jogo.
+Versões grandes ampliadas com Real-ESRGAN (github.com/xinntao/Real-ESRGAN, BSD 3-Clause).

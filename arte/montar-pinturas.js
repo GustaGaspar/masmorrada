@@ -1,5 +1,6 @@
 // Prepara as pinturas: corta em 4:3, reduz para webp e refaz a lista pinturas.js
 // Uso: node arte/montar-pinturas.js <pasta com cartas/*.png e salas/*.png>
+// As versões grandes (cena, carta ampliada, salas) saem do arte/ampliar.js, que roda antes deste.
 // O nome do arquivo é o nome da carta sem acento (ex.: vampiro-vegano.png). PLAYWRIGHT: caminho do pacote.
 const fs = require('fs'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
@@ -9,19 +10,16 @@ const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase
 const CORTE = fs.existsSync(path.join(origem, 'cortes.json')) ? JSON.parse(fs.readFileSync(path.join(origem, 'cortes.json'), 'utf8')) : {};
 (async () => {
   const B = R.baralhos(), nomes = [...new Set([...B.portas, ...B.tes].map(c => c.nome))], porSlug = new Map(nomes.map(n => [slug(n), n]));
-  // cena em tela cheia: monstros e maldições
-  const GRANDES = new Set(B.portas.filter(c => ['monstro', 'maldicao'].includes(c.tipo)).map(c => c.nome));
   const b = await chromium.launch({ headless: true });
   try {
     const p = await b.newPage();
-    for (const [sub, W, H, q, dest] of [['cartas', 640, 480, .82], ['salas', 1264, 0, .8], ['cartas', 1152, 768, .8, 'grandes']]) {
+    for (const [sub, W, H, q, dest] of [['cartas', 640, 480, .82]]) {
       const de = path.join(origem, sub), para = path.join(raiz, 'img', dest || sub);
       if (!fs.existsSync(de)) continue;
       fs.mkdirSync(para, { recursive: true });
       for (const f of fs.readdirSync(de).filter(f => f.endsWith('.png'))) {
         const s = f.slice(0, -4), sai = path.join(para, s + '.webp'), ent = path.join(de, f);
         if (sub === 'cartas' && !porSlug.has(s)) { console.log('SEM CARTA:', s); continue; }
-        if (dest && !GRANDES.has(porSlug.get(s))) continue;
         if (fs.existsSync(sai) && fs.statSync(sai).mtimeMs > fs.statSync(ent).mtimeMs && !CORTE[s]) continue;
         const d = await p.evaluate(async ([u, W, H, q, k]) => {
           const im = new Image(); im.src = u; await im.decode(); H = H || Math.round(W * im.height / im.width);

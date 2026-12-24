@@ -1,4 +1,5 @@
 // Prepara as pinturas da interface: ícones, heróis, porta, versos, capa, barra e madeira
+// Depois dele rode o arte/ampliar.js, que refaz capa, moldura e folhas no dobro do tamanho
 // Uso: node arte/montar-ui.js <pasta com ui/*.png>   (PLAYWRIGHT: caminho do pacote)
 const fs = require('fs'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
