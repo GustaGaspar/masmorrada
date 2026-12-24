@@ -468,6 +468,10 @@ function fugir(E, desc) {
 }
 // a carta doada vai para quem tem menos cartas na mão (empate: nível mais baixo, depois o próximo na mesa)
 // item na mão ou equipado
+// troca: lista de ids sem repetir (aceita um id só) e os itens dela; null se algum não está com o jogador
+const listaIds = x => [...new Set(Array.isArray(x) ? x : x ? [x] : [])];
+function itensDe(p, x) { const L = listaIds(x).map(id => acharItem(p, id)); return L.every(Boolean) ? L : null; }
+const nomesDe = L => L.map(k => k.nome).join(' + ');
 function acharItem(p, id) { return [...p.mao, ...p.equip].find(k => k.id === id && k.tipo === 'item'); }
 function tirarItem(p, k) { if (!tirar(p.mao, k.id)) tirar(p.equip, k.id); }
 function alvoCaridade(E, j) {
@@ -504,7 +508,7 @@ const maxClasses = p => p.super ? 2 : 1, maxRacas = p => p.mestico ? 2 : 1;
 function aplicar(E, a, agora) {
   const c0 = E.combate, s0 = c0 ? saldo(E) : 0;
   const r = aplicar0(E, a, agora);
-  if (!r && E.trocas && E.trocas.length) E.trocas = E.trocas.filter(t => acharItem(E.jog[t.de], t.dou) && (!t.quero || acharItem(E.jog[t.para], t.quero)));
+  if (!r && E.trocas && E.trocas.length) E.trocas = E.trocas.filter(t => itensDe(E.jog[t.de], t.dou) && itensDe(E.jog[t.para], t.quero));
   // a luta piorou: quem disse que não ajudava pode responder de novo
   if (!r && c0 && E.combate === c0 && saldo(E) < s0) { c0.voto = {}; c0.contras = {}; }
   // caridade: se a mão já cabe, passa a vez
@@ -563,13 +567,14 @@ function aplicar0(E, a, agora) {
       case 'propor': {
         if (c) return 'não dá para trocar no meio de uma luta';
         const q = E.jog[a.alvo]; if (!q || a.alvo === j) return 'escolha alguém';
-        const dou = acharItem(p, a.dou), quero = a.quero ? acharItem(q, a.quero) : null;
-        if (!dou || (a.quero && !quero)) return 'só itens podem ser trocados';
-        if (!quero && !a.presente) return 'escolha o item que você quer';
+        const dou = itensDe(p, a.dou), quero = itensDe(q, a.quero);
+        if (!dou || !quero) return 'só itens podem ser trocados';
+        if (!dou.length) return 'escolha o que você dá';
+        if (!quero.length && !a.presente) return 'escolha o item que você quer';
         const T = E.trocas || (E.trocas = []);
         if (T.some(t => t.de === j && t.para === a.alvo)) return 'você já tem uma proposta esperando resposta';
-        T.push({ id: 't' + (E.n + 1), de: j, para: a.alvo, dou: dou.id, quero: quero ? quero.id : null });
-        log(E, quero ? `🔄 ${p.nome} propôs a ${q.nome}: ${dou.nome} por ${quero.nome}.` : `🎁 ${p.nome} quer dar ${dou.nome} para ${q.nome}.`); return '';
+        T.push({ id: 't' + (E.n + 1), de: j, para: a.alvo, dou: dou.map(k => k.id), quero: quero.map(k => k.id) });
+        log(E, quero.length ? `🔄 ${p.nome} propôs a ${q.nome}: ${nomesDe(dou)} por ${nomesDe(quero)}.` : `🎁 ${p.nome} quer dar ${nomesDe(dou)} para ${q.nome}.`); return '';
       }
       case 'aceitarTroca': case 'recusarTroca': case 'cancelarTroca': {
         const T = E.trocas || [], t = T.find(x => x.id === a.id);
@@ -577,11 +582,10 @@ function aplicar0(E, a, agora) {
         E.trocas = T.filter(x => x !== t);
         if (a.t !== 'aceitarTroca') { if (a.t === 'recusarTroca') log(E, `${p.nome} recusou a troca de ${E.jog[t.de].nome}.`); return ''; }
         if (c) return 'não dá para trocar no meio de uma luta';
-        const A = E.jog[t.de], dou = acharItem(A, t.dou), quero = t.quero ? acharItem(p, t.quero) : null;
-        if (!dou || (t.quero && !quero)) return 'os itens já mudaram de lugar';
-        tirarItem(A, dou); soltarJeitinho(E, dou); p.mao.push(dou);
-        if (quero) { tirarItem(p, quero); soltarJeitinho(E, quero); A.mao.push(quero); }
-        log(E, quero ? `🔄 ${A.nome} e ${p.nome} trocaram ${dou.nome} por ${quero.nome}.` : `🎁 ${A.nome} deu ${dou.nome} para ${p.nome}.`); return '';
+        const A = E.jog[t.de], dou = itensDe(A, t.dou), quero = itensDe(p, t.quero);
+        if (!dou || !quero) return 'os itens já mudaram de lugar';
+        for (const [L, de, para] of [[dou, A, p], [quero, p, A]]) for (const k of L) { tirarItem(de, k); soltarJeitinho(E, k); para.mao.push(k); }
+        log(E, quero.length ? `🔄 ${A.nome} e ${p.nome} trocaram ${nomesDe(dou)} por ${nomesDe(quero)}.` : `🎁 ${A.nome} deu ${nomesDe(dou)} para ${p.nome}.`); return '';
       }
       case 'descartar': {
         if (E.fase === 'caridade' && minha) return 'na caridade, doe as cartas';
@@ -1150,9 +1154,10 @@ function botAgir(E, agora) {
   // bot responde propostas de troca: aceita se sai ganhando
   for (const t of E.trocas || []) {
     const q = E.jog[t.para]; if (!q.bot) continue;
-    const dou = acharItem(E.jog[t.de], t.dou), quero = t.quero && acharItem(q, t.quero);
-    const ganha = valorCarta(q, dou) - (quero ? valorCarta(q, quero) + (q.equip.includes(quero) ? 0.5 : 0) : 0);
-    return { t: ganha > 0.5 || !quero ? 'aceitarTroca' : 'recusarTroca', j: t.para, id: t.id };
+    const dou = itensDe(E.jog[t.de], t.dou), quero = itensDe(q, t.quero);
+    // do que recebe, só o melhor conta inteiro: um monte de tralha não compra um item bom
+    const vale = dou.map(k => valorCarta(q, k)).sort((a, b) => b - a), ganha = soma(vale, (v, i) => i ? v * 0.6 : v) - soma(quero, k => valorCarta(q, k) + (q.equip.includes(k) ? 0.5 : 0));
+    return { t: ganha > 0.5 || !quero.length ? 'aceitarTroca' : 'recusarTroca', j: t.para, id: t.id };
   }
   if (pv.bot && E.fase === 'caridade' && pv.mao.length) return { t: 'dar', j: v, id: lixoDe(pv).id };
   if (c) {
@@ -1168,6 +1173,6 @@ function botAgir(E, agora) {
 }
 
 const R = { baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS,
-  meta, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, acharItem, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
+  meta, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, acharItem, listaIds, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);

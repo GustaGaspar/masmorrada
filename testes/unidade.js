@@ -197,6 +197,18 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: b.id, presente: true }, 0) === '', 'presente');
   ok(R.botAgir(E, 0).t === 'aceitarTroca', 'bot aceita presente');
 }
+// troca de um por vários
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), it = () => pegar(E, k => k.tipo === 'item'), [A, B] = E.jog; A.equip = []; B.equip = [];
+  const a = it(), a2 = it(), b = it(), b2 = it(), b3 = it(); A.mao.push(a, a2); B.equip.push(b, b2); B.mao.push(b3);
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [], quero: [b.id] }, 0) !== '', 'precisa dar algo');
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [a.id], quero: [b.id, a2.id] }, 0) !== '', 'só pede o que é do outro');
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [a.id, a.id], quero: [b.id, b2.id, b3.id] }, 0) === '' && E.trocas[0].dou.length === 1, 'um por três, sem repetir');
+  const n = A.mao.length + B.mao.length + B.equip.length;
+  ok(R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && [b, b2, b3].every(k => A.mao.includes(k)) && B.mao.includes(a) && !B.equip.length && A.mao.length + B.mao.length === n, 'um por três trocado sem perder carta');
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [b.id, b2.id], quero: [a.id] }, 0) === '', 'dois por um');
+  R.aplicar(E, { t: 'descartar', j: 0, id: b2.id }, 0); ok(!E.trocas.length, 'some quando um dos itens sai');
+}
 // punhalada: uma vez em cada um que luta
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);

@@ -872,3 +872,7 @@ a.botao{display:inline-block;font:inherit;text-decoration:none;border:1px solid 
 a.botao:hover{background:linear-gradient(180deg,#6d523a,#513a27)}
 a.botao:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
 
+.oferta.troca{max-width:min(420px,92vw)}.oferta .tItem{white-space:nowrap}
+.trocasV{display:contents}
+/* no computador as propostas flutuam acima do painel, sem empurrar a mesa */
+@media (min-width:701px){.trocasV{display:flex;flex-direction:column;gap:8px;position:absolute;left:12px;bottom:calc(100% + 12px);z-index:8;width:min(400px,42vw)}.trocasV .oferta.troca{max-width:none;background:rgba(30,20,10,.97);font-size:16px;padding:10px 14px}}

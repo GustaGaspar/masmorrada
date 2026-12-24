@@ -599,7 +599,7 @@ function desenharEu(m) {
     <div class="fic-nome"><b>${esc(p.nome)}</b><div class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)} <small>· fuga +${R.bonusFuga(E, m)}</small></div></div></div>
     <div class="conta" title="Como sua força é calculada">${esc(contaForca(m))}</div>
     <div class="op-id">${minhas.map(([q, k]) => `<span class="clic" onclick="menuIdentidade('${q}','${k.id}')">${mini(k)} ${esc(k.nome)}</span>`).join('') || '<span class="vazio">sem classe nem raça</span>'}${marcasHTML(p)}</div>
-    <div class="acoes" id="acoes">${ac}${!E.fim && !E.combate && !E.partilha ? '<button onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 Trocar</button>' : ''}</div>${htmlTrocas(m)}`);
+    <div class="acoes" id="acoes">${ac}${!E.fim && !E.combate && !E.partilha ? '<button onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 Trocar</button>' : ''}</div><div class="trocasV">${htmlTrocas(m)}</div>`);
   set($('euEquip'), htmlBoneco(p));
   const lim = R.limiteMao(p);
   set($('maoRot'), `<b>Mão ${p.mao.length}/${lim}</b>${p.mao.length > lim ? ' <span class="mal">cartas demais</span>' : ''} <span class="dicaMao">arraste até onde quer jogar</span>`);
@@ -1234,37 +1234,38 @@ function verJogador(i) {
   ${Object.keys(MARCAS).some(k => p[k]) ? `<p class="efeitosJ"><b>Efeitos:</b> ${marcasHTML(p)}</p>` : ''}
   <div class="op">${i !== meu() && meu() >= 0 && !E.fim ? `<button class="pri" ${E.combate ? 'disabled title="Não dá para trocar durante uma luta"' : ''} onclick="novaTroca(${i})">🔄 Propor troca</button>` : ''}<button onclick="fechar()">Fechar</button></div>`);
 }
-let trocaSel = { dou: null, quero: null };
+let trocaSel = { dou: [], quero: [] };
 // com quem trocar (id = item meu já escolhido)
-function novaTroca(i, id) { trocaSel = { dou: null, quero: null }; if (id) telaTroca(i, id); else telaTroca(i); }
+function novaTroca(i, id) { trocaSel = { dou: id ? [id] : [], quero: [] }; telaTroca(i); }
 function escolherTroca(id) {
   const m = meu(); if (m < 0 || !E) return;
   if (E.combate) return aviso('não dá para trocar no meio de uma luta');
   const outros = E.jog.map((q, i) => i).filter(i => i !== m);
-  abrir(`<h3>🔄 Trocar com quem?</h3><p class="sub">Itens podem ser trocados por outro item ou dados de presente. A outra pessoa aceita ou recusa.</p>
+  abrir(`<h3>🔄 Trocar com quem?</h3><p class="sub">Dá para trocar um ou vários itens de cada lado, ou dar de presente. A outra pessoa aceita ou recusa.</p>
   <div class="op col">${outros.map(i => `<button style="display:flex;align-items:center;justify-content:center;gap:8px" onclick="novaTroca(${i}, ${id ? "'" + id + "'" : 'null'})">${avatarHTML(E.jog[i], 'p')} ${esc(E.jog[i].nome)} <small>(${E.jog[i].equip.filter(k => k.tipo === 'item').length} itens na mesa)</small></button>`).join('')}</div>
   <div class="op"><button onclick="fechar()">Cancelar</button></div>`);
 }
-function telaTroca(i, dou, quero) {
-  const m = meu(), p = E.jog[m], q = E.jog[i];
-  // clicar de novo no mesmo item desmarca
-  if (dou !== undefined) trocaSel.dou = trocaSel.dou === dou ? null : dou; if (quero !== undefined) trocaSel.quero = trocaSel.quero === quero ? null : quero;
-  if (dou === undefined && quero === undefined) trocaSel = { dou: null, quero: null };
-  const meus = [...p.mao, ...p.equip].filter(k => k.tipo === 'item'), deles = q.equip;
-  const lista = (L, campo) => L.map(k => `<div class="itemSlot ${trocaSel[campo] === k.id ? 'sel' : ''}" onclick="telaTroca(${i}, ${campo === 'dou' ? `'${k.id}'` : 'undefined'}, ${campo === 'quero' ? `'${k.id}'` : 'undefined'})">${cartaHTML(k, 'p clic')}<small>${p.mao.includes(k) ? 'na mão' : slotDe(k)}</small></div>`).join('');
-  const ok = trocaSel.dou && meus.some(k => k.id === trocaSel.dou), okQ = trocaSel.quero && deles.some(k => k.id === trocaSel.quero);
-  abrir(`<h3>🔄 Troca com ${esc(q.nome)}</h3><p class="sub">Só itens entram (da mão ou equipados). Escolha o que você dá e, se quiser, o que quer em troca. Sem pedir nada, é presente. ${esc(q.nome)} aceita ou recusa.</p>
-  <p><b>Você dá:</b></p><div class="grade">${lista(meus, 'dou') || '<p class="tag">Você não tem itens.</p>'}</div>
-  <p><b>Você quer:</b> <small class="sub">(opcional)</small></p><div class="grade">${lista(deles, 'quero') || '<p class="tag">' + esc(q.nome) + ' não tem itens na mesa.</p>'}</div>
-  <div class="op">${botao('🔄 Propor troca', { t: 'propor', alvo: i, dou: trocaSel.dou, quero: trocaSel.quero }, 'pri' + (ok && okQ ? '' : ' x'))}${botao('🎁 Só dar de presente', { t: 'propor', alvo: i, dou: trocaSel.dou, presente: true }, ok ? '' : 'x')}<button onclick="fechar()">Cancelar</button></div>`);
+// tocar no item marca ou desmarca; pode marcar vários de cada lado
+function marcarTroca(i, campo, id) { const L = trocaSel[campo]; trocaSel[campo] = L.includes(id) ? L.filter(x => x !== id) : [...L, id]; telaTroca(i); }
+function telaTroca(i) {
+  const m = meu(), p = E.jog[m], q = E.jog[i], caixa = $('caixa'), rola = caixa.querySelector('.trocaT') ? caixa.scrollTop : 0;
+  const meus = [...p.mao, ...p.equip].filter(k => k.tipo === 'item'), deles = q.equip.filter(k => k.tipo === 'item');
+  trocaSel.dou = trocaSel.dou.filter(id => meus.some(k => k.id === id)); trocaSel.quero = trocaSel.quero.filter(id => deles.some(k => k.id === id));
+  const { dou, quero } = trocaSel, d = dou.length, r = quero.length;
+  const lista = (L, campo) => L.map(k => `<div class="itemSlot ${trocaSel[campo].includes(k.id) ? 'sel' : ''}" onclick="marcarTroca(${i}, '${campo}', '${k.id}')">${cartaHTML(k, 'p clic')}<small>${p.mao.includes(k) ? 'na mão' : slotDe(k)}</small></div>`).join('');
+  abrir(`<h3 class="trocaT">🔄 Troca com ${esc(q.nome)}</h3><p class="sub">Só itens entram (da mão ou equipados). Marque <b>um ou vários</b> de cada lado. Sem pedir nada, é presente. ${esc(q.nome)} aceita ou recusa.</p>
+  <p><b>Você dá${d ? ` (${d})` : ''}:</b></p><div class="grade">${lista(meus, 'dou') || '<p class="tag">Você não tem itens.</p>'}</div>
+  <p><b>Você quer${r ? ` (${r})` : ''}:</b> <small class="sub">(opcional)</small></p><div class="grade">${lista(deles, 'quero') || '<p class="tag">' + esc(q.nome) + ' não tem itens na mesa.</p>'}</div>
+  <div class="op">${botao(`🔄 Propor troca${d && r ? ` (${d} por ${r})` : ''}`, { t: 'propor', alvo: i, dou, quero }, 'pri' + (d && r ? '' : ' x'))}${botao('🎁 Só dar de presente', { t: 'propor', alvo: i, dou, presente: true }, d && !r ? '' : 'x')}<button onclick="fechar()">Cancelar</button></div>`);
   document.querySelectorAll('#caixa button.x').forEach(b => { b.disabled = true; b.classList.remove('x'); });
+  caixa.scrollTop = rola;
 }
 // propostas de troca que chegam ou que eu fiz
 function htmlTrocas(m) {
-  const T = E.trocas || [], nm = id => { const k = acharCarta(id); return k ? `${mini(k)} ${esc(k.nome)}` : '?'; };
-  return T.filter(t => t.para === m).map(t => `<div class="oferta destaque troca"><span>${t.quero ? `🔄 <b>${esc(E.jog[t.de].nome)}</b> oferece ${nm(t.dou)} por ${nm(t.quero)}` : `🎁 <b>${esc(E.jog[t.de].nome)}</b> quer te dar ${nm(t.dou)}`}</span>
+  const T = E.trocas || [], nm = x => R.listaIds(x).map(id => { const k = acharCarta(id); return k ? `<span class="tItem">${mini(k)} ${esc(k.nome)}</span>` : '?'; }).join(' + '), pede = t => R.listaIds(t.quero).length;
+  return T.filter(t => t.para === m).map(t => `<div class="oferta destaque troca"><span>${pede(t) ? `🔄 <b>${esc(E.jog[t.de].nome)}</b> oferece ${nm(t.dou)} por ${nm(t.quero)}` : `🎁 <b>${esc(E.jog[t.de].nome)}</b> quer te dar ${nm(t.dou)}`}</span>
     ${botao('Aceitar', { t: 'aceitarTroca', id: t.id }, 'mini pri')}${botao('Recusar', { t: 'recusarTroca', id: t.id }, 'mini')}</div>`).join('')
-    + T.filter(t => t.de === m).map(t => `<div class="oferta troca"><span>⏳ Esperando ${esc(E.jog[t.para].nome)} responder: ${nm(t.dou)}${t.quero ? ' por ' + nm(t.quero) : ' de presente'}</span>${botao('Cancelar', { t: 'cancelarTroca', id: t.id }, 'mini')}</div>`).join('');
+    + T.filter(t => t.de === m).map(t => `<div class="oferta troca"><span>⏳ Esperando ${esc(E.jog[t.para].nome)} responder: ${nm(t.dou)}${pede(t) ? ' por ' + nm(t.quero) : ' de presente'}</span>${botao('Cancelar', { t: 'cancelarTroca', id: t.id }, 'mini')}</div>`).join('');
 }
 function botao(rotulo, acao, cls = '') { return `<button class="${cls}" onclick='executar(${JSON.stringify(acao).replace(/'/g, '&#39;')})'>${rotulo}</button>`; }
 function menuMao(id) {
@@ -1410,7 +1411,7 @@ function mostrarRegras(voltar) {
   <p>Todos começam no <b>nível 1</b> com 4 cartas de Porta e 4 de Tesouro. Vence quem chegar ao <b>nível ${E ? mt : 10}</b>${E ? '' : ' (8 na partida curta)'} — e o último nível só vem derrotando um monstro.</p>
   <h4>Seu turno</h4><ol><li><b>Abra a porta</b>: a carta vira para cima. Monstro = luta. Maldição = pega você. Outra carta vai para a sua mão.</li>
   <li>Se não apareceu monstro: jogue um monstro da mão para <b>procurar encrenca</b>, ou <b>saqueie a sala</b> (pega 1 porta escondida).</li>
-  <li><b>Troca</b>: fora das lutas, toque num jogador e proponha trocar ou dar itens.</li>
+  <li><b>Troca</b>: fora das lutas, toque num jogador e proponha trocar (um ou vários itens de cada lado) ou dar itens.</li>
   <li><b>Caridade</b>: no fim do turno, se tiver mais de 5 cartas (6 para Anão), doe o excesso para quem tiver menos cartas na mão.</li></ol>
   <p><b>Online:</b> quem fica 1 minuto e meio parado quando é a vez de agir ganha um bot jogando no lugar, até tocar em <b>Voltar a jogar</b> ou fazer uma jogada.</p>
   <p>Fora de combate você pode equipar itens, assumir classe e raça, usar cartas de nível e <b>vender itens</b> (1000 de ouro = 1 nível) no seu turno.</p>
