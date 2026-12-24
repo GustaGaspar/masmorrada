@@ -1,7 +1,7 @@
 // Gerado por arte/montar-pinturas.js: cartas e salas com ilustração pintada
 (function (G) {
 'use strict';
-const V = 'my0smaqw', eu = G.document && document.currentScript, BASE = eu ? eu.src.replace(/pinturas\.js.*$/, '') : '';
+const V = 'my0tar5w', eu = G.document && document.currentScript, BASE = eu ? eu.src.replace(/pinturas\.js.*$/, '') : '';
 const CARTAS = {
  "Abelha Brava": "abelha-brava",
  "Adaga Sorrateira": "adaga-sorrateira",
@@ -175,8 +175,10 @@ const CARTAS = {
  "Zumbi de Escritório": "zumbi-de-escritorio"
 };
 const SALAS = ["biblioteca","corredor","covil","cozinha","cripta","esgoto","tesouraria"];
+const GRANDES = new Set(["abelha-brava","aranha-tricoteira","armario-mimico","azar-supremo","banshee-desafinada","barata-fujona","bruxa-da-planilha","caranguejo-cobrador","cavaleiro-desmiolado","chapeu-encantado","ciclope-miope","cobra-de-gravata","cogumelo-mal-humorado","corvo-agourento","crise-de-identidade","cupim-faminto","dia-de-cabelo-ruim","dragao-de-estimacao","escorregao-epico","esfinge-charadista","espelho-embacado","espelho-malvado","esquecimento","esqueleto-dancarino","esquilo-ladrao","fantasma-da-sogra","fantasma-do-wi-fi","feitico-do-avesso","ferrugem-repentina","galinha-na-cabeca","galinha-ninja","ganso-de-guarda","gargula-fofoqueira","gelatina-faminta","goblin-estagiario","golem-da-burocracia","gripe-do-heroi","hidra-de-tres-opinioes","inflacao","javali-atropelador","kraken-de-banheira","leao-da-receita","lesma-de-meia-usada","lich-aposentado","lobisomem-de-pijama","mao-furada","mao-leve-do-destino","meia-perdida-viva","minotauro-perdido","morcego-insone","mumia-despenteada","ogro-cozinheiro","pato-da-desgraca","pisou-no-lego","polvo-burocrata","pombo-rabugento","rato-contador","sapo-fofoqueiro","segunda-feira","sono-profundo","tita-do-transito","troll-do-comentario","tubarao-de-piscina","urso-de-pelucia-possuido","vampiro-vegano","verme-colossal","zumbi-de-escritorio"]);
 const A = G.Arte, antes = A.ilustracao;
 A.pintura = c => c && CARTAS[c.nome] ? BASE + 'img/cartas/' + CARTAS[c.nome] + '.webp?v=' + V : '';
+A.pinturaGrande = c => c && GRANDES.has(CARTAS[c.nome]) ? BASE + 'img/grandes/' + CARTAS[c.nome] + '.webp?v=' + V : A.pintura(c);
 A.salaPintada = t => SALAS.includes(t) ? BASE + 'img/salas/' + t + '.webp?v=' + V : '';
 A.ilustracao = c => A.pintura(c) || antes(c);
 // baixa as imagens aos poucos, para a carta não aparecer vazia no meio da partida

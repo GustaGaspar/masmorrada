@@ -27,7 +27,7 @@ for (let g = 0; g < N; g++) {
       if (R.detalheMonstros(E).reduce((s, x) => s + x.valor, 0) !== R.forcaMonstros(E)) { console.log('DETALHE MONSTROS'); process.exit(1); }
     }
   }
-  const total = E.portas.length + E.tesouros.length + E.descPorta.length + E.descTes.length + E.jog.reduce((s, p) => s + p.mao.length + p.equip.length + p.classes.length + p.racas.length + !!p.super + !!p.mestico, 0) + (E.combate ? 99 : 0);
+  const total = E.portas.length + E.tesouros.length + E.descPorta.length + E.descTes.length + E.jog.reduce((s, p) => s + p.mao.length + p.equip.length + [...p.mao, ...p.equip].filter(k => k.jeitinho).length + p.classes.length + p.racas.length + !!p.super + !!p.mestico, 0) + (E.combate ? 99 : 0);
   if (E.fim) { fins++; porMeta[meta][0]++; porMeta[meta][1] += acoes; if (E.jog[E.venceu].nivel !== meta) { console.log('VENCEU FORA DA META'); process.exit(1); } }
   acoesTot += acoes; maxAcoes = Math.max(maxAcoes, acoes);
   if (total !== TOTAL) { console.log('CARTAS SUMIRAM', total, TOTAL); process.exit(1); }

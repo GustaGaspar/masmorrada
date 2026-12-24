@@ -232,5 +232,26 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(E.fim && E.vencedores.length === 1 && E.venceu === 0 && E.jog[1].nivel === 9, 'ajudante que não é Elfo não vence junto');
 }
 
+// Jeitinho: fica preso ao item, ignora requisito e limite, sai junto com ele
+{
+  const E = luta('Dragão de Estimação'), p = E.jog[0], jt = pegar(E, k => k.ef === 'jeitinho'), jt2 = pegar(E, k => k.ef === 'jeitinho');
+  p.mao = [jt, jt2]; p.equip = []; p.classes = []; p.racas = [];
+  const cab = [0, 1].map(() => pegar(E, k => k.slot === 'cabeca')), duas = pegar(E, k => k.maos === 2 && !k.req), req = pegar(E, k => k.req && k.req.classe && k.bonus);
+  cab[0].req = cab[1].req = null; p.equip.push(cab[0], duas); p.mao.push(cab[1], req);
+  ok(R.podeEquipar(p, cab[1]) !== '', 'segundo capacete é barrado sem Jeitinho');
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: jt.id, item: jt2.id }, 0) !== '', 'Jeitinho só prende em item');
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: jt.id, item: cab[1].id }, 0) === '' && p.equip.includes(cab[1]) && !p.mao.includes(jt), 'Jeitinho equipa o segundo capacete');
+  ok(!E.descPorta.includes(jt) && cab[1].jeitinho === jt, 'a carta fica presa ao item');
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); const f = R.forcaJog(E, 0);
+  ok(E.combate && R.aplicar(E, { t: 'jogar', j: 0, id: jt2.id, item: req.id }, 0) === '', 'Jeitinho vale no meio da luta');
+  ok(R.forcaJog(E, 0) === f + req.bonus, 'soma o bônus uma vez só');
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: jt2.id, item: cab[1].id }, 0) !== '', 'não muda de item depois de baixado');
+  E.combate = null; E.fase = 'depois';
+  // roubo: o item vai embora sem o Jeitinho
+  virar(E, 1, 'classe', 'ladino'); const alvo = [cab[1], req].find(k => !k.grande), cj = alvo.jeitinho; dados([0.99]);
+  ok(R.aplicar(E, { t: 'roubar', j: 1, id: E.jog[1].mao[0].id, alvo: 0, item: alvo.id }, 0) === '', 'roubar'); Math.random = rnd;
+  ok(E.jog[1].mao.includes(alvo) && !alvo.jeitinho && E.descPorta.includes(cj), 'roubado: Jeitinho no descarte');
+}
+
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);

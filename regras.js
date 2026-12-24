@@ -94,9 +94,9 @@ const ESPECIAIS = [
   ['Super-Herói', 'super', '🦸', 'Você pode ter duas classes ao mesmo tempo (fica com as vantagens das duas).'],
   ['Mestiço', 'mestico', '🧬', 'Você pode ter duas raças ao mesmo tempo (fica com as vantagens das duas).'],
   ['Milagre Divino', 'milagre', '🙏', 'Todo Clérigo sobe 1 nível na hora (pode até vencer com isso).'],
-  ['Jeitinho', 'jeitinho', '🤞', 'Escolha um item: você pode usá-lo mesmo sem ter a classe, a raça ou o sexo que ele exige. Não libera lugar: cabeça, mãos, pés e item grande seguem o limite normal.'],
+  ['Jeitinho', 'jeitinho', '🤞', 'Prenda em um item seu, da mão ou já na mesa. Ele ignora classe, raça e sexo e não conta nos limites: vale 3ª arma, 2º capacete ou 2º item grande. Use a qualquer hora, até na luta. Fica preso até o item sair.'],
   ['Monstro Errante', 'errante', '🚪', 'Jogue junto com um monstro da sua mão: ele entra no combate de alguém.'],
-  ['Jeitinho', 'jeitinho', '🤞', 'Escolha um item: você pode usá-lo mesmo sem ter a classe, a raça ou o sexo que ele exige. Não libera lugar: cabeça, mãos, pés e item grande seguem o limite normal.'],
+  ['Jeitinho', 'jeitinho', '🤞', 'Prenda em um item seu, da mão ou já na mesa. Ele ignora classe, raça e sexo e não conta nos limites: vale 3ª arma, 2º capacete ou 2º item grande. Use a qualquer hora, até na luta. Fica preso até o item sair.'],
 ];
 const REFORCOS = [['Monstro Gigante', 10, 2, '🦖'], ['Monstro Bravo', 5, 1, '😡'], ['Monstro Bravo', 5, 1, '😡'], ['Monstro Ancião', 10, 2, '🧓'], ['Monstro Espertinho', 5, 1, '🤓'], ['Filhote', -5, -1, '🍼'], ['Filhote', -5, -1, '🍼'],
   ['Monstro Marombeiro', 5, 1, '💪'], ['Monstro Chefão', 10, 2, '😈'], ['Monstro com Sono', -5, -1, '🥱']];
@@ -255,7 +255,9 @@ function puxar(E, qual) {
   return E[m].shift() || null;
 }
 const ehTesouro = c => c.tipo === 'item' || c.tipo === 'uso' || c.tipo === 'nivel';
-function descartar(E, c) { if (c) { delete c.jeitinho; (ehTesouro(c) ? E.descTes : E.descPorta).push(c); } }
+// o Jeitinho fica preso ao item e vai para o descarte quando o item sai de quem usou
+function soltarJeitinho(E, it) { const k = it && it.jeitinho; if (!k) return; delete it.jeitinho; if (k.id) E.descPorta.push(k); }
+function descartar(E, c) { if (c) { soltarJeitinho(E, c); (ehTesouro(c) ? E.descTes : E.descPorta).push(c); } }
 const tirar = (lista, id) => { const i = lista.findIndex(c => c.id === id); return i < 0 ? null : lista.splice(i, 1)[0]; };
 
 const meta = E => E.meta || 10;
@@ -479,9 +481,11 @@ function proximaVez(E) {
 function podeEquipar(p, it) {
   if (it.tipo !== 'item') return 'não é um item';
   if (!reqOk(p, it)) return 'precisa ser ' + nomeReq(it.req);
-  if (it.slot && it.slot !== 'mao' && p.equip.some(i => i.slot === it.slot)) return 'já está usando algo ' + SLOT_NA[it.slot];
-  if (it.slot === 'mao' && soma(p.equip, i => i.maos) + it.maos > 2) return 'não tem mãos livres';
-  if (it.grande && !temRa(p, 'anao') && p.equip.some(i => i.grande)) return 'só pode usar 1 item grande';
+  if (it.jeitinho) return '';
+  const eq = p.equip.filter(i => !i.jeitinho);
+  if (it.slot && it.slot !== 'mao' && eq.some(i => i.slot === it.slot)) return 'já está usando algo ' + SLOT_NA[it.slot];
+  if (it.slot === 'mao' && soma(eq, i => i.maos) + it.maos > 2) return 'não tem mãos livres';
+  if (it.grande && !temRa(p, 'anao') && eq.some(i => i.grande)) return 'só pode usar 1 item grande';
   return '';
 }
 const emCombate = (E, j) => !!E.combate && participantes(E.combate).includes(j);
@@ -539,7 +543,7 @@ function aplicar0(E, a, agora) {
         const x = tirar(p.mao, a.id); if (!x) return 'carta não está na mão';
         const alvo = alvoCaridade(E, j);
         if (alvo == null) { descartar(E, x); log(E, `${p.nome} descartou uma carta (ninguém tem espaço na mão).`); }
-        else { E.jog[alvo].mao.push(x); log(E, `${p.nome} doou uma carta para ${E.jog[alvo].nome}.`); }
+        else { soltarJeitinho(E, x); E.jog[alvo].mao.push(x); log(E, `${p.nome} doou uma carta para ${E.jog[alvo].nome}.`); }
         if (p.mao.length <= limiteMao(p)) proximaVez(E);
         return '';
       }
@@ -573,8 +577,8 @@ function aplicar0(E, a, agora) {
         if (c) return 'não dá para trocar no meio de uma luta';
         const A = E.jog[t.de], dou = acharItem(A, t.dou), quero = t.quero ? acharItem(p, t.quero) : null;
         if (!dou || (t.quero && !quero)) return 'os itens já mudaram de lugar';
-        tirarItem(A, dou); p.mao.push(dou);
-        if (quero) { tirarItem(p, quero); A.mao.push(quero); }
+        tirarItem(A, dou); soltarJeitinho(E, dou); p.mao.push(dou);
+        if (quero) { tirarItem(p, quero); soltarJeitinho(E, quero); A.mao.push(quero); }
         log(E, quero ? `🔄 ${A.nome} e ${p.nome} trocaram ${dou.nome} por ${quero.nome}.` : `🎁 ${A.nome} deu ${dou.nome} para ${p.nome}.`); return '';
       }
       case 'descartar': {
@@ -652,7 +656,7 @@ function aplicar0(E, a, agora) {
         const d = d6();
         if (d >= 4 && c && emCombate(E, a.alvo)) c.janela = null; // mexeu na luta: quem luta pode reagir
         E.dado = { j, v: d, n: E.n + 1, ok: d >= 4 };
-        if (d >= 4) { tirar(alvo.equip, it.id); p.mao.push(it); log(E, `🎲 ${p.nome} tirou ${d} e roubou ${it.nome} de ${alvo.nome}!`); }
+        if (d >= 4) { tirar(alvo.equip, it.id); soltarJeitinho(E, it); p.mao.push(it); log(E, `🎲 ${p.nome} tirou ${d} e roubou ${it.nome} de ${alvo.nome}!`); }
         else { const caiu = p.nivel > 1; p.nivel = Math.max(1, p.nivel - 1); log(E, `🎲 ${p.nome} tirou ${d} e foi pego roubando ${alvo.nome}${caiu ? ' (perdeu 1 nível)' : ''}.`); }
         return '';
       }
@@ -750,9 +754,13 @@ function aplicar0(E, a, agora) {
         }
         if (x.ef === 'milagre') { usar(); log(E, `${p.nome} jogou ${x.nome}.`); milagre(); descartar(E, x); return ''; }
         if (x.ef === 'jeitinho') {
-          const it = p.mao.find(k => k.id === a.item && k.tipo === 'item') || p.equip.find(k => k.id === a.item);
-          if (!it || !it.req) return 'escolha um item com requisito';
-          usar(); descartar(E, x); it.jeitinho = true; log(E, `🤞 ${p.nome} deu um jeitinho e pode usar ${it.nome}.`); return '';
+          const it = acharItem(p, a.item); if (!it) return 'escolha um item seu';
+          if (it.jeitinho) return 'esse item já tem um Jeitinho';
+          usar(); it.jeitinho = x;
+          const novo = !!tirar(p.mao, it.id); if (novo) p.equip.push(it);
+          log(E, `🤞 ${p.nome} deu um jeitinho e ${novo ? 'equipou' : 'liberou'} ${it.nome}.`);
+          if (c && emCombate(E, j)) c.janela = null; // mexeu na luta: os outros podem reagir
+          return '';
         }
         return 'não dá';
       }
@@ -942,7 +950,7 @@ function gravidade(E, j, mal) {
 const utilItem = it => it.bonus + it.fugaB * 0.5 + (it.joelheira ? 1 : 0);
 // itens que saem para k caber (null se nem assim cabe)
 function aRemover(p, k) {
-  let eq = [...p.equip]; const sai = [];
+  let eq = p.equip.filter(i => !i.jeitinho); const sai = [];
   const tira = a => { sai.push(a); eq = eq.filter(i => i !== a); };
   if (k.slot && k.slot !== 'mao') { const a = eq.find(i => i.slot === k.slot); if (a) tira(a); }
   if (k.slot === 'mao') {
@@ -951,6 +959,10 @@ function aRemover(p, k) {
   }
   if (k.grande && !temRa(p, 'anao')) { const g = eq.find(i => i.grande); if (g) tira(g); }
   return podeEquipar({ ...p, equip: eq }, k) ? null : sai;
+}
+// item que mais ganha força com o Jeitinho: um da mão que não cabe ou um parado na mesa
+function alvoJeitinho(p, naLuta) {
+  return [...p.mao.filter(k => k.tipo === 'item' && !k.jeitinho && (naLuta || podeEquipar(p, k))), ...p.equip.filter(k => !reqOk(p, k))].sort((a, b) => utilItem(b) - utilItem(a))[0];
 }
 function botEquipar(E, j) {
   const p = E.jog[j];
@@ -1019,6 +1031,8 @@ function botLutando(E, agora) {
   const nExp = temCl(p, 'clerigo') && mons.some(m => m.carta.mv) ? Math.min(3 - (c.gasto['expulsar' + q] || 0), junk.length) : 0;
   const nFur = temCl(p, 'barbaro') ? Math.min(3 - (c.gasto['furia' + q] || 0), junk.length - nExp) : 0;
   const dup = p.mao.find(k => k.ef === 'duplicador'), vDup = dup && !c.dobro[q] ? forcaJog(E, q) : 0;
+  const jt = !p.espelho && p.mao.find(k => k.ef === 'jeitinho'), itj = jt && alvoJeitinho(p, true);
+  if (itj && itj.bonus >= falta) return { t: 'jogar', j: q, id: jt.id, item: itj.id };
   if (3 * nExp + nFur + soma(usos, k => k.bonus) + vDup >= falta) {
     if (nExp > 0) return { t: 'expulsar', j: q, id: lixoDe(p, usos).id };
     if (nFur > 0) return { t: 'furia', j: q, id: lixoDe(p, usos).id };
@@ -1077,8 +1091,8 @@ function botTurno(E, j) {
   const mil = p.mao.find(k => k.ef === 'milagre');
   if (mil && temCl(p, 'clerigo') && !outros.some(i => temCl(E.jog[i], 'clerigo') && E.jog[i].nivel >= mt - 1)) return { t: 'jogar', j, id: mil.id };
   const jt = p.mao.find(k => k.ef === 'jeitinho');
-  const itr = jt && p.mao.filter(k => k.tipo === 'item' && !reqOk(p, k) && k.bonus >= 2).sort((a, b) => b.bonus - a.bonus)[0];
-  if (itr) return { t: 'jogar', j, id: jt.id, item: itr.id };
+  const itr = jt && alvoJeitinho(p);
+  if (itr && utilItem(itr) >= 2) return { t: 'jogar', j, id: jt.id, item: itr.id };
   const bau = p.mao.find(k => k.ef === 'bau'); if (bau) return { t: 'jogar', j, id: bau.id };
   const nv = p.mao.find(k => k.tipo === 'nivel'); if (nv && p.nivel < mt - 1) return { t: 'jogar', j, id: nv.id };
   const alvoRuim = outros.filter(i => ameaca(E, i, j)).sort((a, b) => E.jog[b].nivel - E.jog[a].nivel)[0];

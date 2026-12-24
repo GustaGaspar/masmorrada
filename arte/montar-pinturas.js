@@ -9,16 +9,19 @@ const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase
 const CORTE = fs.existsSync(path.join(origem, 'cortes.json')) ? JSON.parse(fs.readFileSync(path.join(origem, 'cortes.json'), 'utf8')) : {};
 (async () => {
   const B = R.baralhos(), nomes = [...new Set([...B.portas, ...B.tes].map(c => c.nome))], porSlug = new Map(nomes.map(n => [slug(n), n]));
+  // cena em tela cheia: monstros e maldições
+  const GRANDES = new Set(B.portas.filter(c => ['monstro', 'maldicao'].includes(c.tipo)).map(c => c.nome));
   const b = await chromium.launch({ headless: true });
   try {
     const p = await b.newPage();
-    for (const [sub, W, H, q] of [['cartas', 640, 480, .82], ['salas', 1264, 0, .8]]) {
-      const de = path.join(origem, sub), para = path.join(raiz, 'img', sub);
+    for (const [sub, W, H, q, dest] of [['cartas', 640, 480, .82], ['salas', 1264, 0, .8], ['cartas', 1152, 768, .8, 'grandes']]) {
+      const de = path.join(origem, sub), para = path.join(raiz, 'img', dest || sub);
       if (!fs.existsSync(de)) continue;
       fs.mkdirSync(para, { recursive: true });
       for (const f of fs.readdirSync(de).filter(f => f.endsWith('.png'))) {
         const s = f.slice(0, -4), sai = path.join(para, s + '.webp'), ent = path.join(de, f);
         if (sub === 'cartas' && !porSlug.has(s)) { console.log('SEM CARTA:', s); continue; }
+        if (dest && !GRANDES.has(porSlug.get(s))) continue;
         if (fs.existsSync(sai) && fs.statSync(sai).mtimeMs > fs.statSync(ent).mtimeMs && !CORTE[s]) continue;
         const d = await p.evaluate(async ([u, W, H, q, k]) => {
           const im = new Image(); im.src = u; await im.decode(); H = H || Math.round(W * im.height / im.width);
@@ -40,8 +43,10 @@ const CORTE = fs.existsSync(path.join(origem, 'cortes.json')) ? JSON.parse(fs.re
 const V = '${versao}', eu = G.document && document.currentScript, BASE = eu ? eu.src.replace(/pinturas\\.js.*$/, '') : '';
 const CARTAS = ${JSON.stringify(cartas, null, 1)};
 const SALAS = ${JSON.stringify(lista('salas'))};
+const GRANDES = new Set(${JSON.stringify(lista('grandes'))});
 const A = G.Arte, antes = A.ilustracao;
 A.pintura = c => c && CARTAS[c.nome] ? BASE + 'img/cartas/' + CARTAS[c.nome] + '.webp?v=' + V : '';
+A.pinturaGrande = c => c && GRANDES.has(CARTAS[c.nome]) ? BASE + 'img/grandes/' + CARTAS[c.nome] + '.webp?v=' + V : A.pintura(c);
 A.salaPintada = t => SALAS.includes(t) ? BASE + 'img/salas/' + t + '.webp?v=' + V : '';
 A.ilustracao = c => A.pintura(c) || antes(c);
 // baixa as imagens aos poucos, para a carta não aparecer vazia no meio da partida

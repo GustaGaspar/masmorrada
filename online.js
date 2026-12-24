@@ -74,7 +74,7 @@ function desenharMenu() {
   if (!eu && db) { a.innerHTML = '<p class="mo-vazia">Entre com sua conta Google para jogar online.</p>'; return; }
   if (MENU.aba === 'rap') {
     if (MENU.fila) return mostrarFila();
-    a.innerHTML = `<div class="mo-card mo-centro"><div class="mo-big">⚡</div><p>Mesa de 3 ou 4 jogadores, partida curta: vence quem chegar ao <b>nível 8</b>.</p>
+    a.innerHTML = `<div class="mo-card mo-centro"><div class="mo-big">${icone('raio')}</div><p>Mesa de 3 ou 4 jogadores, partida curta: vence quem chegar ao <b>nível 8</b>.</p>
     <button class="pri grande" ${ok} onclick="entrarFila()">Procurar partida</button></div>`;
   } else {
     a.innerHTML = `<div class="mo-salas">
@@ -82,8 +82,8 @@ function desenharMenu() {
       <div class="mo-cod"><input id="oCod" maxlength="5" placeholder="CÓDIGO" onkeydown="if(event.key==='Enter')entrarSala(this.value)"><button ${ok} onclick="entrarSala($('oCod').value)">Entrar com código</button></div></div>
     <div class="mo-card"><h4>Criar sala</h4>
       <label class="mo-campo">Nome da sala<input id="sNome" maxlength="24" value="${esc('Sala de ' + perfil().nome)}"></label>
-      <div class="mo-tipo"><label><input type="radio" name="sTipo" id="sPub" checked><span>🌍 Pública<small>aparece na lista</small></span></label>
-      <label><input type="radio" name="sTipo"><span>🔒 Privada<small>só com o código</small></span></label></div>
+      <div class="mo-tipo"><label><input type="radio" name="sTipo" id="sPub" checked><span>${icone('globo')} Pública<small>aparece na lista</small></span></label>
+      <label><input type="radio" name="sTipo"><span>${icone('cadeado')} Privada<small>só com o código</small></span></label></div>
       <button class="pri" ${ok} onclick="criarSala()">Criar sala</button></div></div>`;
     if (db && !MENU.ref) { MENU.ref = db.ref('masmorradaSalas').orderByChild('at').limitToLast(40); MENU.ref.on('value', s => listarSalas(s.val() || {}), () => listarSalas(null)); }
   }
@@ -122,7 +122,7 @@ async function entrarFila() {
 }
 function mostrarFila() {
   const a = $('aba'); if (!a || MENU.aba !== 'rap') return;
-  a.innerHTML = `<div class="mo-card mo-centro"><div class="mo-big mo-gira">⚔️</div><p>Procurando jogadores… <b id="filaTempo">0:00</b></p>
+  a.innerHTML = `<div class="mo-card mo-centro"><div class="mo-big mo-gira">${icone('espadas')}</div><p>Procurando jogadores… <b id="filaTempo">0:00</b></p>
   <p class="sub" id="filaN"></p>
   <div class="op"><button onclick="sairFila();desenharMenu()">Cancelar</button><button id="filaBot" class="mo-some" onclick="sairFila();jogarComBots()">Completar com bots</button></div></div>`;
 }
@@ -286,7 +286,7 @@ function desenharSala() {
   ${ON.host ? `<div class="op"><button class="pri grande" ${on + bots >= 2 ? '' : 'disabled'} onclick="iniciarOnline()">⚔️ Iniciar partida</button></div>${on + bots < 2 ? '<p class="sub">Precisa de pelo menos 2 na mesa (ponha um bot ou chame alguém).</p>' : ''}` : '<p class="sub"><span class="mo-gira">⏳</span> Esperando o anfitrião iniciar…</p>'}
   <div class="op"><button onclick="sairOnline()">Sair da sala</button></div></div>`);
 }
-function copiarLink(t, b) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = '✔ Copiado!'; setTimeout(() => { if (b.isConnected) b.textContent = '📋 Copiar convite'; }, 1800); }, () => prompt('Copie o link:', t)); }
+function copiarLink(t, b) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.innerHTML = ic('✔ Copiado!'); setTimeout(() => { if (b.isConnected) b.innerHTML = ic('📋 Copiar convite'); }, 1800); }, () => prompt('Copie o link:', t)); }
 function iniciarOnline() {
   if (!ON || !ON.host || ON.jogo) return;
   const s = ON.sala, lug = Object.entries(s.lugares || {}).filter(([, l]) => l.on !== false).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
@@ -422,11 +422,11 @@ const Chat = (() => {
 .mo-some{opacity:0;pointer-events:none;transition:opacity .4s}.mo-some.on{opacity:1;pointer-events:auto}`;
     document.head.appendChild(st);
     el = document.createElement('div'); el.id = 'mChat';
-    el.innerHTML = `<button id="mChatBt" title="Chat" onclick="Chat.alternar()">💬<i id="mChatN"></i></button><div id="mChatT"></div>
-    <div id="mChatP"><div id="mChatL"></div><div id="mChatR">${RAPIDAS.map(t => `<button>${t}</button>`).join('')}</div>
+    el.innerHTML = `<button id="mChatBt" title="Chat" onclick="Chat.alternar()">${icone('balao')}<i id="mChatN"></i></button><div id="mChatT"></div>
+    <div id="mChatP"><div id="mChatL"></div><div id="mChatR">${RAPIDAS.map((t, i) => `<button data-i="${i}">${ic(t)}</button>`).join('')}</div>
     <form id="mChatF"><input id="mChatI" maxlength="120" placeholder="Mensagem…" autocomplete="off"><button class="pri">➤</button></form></div>`;
     document.body.appendChild(el);
-    el.querySelectorAll('#mChatR button').forEach(b => b.onclick = () => mandar(b.textContent));
+    el.querySelectorAll('#mChatR button').forEach(b => b.onclick = () => mandar(RAPIDAS[+b.dataset.i]));
     el.querySelector('#mChatF').onsubmit = ev => { ev.preventDefault(); const i = el.querySelector('#mChatI'); if (mandar(i.value)) i.value = ''; };
   }
   function mandar(txt) {
@@ -441,14 +441,14 @@ const Chat = (() => {
     const m = sn.val(); if (!m || !m.txt) return;
     const minha = eu && m.uid === eu.uid, txt = filtrar(String(m.txt).slice(0, 120)), so = /^\p{Extended_Pictographic}+$/u.test(txt);
     const l = $('mChatL'), d = document.createElement('div');
-    d.className = minha ? 'eu' : ''; d.innerHTML = `<b>${esc(m.nome || '?')}:</b> <span class="${so ? 'big' : ''}">${esc(txt)}</span>`;
+    d.className = minha ? 'eu' : ''; d.innerHTML = `<b>${esc(m.nome || '?')}:</b> <span class="${so ? 'big' : ''}">${ic(esc(txt))}</span>`;
     l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = l.scrollHeight;
     if (minha || (m.t && m.t < inicio)) return;
     reacaoDoChat(m.uid, String(m.txt));
     if (typeof Som !== 'undefined' && Som.msg) Som.msg();
     if (!aberto) {
       naoLidas++; const n = $('mChatN'); n.textContent = naoLidas; n.classList.add('on');
-      const t = $('mChatT'); t.innerHTML = `<b>${esc(m.nome || '?')}:</b> ${esc(txt)}`; t.classList.add('on');
+      const t = $('mChatT'); t.innerHTML = `<b>${esc(m.nome || '?')}:</b> ${ic(esc(txt))}`; t.classList.add('on');
       clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove('on'), 4000);
     }
   }

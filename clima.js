@@ -6,15 +6,10 @@ const ritmo = () => Math.min(1.2, fator());
 function vibrar(p) { try { if (navigator.vibrate && !(typeof Som !== 'undefined' && Som.mudo)) navigator.vibrate(p); } catch (e) { /* sem vibração */ } }
 
 // ===== Desenhos do herói e do monstro =====
-function figUrl(p) { try { return Arte.heroi(p); } catch (e) { return ''; } }
-function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${cls}" data-fig="${i}" src="${u}" alt="" draggable="false">`; }
+function figUrl(p) { return PintUI.heroi(figNome(p)); }
+function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${p.visual ? 'aura-' + p.visual : ''} ${cls}" data-fig="${i}" src="${u}" alt="" draggable="false">`; }
 function monUrl(c) { try { return (Arte.pintura && Arte.pintura(c)) || Arte.monstro(c); } catch (e) { return ''; } }
-function retrato(p) {
-  // recorta a cabeça do corpo inteiro
-  const u = figUrl(p); if (!u) return '';
-  const z = 2.5, sy = z * 340 / 300, cy = Arte.heroiCab(p) - .015, y = (cy * sy - .5) / (sy - 1) * 100;
-  return `background-image:url('${u}'),radial-gradient(circle at 50% 35%,#7d8fa3,#2c3644);background-size:${z * 100}% auto,cover;background-position:50% ${y.toFixed(1)}%,0 0;background-repeat:no-repeat`;
-}
+function retrato(p) { return `background-image:url('${PintUI.heroi(figNome(p), 1)}'),radial-gradient(circle at 50% 35%,#6b5a48,#241810);background-size:cover;background-position:50% 0`; }
 // reação do herói: anima todos os desenhos dele na tela
 const REAG = {
   feliz: [[{ transform: 'none' }, { transform: 'translateY(-16%) rotate(-5deg)' }, { transform: 'none' }, { transform: 'translateY(-12%) rotate(5deg)' }, { transform: 'none' }], 900],
@@ -65,51 +60,17 @@ function atualizarSala() {
   if (typeof Som !== 'undefined' && Som.clima) Som.clima(E.fim ? 'explora' : chefe ? 'chefe' : c ? 'luta' : quase ? 'tensao' : 'explora');
 }
 
-// ===== Porta em tela cheia =====
-// a carta aparece por baixo; a porta abre e mostra. Tocar pula.
-function portaGrande(carta, minha) {
-  if (CALMO.matches) { portaAbrindo(); return 0; }
-  const f = ritmo() * (minha ? 1 : .8), el = document.createElement('div'), r = $('meio').getBoundingClientRect(), mon = carta.tipo === 'monstro', ruim = carta.tipo === 'maldicao';
-  el.className = 'portaG' + (minha ? ' cheia' : '') + (mon ? ' temM' : ruim ? ' temR' : '');
-  if (!minha) Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-  const v = arte('verso', 'porta');
-  el.innerHTML = `<div class="pBatente"><div class="pLuz"></div><div class="pF e"><i style="background-image:url('${v}')"></i></div><div class="pF d"><i style="background-image:url('${v}')"></i></div></div><span>${minha ? 'O que será que tem aí dentro…' : ''}</span>`;
-  document.body.appendChild(el);
-  const fim = () => { if (!el.isConnected) return; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).onfinish = () => el.remove(); };
-  el.onclick = fim;
-  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
-  const b = el.querySelector('.pBatente'), t1 = 850 * f;
-  som('vez'); if (minha) vibrar([20, 60, 20]);
-  b.animate([{ transform: 'scale(.92)' }, { transform: 'scale(1)', offset: .4 }, { transform: 'scale(1.01) rotate(.8deg)', offset: .55 }, { transform: 'scale(1) rotate(-.8deg)', offset: .7 }, { transform: 'scale(1.02)' }], { duration: t1, easing: 'ease-out' });
-  setTimeout(() => {
-    if (!el.isConnected) return;
-    const o = { duration: 520 * f, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
-    el.querySelector('.pF.e').animate([{ transform: 'none' }, { transform: 'rotateY(-104deg)' }], o);
-    el.querySelector('.pF.d').animate([{ transform: 'none' }, { transform: 'rotateY(104deg)' }], o);
-    el.querySelector('.pLuz').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 * f, fill: 'forwards' });
-    setTimeout(fim, 520 * f);
-  }, t1);
-  return t1;
-}
-// monstro de nível alto entra com apresentação
-function entradaChefe(c, atraso) {
-  setTimeout(() => {
-    const el = document.createElement('div'); el.className = 'chefeG';
-    el.innerHTML = `<img src="${monUrl(c)}" alt=""><b>${esc(c.nome)}</b><span>Nível ${c.nivel} · ${esc(Sabor.frase(c.nome))}</span>`;
-    document.body.appendChild(el); vibrar([60, 40, 120]);
-    el.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: 2100 * ritmo(), fill: 'both' }).onfinish = () => el.remove();
-    el.querySelector('img').animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.08)', offset: .25 }, { transform: 'scale(1)' }], { duration: 2100 * ritmo(), easing: 'ease-out' });
-  }, atraso);
-}
 // a coisa ruim acontecendo
 function cenaRuim(j, mon, txt, atraso) {
   setTimeout(() => {
     if (!E || !E.jog[j]) return;
     const el = document.createElement('div'), T = 1900 * ritmo(); el.className = 'ruimG';
-    el.innerHTML = `<div class="rG"><img class="rh" src="${rolarAntes.fig || figUrl(E.jog[j])}" alt=""><img class="rm" src="${monUrl(mon)}" alt=""></div><b>${esc(mon.nome)} pegou ${j === meu() ? 'você' : esc(E.jog[j].nome)}!</b><span>${esc(txt)}</span>`;
+    const bg = urlsDe(mon);
+    el.innerHTML = `<div class="qf" style="background-image:${bg}"></div><div class="qm" style="background-image:${bg}"></div><i class="rverm"></i><img class="rh" src="${rolarAntes.fig || figUrl(E.jog[j])}" alt=""><b>${esc(mon.nome)} pegou ${j === meu() ? 'você' : esc(E.jog[j].nome)}!</b><span>${esc(txt)}</span>`;
     document.body.appendChild(el);
     el.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: T, fill: 'both' }).onfinish = () => el.remove();
-    el.querySelector('.rm').animate([{ transform: 'translateX(30%)' }, { transform: 'translateX(40%) rotate(6deg)', offset: .25 }, { transform: 'translateX(-55%) rotate(-10deg) scale(1.12)', offset: .4 }, { transform: 'translateX(0)', offset: .65 }, { transform: 'none' }], { duration: T });
+    el.querySelector('.qm').animate([{ transform: 'none' }, { transform: 'scale(.94) translateY(2%)', offset: .26 }, { transform: 'scale(1.5) translate(-7%,3%) rotate(-4deg)', offset: .4 }, { transform: 'scale(1.06)', offset: .62 }, { transform: 'none' }], { duration: T, easing: 'ease-in-out' });
+    el.querySelector('.rverm').animate([{ opacity: 0 }, { opacity: 0, offset: .37 }, { opacity: .85, offset: .41 }, { opacity: 0, offset: .7 }, { opacity: 0 }], { duration: T, fill: 'both' });
     el.querySelector('.rh').animate([{ transform: 'none', filter: 'none', offset: .36 }, { transform: 'translateX(-24%) rotate(-24deg)', filter: 'brightness(2) sepia(1) hue-rotate(-40deg) saturate(4)', offset: .46 }, { transform: 'translate(-20%,8%) rotate(-70deg)', filter: 'none', offset: .7 }, { transform: 'translate(-20%,8%) rotate(-74deg)' }], { duration: T, fill: 'forwards' });
     setTimeout(() => { som('golpe'); if (j === meu()) { tremor(); vibrar([120, 50, 80]); } }, T * .4);
   }, atraso);
@@ -119,7 +80,7 @@ function perseguicao(j, mon, ok) {
   let el = $('fuga'); if (el) el.remove();
   if (!mon || CALMO.matches) return;
   el = document.createElement('div'); el.id = 'fuga';
-  el.innerHTML = `<img src="${figUrl(E.jog[j])}" alt=""><img src="${monUrl(mon)}" alt="">`;
+  el.innerHTML = `<img src="${figUrl(E.jog[j])}" alt=""><i class="mq" style="background-image:${urlsDe(mon)}"></i>`;
   $('dado').insertBefore(el, $('dado').firstChild);
   const [h, m] = el.children, T = 1300, pulo = n => Array.from({ length: 9 }, (_, i) => ({ transform: `translate(${n(i / 8)}%,${i % 2 ? -9 : 0}%) rotate(${i % 2 ? -5 : 4}deg)` }));
   h.animate(pulo(q => 30 - q * 30), { duration: T, fill: 'forwards' }); m.animate(pulo(q => 50 - q * 60), { duration: T, fill: 'forwards' });
@@ -141,7 +102,7 @@ function comentar(txt, espera = 0) {
   if (!txt) return; clearTimeout(comentar.e);
   comentar.e = setTimeout(() => {
     const el = $('narrador'); if (!el) return;
-    el.innerHTML = `<i>🎭</i><span>${esc(txt)}</span>`; el.classList.add('on'); document.body.classList.add('comentando');
+    el.innerHTML = ic(`<i>🎭</i><span>${esc(txt)}</span>`); el.classList.add('on'); document.body.classList.add('comentando');
     clearTimeout(comentar.t); comentar.t = setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('comentando'); }, 6500);
   }, espera);
 }
@@ -194,10 +155,8 @@ function clima(ev, m) {
   ev.niv.forEach(([i, d]) => { if (d > 0) setTimeout(() => reagir(i, 'feliz'), 200); else if (ruimEm < 0) reagir(i, 'dor'); if (d > 0 && E.jog[i].nivel === meta() - 1) diz('quase', { p: nm(i) }, 7); });
   if (ruimEm >= 0) { const l = ev.linhas.find(t => t.startsWith(mal.nome + ': ')); cenaRuim(ruimEm, mal, l ? l.slice(mal.nome.length + 2) : mal.txt || '', ev.dado ? 700 : 200); }
   if (ev.dano && ruimEm < 0) vibrar(120);
-  const novo = ev.combateNovo && E.combate.monstros[0].carta;
-  if (novo) { setTimeout(() => { if (typeof Som !== 'undefined' && Som.fera) Som.fera(Sabor.familia(novo.nome)); }, ev.porta ? 950 * ritmo() : 200); if (novo.nivel >= 14) entradaChefe(novo, ev.porta ? 1500 * ritmo() : 200); }
   if (ev.fim) { const V_ = vencedores(); V_.forEach(i => setTimeout(() => reagir(i, 'feliz'), 600)); if (V_.includes(m)) conquista('vitorias', 1); }
-  if (fala && (fala[2] > 2 || Math.random() < .6)) comentar(Sabor.narrar(fala[0], fala[1]), ruimEm >= 0 ? 2700 : ev.porta ? 1500 : 700);
+  if (fala && (fala[2] > 2 || Math.random() < .6)) comentar(Sabor.narrar(fala[0], fala[1]), ruimEm >= 0 ? 2700 : ev.porta ? temposCena(ev.porta.c, true, E.vez === m).total : ev.combateNovo ? 2300 * ritmo() : 700);
   return { ruim: ruimEm >= 0 };
 }
 
@@ -284,10 +243,10 @@ function mostrarReacao(r, de, para) {
   const alvo = i => [...document.querySelectorAll(`[data-fig="${i}"]`)].find(e => e.getClientRects().length) || $(i === meu() ? 'euFicha' : 'op' + i);
   const a = alvo(de), b = alvo(para); if (!a || !b) return;
   const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(), x0 = p.left + p.width / 2, y0 = p.top + p.height / 2, x1 = q.left + q.width / 2, y1 = q.top + q.height * .35, el = document.createElement('div');
-  el.className = 'reac'; el.textContent = r; $('fx').appendChild(el);
+  el.className = 'reac'; el.innerHTML = ic(r); $('fx').appendChild(el);
   const T = v => `translate(${v[0]}px,${v[1]}px) translate(-50%,-50%) rotate(${v[2]}deg) scale(${v[3]})`;
   el.animate([{ transform: T([x0, y0, 0, .5]), opacity: 0 }, { opacity: 1, offset: .1 }, { transform: T([(x0 + x1) / 2, Math.min(y0, y1) - 60, 200, 1.2]), offset: .5 }, { transform: T([x1, y1, 360, 1]), opacity: 1 }], { duration: 750, easing: 'ease-in' }).onfinish = () => {
-    if (r === '🍅') { el.textContent = '💥'; som('ruim'); }
+    if (r === '🍅') { el.innerHTML = ic('💥'); som('ruim'); }
     el.animate([{ transform: T([x1, y1, 0, 1.1]), opacity: 1 }, { transform: T([x1, y1 - 14, 0, 1.6]), opacity: 1, offset: .4 }, { transform: T([x1, y1 - 40, 0, 1.3]), opacity: 0 }], { duration: 900 }).onfinish = () => el.remove();
     reagir(para, r === '🍅' || r === '🧂' ? 'dor' : 'feliz');
   };
