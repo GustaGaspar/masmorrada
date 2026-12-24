@@ -160,7 +160,7 @@ body:not(.jogando) #fundo{background:rgba(5,2,1,.28)}
 .cabo b.her{left:calc(var(--h)*-.09);color:#d6ff9e}.cabo b.mon{right:calc(var(--h)*-.13);color:#ffd9c4}
 
 /* ===== Porta abrindo e entrada do monstro ===== */
-.cenaG{position:fixed;z-index:40;overflow:hidden;cursor:pointer;isolation:isolate}
+.cenaG{position:fixed;z-index:40;overflow:hidden;isolation:isolate}
 .cenaG.dentro{z-index:22;border-radius:14px}
 .cFundo,.cRaios,.cPart,.cClarao{position:absolute;inset:0;pointer-events:none}
 .cFundo{background:radial-gradient(ellipse at 50% 50%,#1d1a20,#0c0a0e 75%)}
@@ -321,3 +321,21 @@ body:not(.jogando) #fundo{background:rgba(5,2,1,.28)}
   .cmb-acoes .barra .oferta{padding:4px 6px;gap:4px 8px;font-size:13px;flex-wrap:wrap;justify-content:center}.cmb-acoes .barra .oferta select,.cmb-acoes .barra .oferta button{min-height:34px;padding:2px 10px;font-size:14px}
 }
 @media (max-width:700px){.cmb:has(.barra .oferta) .ringue{flex-basis:168px;min-height:168px}.cmb:has(.barra .oferta) .qtx{display:none}.cmb:has(.barra .oferta){gap:4px}}
+/* menu do topo */
+.cfg{min-width:min(430px,82vw)}.cfg h4{margin:14px 0 6px;font-size:18px}.cfg .sub{margin:6px 0 0}
+.cfgVel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cfgVel button{padding:8px 4px;min-height:44px;font-size:15px}.cfgVel button:disabled{opacity:.55}.cfgVel button.pri:disabled{opacity:1}
+.cfgVol{display:grid;grid-template-columns:112px 1fr 52px;align-items:center;gap:10px;min-height:44px;font-size:17px;font-weight:700}.cfgVol b{text-align:right;font-family:var(--tit)}.cfgVol.off{opacity:.45}
+.cfgVol input{width:100%;accent-color:#f0a92c;height:28px;cursor:pointer}.cfgFim{margin-top:18px}
+/* efeitos presos ao jogador */
+button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:0;font-family:var(--txtf);text-shadow:none;margin:0}button.chip.mal{background:#7a1a10;color:#ffd9cf;border-color:#e0664a}button.chip.mal:hover{background:#a02a1a}
+.marcaTxt{font-size:18px;line-height:1.35;text-align:center;max-width:420px;margin:12px auto}.efeitosJ{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}.efeitosJ .chip{font-size:16px;padding:6px 12px}
+/* maldição em destaque */
+.malG{position:fixed;inset:0;z-index:43;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;background:radial-gradient(ellipse at 50% 42%,rgba(74,24,110,.9),rgba(10,3,18,.96))}
+.malQ{display:flex;align-items:center;justify-content:center;gap:26px;max-width:1080px}.malG .carta{--w:min(270px,40vh);flex:none;box-shadow:0 0 60px rgba(180,90,255,.55)}
+.malT{max-width:420px;color:#f6e9ff}.malT small{font:700 22px var(--tit);color:#d79bff}.malT>b{display:block;font:700 clamp(23px,2.6vw,34px)/1.15 var(--tit);color:#fff;margin:4px 0 12px;text-shadow:0 3px 0 #1c0a2a}
+.malT p{margin:0 0 10px;font-size:19px;line-height:1.3;background:rgba(0,0,0,.38);border-radius:10px;padding:9px 13px}.malT p i{display:block;font-style:normal;font-size:14px;font-weight:700;color:#c9a2e8}.malT .malR{background:rgba(150,30,16,.5);font-weight:700}.malT .malR i{color:#ffbfae}
+.malG .malF{height:min(48vh,380px);width:auto;flex:none;filter:drop-shadow(0 0 14px rgba(170,80,255,.7))}
+.malBarra{width:min(420px,70vw);height:6px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}.malBarra i{display:block;height:100%;background:#b56cff;transform-origin:0 50%}
+@media (max-width:700px){.malQ{flex-direction:column;gap:12px}.malG .carta{--w:min(200px,28vh)}.malG .malF{display:none}.malT{text-align:center}.malT p{font-size:17px}.cfgVel{grid-template-columns:1fr 1fr}}
+/* chapéu alto não corta no topo do quadro */
+.heroi .fig.alto{max-height:calc(100cqh - 32px)}.palcoH .fig.alto{scale:1}

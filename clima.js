@@ -2,12 +2,12 @@
 const LER = (k, p) => { try { const v = JSON.parse(localStorage.getItem('masmorrada.' + k)); return v == null ? p : v; } catch (e) { return p; } };
 const GUARDAR = (k, v) => { try { localStorage.setItem('masmorrada.' + k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } };
 const CALMO = matchMedia('(prefers-reduced-motion:reduce)');
-const ritmo = () => Math.min(1.2, fator());
+const ritmo = () => Math.min(1.35, fator());
 function vibrar(p) { try { if (navigator.vibrate && !(typeof Som !== 'undefined' && Som.mudo)) navigator.vibrate(p); } catch (e) { /* sem vibração */ } }
 
 // ===== Desenhos do herói e do monstro =====
 function figUrl(p) { return Vestir.fig(p); }
-function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${p.visual ? 'aura-' + p.visual : ''} ${cls}" data-fig="${i}" data-veste="${esc(Vestir.chave(p))}" src="${u}" alt="" draggable="false">`; }
+function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${/Elmo de Chifre|Chapéu Pontudo|Coroa|Capa da Sombra/.test((p.equip || []).map(k => k.nome).join()) || p.galinha ? 'alto ' : ''}${p.visual ? 'aura-' + p.visual : ''} ${cls}" data-fig="${i}" data-veste="${esc(Vestir.chave(p))}" src="${u}" alt="" draggable="false">`; }
 function monUrl(c) { try { return (Arte.pintura && Arte.pintura(c)) || Arte.monstro(c); } catch (e) { return ''; } }
 function retrato(p) { return `background-image:url('${Vestir.retrato(p)}'),radial-gradient(circle at 50% 35%,#6b5a48,#241810);background-size:cover;background-position:50% 50%`; }
 // reação do herói: anima todos os desenhos dele na tela
@@ -74,6 +74,35 @@ function cenaRuim(j, mon, txt, atraso) {
     el.querySelector('.rh').animate([{ transform: 'none', filter: 'none', offset: .36 }, { transform: 'translateX(-24%) rotate(-24deg)', filter: 'brightness(2) sepia(1) hue-rotate(-40deg) saturate(4)', offset: .46 }, { transform: 'translate(-20%,8%) rotate(-70deg)', filter: 'none', offset: .7 }, { transform: 'translate(-20%,8%) rotate(-74deg)' }], { duration: T, fill: 'forwards' });
     setTimeout(() => { som('golpe'); if (j === meu()) { tremor(); vibrar([120, 50, 80]); } }, T * .4);
   }, atraso);
+}
+// maldições nas linhas novas do registro: quem jogou, em quem, qual carta e o que aconteceu
+function acharMaldicoes(linhas) {
+  const L = [];
+  linhas.forEach((l, n) => {
+    const porta = l.match(/ abriu a porta e caiu numa maldição: (.+)\.$/), jogou = !porta && / jogou .+ em .+!$/.test(l);
+    if (!porta && !jogou) return;
+    const alvo = E.jog.findIndex(p => porta ? l.includes(` ${p.nome} abriu a porta`) : l.endsWith(` em ${p.nome}!`)), de = porta ? -1 : E.jog.findIndex(p => l.includes(` ${p.nome} jogou `));
+    if (alvo < 0 || (!porta && de < 0)) return;
+    const nome = porta ? porta[1] : l.slice(l.indexOf(' jogou ') + 7, l.length - (` em ${E.jog[alvo].nome}!`).length), k = E.descPorta.find(c => c.tipo === 'maldicao' && c.nome === nome); if (!k) return;
+    const res = []; for (const x of linhas.slice(n + 1)) { if (!x.includes(E.jog[alvo].nome) || / jogou | abriu a porta|^Vez de/.test(x) || res.length > 2) break; res.push(x); }
+    L.push({ de, alvo, k, res });
+  });
+  return L;
+}
+// a carta grande, quem jogou em quem e o que mudou; não dá para pular
+function cenaMaldicao(x, atraso) {
+  const T = 5600 * Math.max(.75, Math.min(1.5, fator())), m = meu(), p = E.jog[x.alvo], nm = i => i === m ? 'você' : esc(E.jog[i].nome), mai = t => t[0].toUpperCase() + t.slice(1);
+  const quem = x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e caiu numa maldição` : x.de === x.alvo ? `${mai(nm(x.de))} jogou a maldição em si` : `${mai(nm(x.de))} amaldiçoou ${nm(x.alvo)}`;
+  const html = `<div class="malQ">${cartaHTML(x.k, 'g')}<div class="malT"><small>🔮 Maldição!</small><b>${quem}</b><p><i>O que ela faz</i>${esc(x.k.txt)}</p><p class="malR"><i>O que aconteceu</i>${x.res.map(l => esc(l.replace(/^[^\p{L}\p{N}]+/u, ''))).join('<br>') || 'Nada mudou.'}</p></div>${figHTML(p, x.alvo, 'malF')}</div><span class="malBarra"><i></i></span>`;
+  setTimeout(() => {
+    if (!E) return; som('maldicao', 'ruim'); if (x.alvo === m) { tremor(); vibrar([120, 60, 120, 60, 260]); }
+    const el = document.createElement('div'); el.className = 'malG'; el.innerHTML = ic(html); document.body.appendChild(el);
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' });
+    const c = el.querySelector('.carta'); if (c && !CALMO.matches) c.animate([{ transform: 'rotateY(180deg) scale(.4)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 700, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' });
+    el.querySelector('.malBarra i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: T, fill: 'both' });
+    setTimeout(() => { el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => el.remove(); }, T);
+  }, atraso);
+  return T + 350;
 }
 // perseguição enquanto o dado rola
 function perseguicao(j, mon, ok) {

@@ -11,14 +11,16 @@ const Som = (() => {
     dado: ['dado1', 'dado2', 'dado3'],
     moedas: ['moedas1', 'moedas2'], trinco: ['trinco'],
     nivel: ['nivel1', 'nivel2'], vitoria: ['vitoria'],
-    ruim: ['ruim1', 'ruim2'], maldicao: ['maldicao1', 'maldicao2'],
+    ruim: ['ruim1', 'ruim2'],
     morte: ['morte'], queda: ['queda'], vez: ['vez'],
     clique: ['clique1', 'clique2'], msg: ['msg1', 'msg2'], alerta: ['alerta1', 'alerta2']
   };
   const MUSICAS = ['musica_taverna', 'musica_exploracao'];
-  const VOL_MUSICA = .13;
+  // volumes de 0 a 1, guardados no navegador
+  const vol = { efeitos: .45, musica: .6 };
+  try { const v = JSON.parse(localStorage.getItem('masmorrada.vol') || '{}'); for (const k in vol) if (v[k] >= 0 && v[k] <= 1) vol[k] = v[k]; } catch (e) { /* sem armazenamento */ }
 
-  let ctx = null, saida = null, liberado = false, mudo = false, musicaOff = false;
+  let ctx = null, saida = null, saidaM = null, liberado = false, mudo = false, musicaOff = false;
   try {
     mudo = localStorage.getItem('masmorrada.mudo') === '1';
     musicaOff = localStorage.getItem('masmorrada.musica') === '0';
@@ -49,7 +51,8 @@ const Som = (() => {
       // compressor leve evita estouro quando vários sons tocam juntos
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14; comp.ratio.value = 4;
-      saida = ctx.createGain(); saida.gain.value = .9;
+      saida = ctx.createGain(); saida.gain.value = vol.efeitos;
+      saidaM = ctx.createGain(); saidaM.gain.value = vol.musica * 1.5; saidaM.connect(comp);
       saida.connect(comp); comp.connect(ctx.destination);
       decodificar();
     } catch (e) { ctx = null; }
@@ -113,13 +116,33 @@ const Som = (() => {
     nivel: () => [523, 659, 784].forEach((f, i) => nota(f, .4, .07, i * .08, 'triangle')),
     vitoria: () => [523, 659, 784, 1047, 1319].forEach((f, i) => nota(f, .8, .08, i * .13, 'triangle')),
     ruim: () => [330, 262, 196].forEach((f, i) => nota(f, .5, .07, i * .14, 'triangle')),
-    maldicao: () => { nota(220, .9, .08, 0, 'sawtooth', 110); nota(233, .9, .06, 0, 'sawtooth', 116); },
     morte: () => [392, 330, 262, 196].forEach((f, i) => nota(f, .6, .08, i * .2, 'triangle')),
     vez: () => { nota(660, .15, .05); nota(990, .2, .04, .08); },
     clique: () => nota(1200, .04, .03, 0, 'square'),
     msg: () => nota(880, .12, .04, 0, 'sine', 1320),
     alerta: () => { nota(523, .5, .07, 0, 'triangle'); nota(784, .5, .05, .02, 'triangle'); }
   };
+  // maldição: trombone triste de comédia, "uã, uã, uã, uããã"
+  function trombone() {
+    const a = audio(); if (!a) return; const t0 = a.currentTime + .05;
+    [[293.7, 0, .34], [277.2, .38, .34], [261.6, .76, .34], [246.9, 1.14, 1.5]].forEach(([f, ini, d], i) => {
+      const t = t0 + ini, g = a.createGain(), q = a.createBiquadFilter(), fim = i === 3;
+      q.type = 'lowpass'; q.Q.value = 5;
+      // a surdina abre e fecha: é o "uã"
+      q.frequency.setValueAtTime(380, t); q.frequency.linearRampToValueAtTime(1500, t + d * (fim ? .16 : .45)); q.frequency.linearRampToValueAtTime(fim ? 320 : 480, t + d);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.34, t + .04); g.gain.setValueAtTime(.34, t + d * .6); g.gain.linearRampToValueAtTime(0, t + d);
+      q.connect(g); g.connect(saida);
+      for (const [m, v] of [[1, 1], [1.004, .5]]) {
+        const o = a.createOscillator(), k = a.createGain(); o.type = 'sawtooth'; k.gain.value = v * .5;
+        o.frequency.setValueAtTime(f * m * .96, t); o.frequency.linearRampToValueAtTime(f * m, t + .06);
+        if (fim) {
+          o.frequency.setValueAtTime(f * m, t + .7); o.frequency.exponentialRampToValueAtTime(f * m * .72, t + d);
+          const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(9, t + .5); l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + d);
+        }
+        o.connect(k); k.connect(q); o.start(t); o.stop(t + d + .05);
+      }
+    });
+  }
   function som(nome, vol, atraso, tom) {
     if (!tocar(nome, vol, atraso, tom) && reserva[nome]) reserva[nome]();
   }
@@ -127,7 +150,7 @@ const Som = (() => {
   // ---- música de fundo: alterna as faixas, baixinha, com fade ----
   let faixa = null, idxMusica = Math.random() * MUSICAS.length | 0, fadeT = null, abaixada = 1;
   let fundoMus = 1;
-  function volumeAlvo() { return VOL_MUSICA * abaixada * fundoMus; }
+  function volumeAlvo() { return Math.min(1, vol.musica * .45 * abaixada * fundoMus); }
   function fade(el, alvo, ms, fim) {
     clearInterval(fadeT);
     const ini = el.volume, passos = Math.max(1, ms / 50 | 0); let i = 0;
@@ -171,7 +194,7 @@ const Som = (() => {
   // ---- música de luta, chefe e tensão (tocada nota por nota) e som de fundo da sala ----
   let modo = 'explora', salaS = '', passoM = 0, proxM = 0, relM = null, barrM = null, barrA = null, fontesA = [], relA = null;
   const podeFundo = () => liberado && ctx && !mudo && !musicaOff && !document.hidden;
-  function barramento() { const g = ctx.createGain(); g.gain.value = 0; g.connect(saida); return g; }
+  function barramento() { const g = ctx.createGain(); g.gain.value = 0; g.connect(saidaM); return g; }
   function rampa(g, v, s) { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(v, t + s); }
   function ajustarBarr() {
     if (!ctx) return; const ok = podeFundo();
@@ -285,7 +308,7 @@ const Som = (() => {
     },
     nivel() { if (pode('nivel', 300)) { abaixar(1.2); som('nivel', .7, 0, .02); } },
     ruim() { if (pode('ruim', 250)) som('ruim', .6, 0, .02); },
-    maldicao() { if (pode('maldicao', 300)) { abaixar(1.4); som('maldicao', .65, 0, .03); } },
+    maldicao() { if (pode('maldicao', 300)) { abaixar(2.8); trombone(); } },
     morte() {
       if (!pode('morte', 500)) return;
       abaixar(2.2);
@@ -306,6 +329,14 @@ const Som = (() => {
       musicaOff = !musicaOff; try { localStorage.setItem('masmorrada.musica', musicaOff ? '0' : '1'); } catch (e) { /* sem armazenamento */ }
       if (musicaOff) pararMusica(); else tocarMusica();
       ajustarBarr(); return musicaOff;
+    },
+    // volume de 'efeitos' ou 'musica', de 0 a 1
+    volume(k, v) {
+      if (v == null) return vol[k];
+      vol[k] = Math.max(0, Math.min(1, v)); try { localStorage.setItem('masmorrada.vol', JSON.stringify(vol)); } catch (e) { /* sem armazenamento */ }
+      if (ctx) { if (k === 'efeitos') saida.gain.setTargetAtTime(vol.efeitos, ctx.currentTime, .03); else saidaM.gain.setTargetAtTime(vol.musica * 1.5, ctx.currentTime, .03); }
+      if (k === 'musica' && faixa && !faixa.paused) { clearInterval(fadeT); faixa.volume = volumeAlvo(); }
+      return vol[k];
     },
     clima: mudarClima, ambiente: mudarSala, fera,
     get _teste() { return { ctx, saida, modo, barrM, barrA }; },

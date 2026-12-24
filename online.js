@@ -284,7 +284,7 @@ function desenharSala() {
   <div class="mo-mesa">${pessoas.join('')}${Array.from({ length: bots }, (_, i) => vaga('🤖', 'Bot', ON.host ? `<button class="mini" onclick="ON.ref.child('bots').set(${bots - 1})">tirar</button>` : '', 'bot')).join('')}
   ${cheio ? '' : ON.host ? `<button class="mo-lugar vazio mo-add" onclick="ON.ref.child('bots').set(${bots + 1})"><span class="mo-av">+</span><b>Pôr bot</b><small>vaga livre</small></button>` + vaga('', 'vaga livre', '', 'vazio').repeat(Math.max(0, 5 - lug.length - bots)) : vaga('', 'vaga livre', '', 'vazio').repeat(6 - lug.length - bots)}</div>
   ${ON.host ? `<div class="op"><button class="pri grande" ${on + bots >= 2 ? '' : 'disabled'} onclick="iniciarOnline()">⚔️ Iniciar partida</button></div>${on + bots < 2 ? '<p class="sub">Precisa de pelo menos 2 na mesa (ponha um bot ou chame alguém).</p>' : ''}` : '<p class="sub"><span class="mo-gira">⏳</span> Esperando o anfitrião iniciar…</p>'}
-  <div class="op"><button onclick="sairOnline()">Sair da sala</button></div></div>`);
+  <div class="op"><button onclick="telaMenu()">⚙️ Som e velocidade</button><button onclick="sairOnline()">Sair da sala</button></div></div>`);
 }
 function copiarLink(t, b) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.innerHTML = ic('✔ Copiado!'); setTimeout(() => { if (b.isConnected) b.innerHTML = ic('📋 Copiar convite'); }, 1800); }, () => prompt('Copie o link:', t)); }
 function iniciarOnline() {

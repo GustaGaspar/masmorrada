@@ -24,16 +24,16 @@ function arte(fn, ...a) {
 }
 
 // ===== Velocidade =====
-const VEL = { lenta: [1.6, '🐢', 'Lenta'], normal: [1, '🏃', 'Normal'], rapida: [0.5, '🐇', 'Rápida'] };
-let vel = (() => { try { return VEL[localStorage.getItem('masmorrada.vel')] ? localStorage.getItem('masmorrada.vel') : 'normal'; } catch (e) { return 'normal'; } })();
-const fator = () => VEL[vel][0];
+const VEL = { calma: [2.2, '🐌', 'Bem lenta'], lenta: [1.6, '🐢', 'Lenta'], normal: [1, '🏃', 'Normal'], rapida: [0.5, '🐇', 'Rápida'] }, VEL0 = 'calma';
+let vel = (() => { try { return VEL[localStorage.getItem('masmorrada.ritmo')] ? localStorage.getItem('masmorrada.ritmo') : VEL0; } catch (e) { return VEL0; } })();
+// no online vale a velocidade do anfitrião para a sala inteira
+const velAgora = () => typeof ON !== 'undefined' && ON && !ON.host && E && VEL[E.vel] ? E.vel : vel;
+const fator = () => VEL[velAgora()][0];
 function mudarVel(v) {
-  vel = VEL[v] ? v : 'normal';
-  try { localStorage.setItem('masmorrada.vel', vel); } catch (e) { /* sem armazenamento */ }
-  const b = $('bVel'); if (b) b.innerHTML = ic(`${VEL[vel][1]}<span class="rot"> ${VEL[vel][2]}</span>`);
+  vel = VEL[v] ? v : VEL0;
+  try { localStorage.setItem('masmorrada.ritmo', vel); } catch (e) { /* sem armazenamento */ }
   const s = $('nVel'); if (s) s.value = vel;
 }
-function trocarVel() { const k = Object.keys(VEL); mudarVel(k[(k.indexOf(vel) + 1) % k.length]); aviso('Velocidade: ' + VEL[vel][2]); }
 const urlCss = u => `url('${esc(String(u).replace(/'/g, '%27'))}')`;
 // imagem da Arte: URL vira fundo; SVG em texto entra direto
 function imgArte(u, cls, resto = '') {
@@ -196,6 +196,7 @@ function passo() {
   if (E && !E.fim) levarAura();
   if (!E || E.fim || !souHost()) { desenharRelogio(); return; }
   const agora = Date.now(); let mudou = R.tique(E, agora);
+  if (typeof ON !== 'undefined' && ON && E.vel !== vel) { E.vel = vel; mudou = true; }
   const c = E.combate;
   // última chance: mais tempo para quem está lendo
   if (c && c.janela && c.janela !== janelaVista) {
@@ -206,7 +207,7 @@ function passo() {
   // ajuda: todos respondem antes de quem luta escolher; humano sem resposta no prazo conta como "não"
   const pend = c && !c.janela && R.saldo(E) <= 0 ? R.faltaVotar(E).filter(i => !E.jog[i].bot) : [];
   if (pend.length) {
-    if (!c.votoAte) { c.votoAte = agora + 20000; mudou = true; }
+    if (!c.votoAte) { c.votoAte = agora + 20000 + Math.max(0, fator() - 1) * 12000; mudou = true; }
     else if (agora >= c.votoAte) { pend.forEach(i => R.aplicar(E, { t: 'semAjuda', j: i }, agora)); c.votoAte = 0; mudou = true; }
   } else if (c && c.votoAte) { c.votoAte = 0; mudou = true; }
   // "deixar passar" dos bots é na hora; as outras jogadas esperam a vez
@@ -273,7 +274,7 @@ setInterval(() => {
   if (txt && txt !== lembTxt && document.hidden) { som('vez', 'alerta'); tituloAviso(txt); }
   lembTxt = txt;
   if (E.n !== lembN || !txt) { lembN = E.n; lembDesde = agora; lembUlt = 0; return; }
-  const espera = { lenta: 60000, normal: 40000, rapida: 25000 }[vel] || 40000;
+  const espera = { calma: 60000, lenta: 60000, normal: 40000, rapida: 25000 }[velAgora()] || 40000;
   if (agora - lembDesde >= espera && agora - lembUlt >= 25000) {
     const online = typeof ON !== 'undefined' && ON, falta = PARADO_MS - (agora - lembDesde);
     lembUlt = agora; som('alerta'); aviso('⏰ ' + txt + (online && quemTrava(E) === meu() && falta > 0 ? ` Em ${Math.ceil(falta / 1000)} s um bot joga por você.` : ''));
@@ -288,12 +289,12 @@ setInterval(passo, 250);
 const fila = []; let mostrandoAte = 0, tFila = 0, ultimoTxtFila = '', minhaJogada = 0;
 function desenhar() {
   if (!E) {
-    fila.length = 0; V = null; ultimoTxtFila = ''; clearTimeout(tFila); botPend = null;
+    fila.length = 0; V = null; ultimoTxtFila = ''; document.querySelectorAll('.malG,.cenaG').forEach(x => x.remove()); clearTimeout(tFila); botPend = null;
     ['outros', 'montes', 'arena', 'logL', 'euFicha', 'euEquip', 'leque', 'maoRot'].forEach(k => set($(k), ''));
     document.body.classList.remove('jogando'); ant = null; esconderTuto(); calarNarra(); if (typeof Som !== 'undefined' && Som.clima) Som.clima('explora'); return;
   }
   const novo = ultimoN < 0;
-  if (novo) { zerarConta(); fila.length = 0; ant = null; V = null; mostrandoAte = rolandoAte = 0; dadoVisto = -1; botPend = null; clearTimeout(tFila); }
+  if (novo) { zerarConta(); fila.length = 0; ant = null; V = null; mostrandoAte = rolandoAte = cenaAte = 0; dadoVisto = -1; botPend = null; clearTimeout(tFila); }
   const t = JSON.stringify(E);
   if (t !== ultimoTxtFila) {
     ultimoTxtFila = t;
@@ -307,6 +308,7 @@ function desenhar() {
 function tocarFila() {
   clearTimeout(tFila);
   if (!fila.length) return;
+  if (Date.now() < cenaAte) { tFila = setTimeout(tocarFila, cenaAte - Date.now()); return; }
   // minha jogada não espera: o que estava na frente passa depressa, mas passa
   const iu = fila.map(x => x.meu).lastIndexOf(true);
   if (iu >= 0) fila.forEach((x, k) => { if (k < iu) x.rapido = true; });
@@ -323,6 +325,8 @@ function tocarFila() {
   mostrandoAte = Date.now() + d;
   if (fila.length) tFila = setTimeout(tocarFila, d);
 }
+// cena na tela (porta, maldição, derrota): nada passa na frente dela
+let cenaAte = 0;
 let rolandoAte = 0, dadoVisto = -1;
 function rolarAntes(s, d) {
   comV(() => {
@@ -352,7 +356,7 @@ function mostrar(it) {
     $('eu').classList.toggle('some', m < 0);
     if (m >= 0) desenharEu(m);
     atualizarSala(); preverPorta();
-    if (ev) { ev.ruim = clima(ev, m).ruim; d = duracao(ev, it.meu); depoisDeTrocar(ev, m); if (!it.meu) apresentar(ev, m, d); }
+    if (ev) { ev.ruim = clima(ev, m).ruim; d = duracao(ev, it.meu); depoisDeTrocar(ev, m); if (ev.malTotal) d = Math.max(d, ev.malTotal); if (!it.meu) apresentar(ev, m, d); }
     ant = foto(m);
     if (arr && arr.ativo) marcarZonas();
     tutorial();
@@ -376,10 +380,16 @@ function duracao(ev, meu_) {
   if (meu_) d = Math.min(d, ev.ruim ? 3000 : ev.dado ? 1500 : ev.porta ? 2000 : ev.combateFim ? 1400 : 450);
   return d * fator();
 }
+// efeitos presos ao jogador: tocar mostra a carta que causou
+const MARCAS = {
+  galinha: ['🐓', () => '−1', 'Tem uma galinha na cabeça: −1 de força em todas as lutas.', 'até morrer'],
+  espelho: ['🪞', () => 'só nível', 'Na próxima luta só conta o nível: os itens não somam nada.', 'até o fim da próxima luta'],
+  penal: ['🌀', p => String(p.penal).replace('-', '−'), 'Trocou de sexo e está se acostumando: perde força na próxima luta.', 'até o fim da próxima luta'],
+};
 function marcasHTML(p) {
-  return (p.super ? '<span class="chip cl" title="Super-Herói: pode ter 2 classes">🦸</span>' : '') + (p.mestico ? '<span class="chip cl" title="Mestiço: pode ter 2 raças">🧬</span>' : '') +
-    (p.galinha ? '<span class="chip mal" title="Galinha na cabeça: −1 em todas as lutas">🐓 −1</span>' : '') + (p.espelho ? '<span class="chip mal" title="Próxima luta só conta o nível">🪞 só nível</span>' : '') +
-    (p.penal ? `<span class="chip mal" title="Na próxima luta">${p.penal}</span>` : '') +
+  const i = E ? E.jog.indexOf(p) : -1, m = (k, rot, tit, cls) => `<button class="chip ${cls}" title="${tit} Toque para ver a carta." onclick="event.stopPropagation();verMarca(${i},'${k}')">${rot}</button>`;
+  return (p.super ? m('super', '🦸', 'Super-Herói: pode ter 2 classes.', 'cl') : '') + (p.mestico ? m('mestico', '🧬', 'Mestiço: pode ter 2 raças.', 'cl') : '') +
+    Object.entries(MARCAS).map(([k, x]) => p[k] ? m(k, `${x[0]} ${x[1](p)}`, x[2], 'mal') : '').join('') +
     (E && !E.fim && p.nivel === meta() - 1 ? '<span class="chip quase" title="Falta 1 nível para vencer">⚠️ quase vence</span>' : '');
 }
 function miniItem(k, p) {
@@ -707,17 +717,18 @@ function eventos(a, m) {
     if (i === m) return;
     (a.maos[i] || []).forEach(id => {
       if (p.mao.some(k => k.id === id) || ev.jogadas.length >= 2) return;
-      const k = acharCarta(id); if (!k || !ev.linhas.some(l => l.includes(k.nome))) return;
+      const k = acharCarta(id); if (!k || k.tipo === 'maldicao' || !ev.linhas.some(l => l.includes(k.nome))) return;
       ev.jogadas.push({ i, id, k, para: destinoCarta(id, i, ev.linhas, m) });
     });
   });
+  ev.maldicoes = acharMaldicoes(ev.linhas);
   ev.embaralhou = E.portas.length > a.portas + 2 || E.tesouros.length > a.tes + 2;
   if (m >= 0) {
     const nome = E.jog[m].nome, eqPerdeu = (a.equip[m] || []).some(id => !E.jog[m].equip.some(k => k.id === id) && !E.jog[m].mao.some(k => k.id === id));
     const re = new RegExp(`^(\\S+ )?${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (perdeu|morreu|descartou a mão|descartou \\d+ cartas? ao acaso|esqueceu|deixou de ser|trocou de sexo)`);
     ev.dano = (ev.niv.some(([i, d]) => i === m && d < 0)) || eqPerdeu || ev.linhas.some(l => re.test(l) || l.includes(`cabeça de ${nome}`));
     ev.morri = ev.linhas.some(l => l.includes(`${nome} morreu`));
-    ev.maldicao = ev.linhas.find(l => l.endsWith(` em ${nome}!`) || l.includes(`${nome} abriu a porta e caiu numa maldição`));
+    ev.maldicao = ev.maldicoes.some(x => x.alvo === m);
     ev.anel = ev.linhas.find(l => l.includes('cancelou a maldição') && l.includes(nome));
     if (c && c.quem === m) ev.ofertaNova = Object.keys(c.ofertas).find(k => !a.ofertas.split(',').includes(k));
     ev.contraNova = c && c.contras && c.contras[m] != null && a.contra !== c.contras[m] ? c.contras[m] : null;
@@ -747,7 +758,7 @@ function depoisDeTrocar(ev, m) {
     const x = E.combate.monstros[0].carta; ev.jogadas = ev.jogadas.filter(j => j.id !== x.id);
     ev.espera = cenaPorta(x, { porta: false, minha: E.combate.quem === m, alvo: () => arena.querySelector('.mon .quadro') });
   }
-  if (ev.espera) palcoAte = Math.max(palcoAte, Date.now() + ev.espera);
+  if (ev.espera) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + ev.espera);
   ev.monsEntraram.forEach(id => { const el = arena.querySelector(`.mon[data-mid="${id}"]`); if (el) el.classList.add('surge'); });
   // cartas novas na minha mão
   let k = 0;
@@ -771,7 +782,13 @@ function depoisDeTrocar(ev, m) {
       const r = el.getBoundingClientRect(); flutuar(r.left + r.width / 2, r.top, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'ouro' : 'sangue');
     });
   });
-  if (ev.ruim) palcoAte = Math.max(palcoAte, Date.now() + 2800 * ritmo());
+  // maldição: uma de cada vez, com tempo para ler
+  if (ev.maldicoes.length) {
+    let t = (ev.espera || 0) + (ev.jogadas.length ? 900 * fator() : 0);
+    for (const x of ev.maldicoes) t += cenaMaldicao(x, t);
+    ev.malTotal = t; palcoAte = cenaAte = Math.max(palcoAte, Date.now() + t);
+  }
+  if (ev.ruim) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + 2800 * ritmo());
   else if (ev.dano) tremor();
   // avisos grandes e sons
   const mt = meta();
@@ -782,9 +799,9 @@ function depoisDeTrocar(ev, m) {
   if (ev.linhas.some(l => /vendeu/.test(l))) som('moedas', 'carta');
   if (ev.niv.some(([, d]) => d > 0)) setTimeout(() => som('nivel'), 300);
   if (ev.morri) { som('morte', 'ruim'); anunciar('💀 Você morreu!', 'Perdeu a mão e os itens, mas mantém nível, classe e raça.', 'ruim'); }
-  else if (ev.maldicao) { som('maldicao', 'ruim'); anunciar('🔮 Maldição!', esc(ev.maldicao.replace(/^\S+ /, '')), 'mal'); }
+  else if (ev.maldicao) { /* a cena da maldição já avisa */ }
   else if (ev.dano) som('ruim');
-  if (ev.anel) anunciar('💫 Salvo pelo anel!', 'A maldição foi cancelada.', 'bom');
+  if (ev.anel && !ev.maldicoes.length) anunciar('💫 Salvo pelo anel!', 'A maldição foi cancelada.', 'bom');
   ev.niv.forEach(([i, d]) => { if (d > 0 && E.jog[i].nivel === mt - 1 && !E.fim) { som('alerta'); anunciar(i === m ? '⚠️ Você está no nível ' + (mt - 1) + '!' : `⚠️ ${esc(E.jog[i].nome)} chegou ao nível ${mt - 1}!`, i === m ? 'Falta 1: só derrotando um monstro.' : 'Falta 1 nível para vencer. Atrapalhe!', 'alerta'); } });
   if (ev.ofertaNova != null) { som('alerta', 'vez'); anunciar('🤝 Oferta de ajuda', `${esc(E.jog[ev.ofertaNova].nome)} ajuda por ${E.combate.ofertas[ev.ofertaNova]} 💰`, 'ajuda'); }
   if (ev.contraNova != null) { som('alerta', 'vez'); anunciar('🤝 Contraproposta', `${esc(E.jog[E.combate.quem].nome)} quer sua ajuda por ${ev.contraNova} 💰${(E.combate.contraEsc || {})[meu()] ? ' e escolhe primeiro' : ''}`, 'ajuda'); }
@@ -1006,7 +1023,7 @@ function proxAn() {
   anOcupado = true; const el = $('anuncio'); document.body.classList.add('anunciando');
   el.className = 'an-' + x[2]; el.innerHTML = ic(`<b>${x[0]}</b>${x[1] ? `<span>${x[1]}</span>` : ''}`);
   void el.offsetWidth; el.classList.add('on');
-  setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('anunciando'); setTimeout(proxAn, 380); }, filaAn.length ? 1500 : 2300);
+  setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('anunciando'); setTimeout(proxAn, 380); }, (filaAn.length ? 1500 : 2300) * Math.max(1, Math.min(1.5, fator())));
 }
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
 const pips = v => Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[v].includes(i + 1) ? 'p' : ''}"></i>`).join('');
@@ -1174,6 +1191,12 @@ function tutoPular() { tutoVistos.pular = 1; guardarTuto(); esconderTuto(); }
 // ===== Menus de carta =====
 function verCartaId(id) { const c = acharCarta(id); if (c) abrir(cartaHTML(c, 'g') + `<div class="op"><button onclick="fechar()">Fechar</button></div>`); }
 function verCarta(el) { const c = JSON.parse(el.dataset.c); abrir(cartaHTML(c, 'g') + `<div class="op"><button onclick="fechar()">Fechar</button></div>`); }
+function verMarca(i, k) {
+  const p = E && E.jog[i]; if (!p) return;
+  const x = MARCAS[k], c = x ? (p.marcas || {})[k] : p[k], eu_ = i === meu();
+  if (!x && !c) return;
+  abrir(`<h3>${x ? x[0] + ' Efeito em ' : ''}${eu_ ? 'você' : esc(p.nome)}</h3>${c ? cartaHTML(c, 'g') : ''}${x ? `<p class="marcaTxt"><b>${x[2]}</b><br>Dura ${x[3]}.</p>` : ''}<div class="op"><button onclick="fechar()">Fechar</button></div>`);
+}
 function verDescarte(qual) {
   const q = qual || (E.descPorta.length || !E.descTes.length ? 'porta' : 'tes'), L = q === 'porta' ? E.descPorta : E.descTes;
   abrir(`<h3>🗑️ Descarte</h3><div class="op abas"><button class="${q === 'porta' ? 'pri' : ''}" onclick="verDescarte('porta')">🚪 Portas (${E.descPorta.length})</button><button class="${q === 'tes' ? 'pri' : ''}" onclick="verDescarte('tes')">💰 Tesouros (${E.descTes.length})</button></div>
@@ -1193,6 +1216,7 @@ function verJogador(i) {
   <div class="grade">${[...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : [])].map(k => cartaHTML(k, '')).join('')}
     ${p.equip.map(k => `<div class="itemSlot">${cartaHTML(k, R.reqOk(p, k) ? '' : 'inativo')}<small>${slotDe(k)}${R.reqOk(p, k) ? '' : ' · não conta'}</small></div>`).join('')}
     ${!p.classes.length && !p.racas.length && !p.equip.length ? '<p class="tag">Nada na mesa.</p>' : ''}</div>
+  ${Object.keys(MARCAS).some(k => p[k]) ? `<p class="efeitosJ"><b>Efeitos:</b> ${marcasHTML(p)}</p>` : ''}
   <div class="op">${i !== meu() && meu() >= 0 && !E.fim ? `<button class="pri" ${E.combate ? 'disabled title="Não dá para trocar durante uma luta"' : ''} onclick="novaTroca(${i})">🔄 Propor troca</button>` : ''}<button onclick="fechar()">Fechar</button></div>`);
 }
 let trocaSel = { dou: null, quero: null };
@@ -1311,16 +1335,26 @@ let abertoEm = 0;
 function abrir(h) { $('caixa').classList.remove('larga'); $('caixa').innerHTML = ic(h); $('fundo').classList.add('on'); abertoEm = Date.now(); esconderTuto(); }
 function fechar() { $('fundo').classList.remove('on'); setTimeout(tutorial, 300); }
 $('fundo').addEventListener('click', e => { if (e.target === $('fundo') && E && Date.now() - abertoEm > 350) fechar(); });
-function alternarSom() { if (typeof Som === 'undefined') return; const mudo = Som.alternar(); botoesSom(); return mudo; }
-function alternarMusica() {
-  if (typeof Som === 'undefined' || !temF(Som, 'alternarMusica')) return aviso('música ainda não disponível');
-  const off = Som.alternarMusica(); botoesSom(); aviso(off ? 'música desligada' : 'música ligada');
+function alternarSom() { Som.alternar(); telaMenu(); }
+function alternarMusica() { Som.alternarMusica(); telaMenu(); }
+// ===== Menu do topo: velocidade, som, registro, regras e sair =====
+function volMenu(k, v) { Som.volume(k, v / 100); $('vol_' + k).textContent = v + '%'; if (k === 'efeitos') { clearTimeout(volMenu.t); volMenu.t = setTimeout(() => som('nivel'), 180); } }
+function telaMenu() {
+  const on = typeof ON !== 'undefined' && ON, conv = on && !ON.host, va = velAgora(), log = document.body.classList.contains('log-aberto');
+  const barra = (k, rot, off) => `<label class="cfgVol ${off ? 'off' : ''}"><span>${rot}</span><input type="range" min="0" max="100" step="5" value="${Math.round(Som.volume(k) * 100)}" oninput="volMenu('${k}',+this.value)"><b id="vol_${k}">${Math.round(Som.volume(k) * 100)}%</b></label>`;
+  abrir(`<div class="cfg"><h3>⚙️ Menu</h3>
+  <h4>Velocidade</h4><div class="cfgVel">${Object.entries(VEL).map(([k, v]) => `<button class="${k === va ? 'pri' : ''}" ${conv ? 'disabled' : ''} onclick="mudarVel('${k}');telaMenu()">${v[2]}</button>`).join('')}</div>
+  <p class="sub">${conv ? 'Na sala online vale a velocidade do anfitrião.' : on ? 'Você é o anfitrião: vale para todos da sala.' : 'Tempo dos bots, das cenas e dos avisos.'}</p>
+  <h4>Som</h4>${barra('musica', '🎵 Música', Som.mudo || Som.musicaOff)}${barra('efeitos', '🎺 Efeitos', Som.mudo)}
+  <div class="op"><button onclick="alternarMusica()">${Som.musicaOff ? 'Ligar música' : 'Desligar música'}</button><button onclick="alternarSom()">${Som.mudo ? 'Ligar todo o som' : 'Silenciar tudo'}</button></div>
+  ${E ? `<h4>Partida</h4><div class="op"><button onclick="alternarLog();fechar()">📜 ${log ? 'Esconder registro' : 'Mostrar registro'}</button><button onclick="mostrarRegras()">📖 Regras</button></div>` : ''}
+  <div class="op cfgFim"><button class="pri" onclick="voltarDoMenu()">${E ? 'Voltar ao jogo' : 'Voltar'}</button>${E || on ? `<button class="perigo" onclick="confirmarSaida()">${on ? 'Sair da sala' : 'Sair da partida'}</button>` : ''}</div></div>`);
 }
-function botoesSom() {
-  if (typeof Som === 'undefined') return;
-  $('bSom').classList.toggle('off', !!Som.mudo); $('bSom').title = Som.mudo ? 'Som desligado' : 'Som ligado';
-  const b = $('bMus'), off = !!Som.musicaOff;
-  if (b) { b.classList.toggle('off', off || Som.mudo); b.title = off ? 'Música desligada' : 'Música ligada'; }
+function voltarDoMenu() { if (E) fechar(); else if (typeof ON !== 'undefined' && ON) desenharSala(); else telaInicio(); }
+function confirmarSaida() {
+  const on = typeof ON !== 'undefined' && ON;
+  abrir(`<h3>${on ? 'Sair da sala?' : 'Sair da partida?'}</h3><p class="sub">${on ? (E && !E.fim ? 'Um bot joga no seu lugar. Dá para voltar pelo mesmo código da sala.' : 'Você volta para a tela inicial.') : 'A partida contra os bots não fica salva.'}</p>
+  <div class="op"><button class="pri" onclick="telaMenu()">Ficar</button><button class="perigo" onclick="${on ? 'sairOnline()' : 'telaInicio()'}">Sair</button></div>`);
 }
 addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) som('clique'); }, true);
 addEventListener('resize', () => { clearTimeout(arrumarLeque.t); arrumarLeque.t = setTimeout(() => { arrumarLeque(); tutorial(); }, 120); });
@@ -1333,10 +1367,10 @@ function telaInicio() {
   <div class="form"><label>Seu nome <input id="nNome" value="${esc(nome)}" maxlength="14" size="12"></label>
   <label>Herói <select id="nSexo"><option value="m" ${sx === 'm' ? 'selected' : ''}>♂ Homem</option><option value="f" ${sx === 'f' ? 'selected' : ''}>♀ Mulher</option></select></label>
   <label>Adversários <select id="nBots">${[1, 2, 3, 4, 5].map(i => `<option ${i === 3 ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
-  <label>Velocidade dos bots <select id="nVel" onchange="mudarVel(this.value)">${Object.entries(VEL).map(([k, v]) => `<option value="${k}" ${k === vel ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></label>
+  <label>Velocidade <select id="nVel" onchange="mudarVel(this.value)">${Object.entries(VEL).map(([k, v]) => `<option value="${k}" ${k === vel ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="nCurta" ${curta ? 'checked' : ''}> Partida curta (vence no nível 8)</label>
   <label class="chk"><input type="checkbox" id="nTuto" ${tutoVistos.pular ? '' : 'checked'}> Dicas de tutorial</label></div>
-  <div class="op"><button class="pri grande" onclick="iniciar()">⚔️ Jogar contra bots</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a></div>`);
+  <div class="op"><button class="pri grande" onclick="iniciar()">⚔️ Jogar contra bots</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Som</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a></div>`);
 }
 const NOMES_BOT = ['Brutus', 'Dona Zica', 'Tobias', 'Maga Lu', 'Seu Juca', 'Pipoca'];
 function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }
@@ -1378,7 +1412,6 @@ function mostrarRegras(voltar) {
 
 // ----- começo -----
 $('topo').innerHTML = ic($('topo').innerHTML); document.querySelector('.logT').innerHTML = ic(document.querySelector('.logT').innerHTML);
-botoesSom(); mudarVel(vel);
 try { const l = localStorage.getItem('masmorrada.log'); document.body.classList.add(l === '0' ? 'log-fechado' : 'log-aberto'); } catch (e) { document.body.classList.add('log-aberto'); }
 if (innerWidth <= 700) { document.body.classList.remove('log-aberto'); document.body.classList.add('log-fechado'); }
 const p0 = new URLSearchParams(location.search).get('sala') || localStorage.getItem('masmorrada.sala');

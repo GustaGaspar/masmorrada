@@ -108,7 +108,7 @@ function temposCena(c, porta, minha) {
 }
 let cenaAtual = null;
 function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
-  const mon = c.tipo === 'monstro', ruim = c.tipo === 'maldicao', t = temposCena(c, porta, minha), rugido = () => { som(mon ? 'monstro' : ruim ? 'maldicao' : 'nivel', 'porta'); if (mon && typeof Som !== 'undefined' && Som.fera) Som.fera(Sabor.familia(c.nome)); };
+  const mon = c.tipo === 'monstro', ruim = c.tipo === 'maldicao', t = temposCena(c, porta, minha), rugido = () => { if (!ruim) som(mon ? 'monstro' : 'nivel', 'porta'); if (mon && typeof Som !== 'undefined' && Som.fera) Som.fera(Sabor.familia(c.nome)); };
   if (!t.total) { if (porta) som('porta'); rugido(); return 0; }
   if (cenaAtual) cenaAtual();
   const r = minha ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : $('meio').getBoundingClientRect(), W = r.width, H = r.height, f = t.f, chefe = mon && c.nivel >= 14;
@@ -125,7 +125,7 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
   const $e = s => el.querySelector(s), em = (ms, fn) => T.push(setTimeout(() => el.isConnected && fn(), ms)), an = (s, q, ms, o = {}) => { const n = $e(s); return n && n.animate(q, { duration: ms, fill: 'both', easing: 'ease-out', ...o }); };
   let saiu = false;
   const sair = (ms = 240) => { if (saiu) return; saiu = true; T.forEach(clearTimeout); if (cenaAtual === sair) cenaAtual = null; el.style.pointerEvents = 'none'; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).onfinish = () => el.remove(); };
-  cenaAtual = sair; el.onclick = () => sair();
+  cenaAtual = sair;
   an('.cFundo', [{ opacity: 0 }, { opacity: 1 }], 200);
   if (porta) {
     an('.cCam', [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }], 260);

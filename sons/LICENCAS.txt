@@ -17,8 +17,8 @@ Kenney (kenney.nl) - CC0
     clique1/2 (select_001/002), msg1/2 (pluck_001/002)
   Music Jingles    https://kenney.nl/assets/music-jingles
     nivel1 (jingles_PIZZI10), nivel2 (jingles_STEEL10), vitoria (jingles_STEEL02),
-    ruim1 (jingles_PIZZI09), ruim2 (jingles_STEEL09), maldicao1 (jingles_SAX14),
-    maldicao2 (jingles_SAX01), morte (jingles_STEEL01), vez (jingles_PIZZI08)
+    ruim1 (jingles_PIZZI09), ruim2 (jingles_STEEL09),
+    morte (jingles_STEEL01), vez (jingles_PIZZI08)
 
 rubberduck - "80 CC0 creature SFX" - CC0
   https://opengameart.org/content/80-cc0-creature-sfx

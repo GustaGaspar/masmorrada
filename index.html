@@ -8,17 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Skranji:wght@400;700&display=swap">
 <link rel="stylesheet" href="estilo.css?v=18">
-<link rel="stylesheet" href="pintado.css?v=2">
+<link rel="stylesheet" href="pintado.css?v=3">
 </head>
 <body>
 <div id="parede"></div>
 <div id="capa"></div>
 <div id="topo"><h1>MASMORRADA</h1><div id="msg"></div><div id="narrador" aria-live="polite"></div>
-  <button id="bVel" onclick="trocarVel()" title="Velocidade dos bots">🏃<span class="rot"> Normal</span></button>
-  <button id="bMus" onclick="alternarMusica()" title="Música">🎵</button><button id="bSom" onclick="alternarSom()" title="Som">🔊</button>
-  <button id="bLog" onclick="alternarLog()" title="Registro de jogadas">📜<span class="rot"> Registro</span></button>
-  <button onclick="mostrarRegras()" title="Regras">📖<span class="rot"> Regras</span></button>
-  <button onclick="typeof ON!=='undefined'&&ON?sairOnline():telaInicio()" title="Menu">🏰<span class="rot"> Menu</span></button></div>
+  <button id="bMenu" onclick="telaMenu()" title="Menu e configurações">⚙️<span class="rot"> Menu</span></button></div>
 <div id="outros"></div>
 <div id="meio">
   <div id="montes"></div>
@@ -38,8 +34,8 @@
 <div id="dado"><div class="dpalco"><div class="cubo3d" id="cubo"></div></div><div class="dtxt" id="dtxt"></div></div>
 <div id="aviso"></div>
 <div id="fundo"><div id="caixa"></div></div>
-<script src="regras.js?v=20"></script>
-<script src="sons.js?v=4"></script>
+<script src="regras.js?v=21"></script>
+<script src="sons.js?v=5"></script>
 <script src="arte.js?v=6"></script>
 <script src="pincel.js?v=1"></script>
 <script src="desenhos/exemplos.js?v=1"></script>
@@ -55,12 +51,13 @@
 <script src="heroi.js?v=2"></script>
 <script src="pinturas.js?v=5"></script>
 <script src="pintui.js?v=2"></script>
-<script src="pecas.js?v=1"></script>
-<script src="cena.js?v=2"></script>
-<script src="vestir.js?v=1"></script>
+<script src="pecas.js?v=2"></script>
+<script src="medidas.js?v=1"></script>
+<script src="cena.js?v=3"></script>
+<script src="vestir.js?v=2"></script>
 <script src="sabor.js?v=1"></script>
-<script src="online.js?v=8"></script>
-<script src="clima.js?v=4"></script>
-<script src="jogo.js?v=23"></script>
+<script src="online.js?v=9"></script>
+<script src="clima.js?v=5"></script>
+<script src="jogo.js?v=24"></script>
 </body>
 </html>

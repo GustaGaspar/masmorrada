@@ -46,6 +46,8 @@ const grava = (rel, d) => { const f = path.join(raiz, 'img', rel); fs.mkdirSync(
         }
         return [c, D];
       };
+      // restos de magenta presos em buracos (só onde não existe rosa de verdade)
+      W.limpa = k => { const x = k.getContext('2d'), I = x.getImageData(0, 0, k.width, k.height), d = I.data; for (let o = 0; o < d.length; o += 4) { const m = Math.min(d[o], d[o + 2]) - d[o + 1]; if (m > 40 && d[o] > 90 && Math.abs(d[o] - d[o + 2]) < 70) { d[o + 3] *= Math.max(0, 1 - (m - 40) / 70); d[o] -= m; d[o + 2] -= m; } } x.putImageData(I, 0, 0); return k; };
       W.separa = async (u, nc, nl, so) => {
         const [c, D] = await recorta(u), w = c.width, h = c.height, d = D.data, marca = new Int32Array(w * h).fill(-1), comp = [];
         for (let s = 0; s < w * h; s++) {
@@ -68,7 +70,7 @@ const grava = (rel, d) => { const f = path.join(raiz, 'img', rel); fs.mkdirSync(
     const corpos = {}, pecas = {};
     for (const [f, L] of Object.entries(CORPOS)) {
       const R = await p.evaluate(async ([u, W, H, C]) => (await separa(u, 4, 2, [])).map(([k, d]) => {
-        const w = k.width, h = k.height, op = (x, y) => d[(y * w + x) * 4 + 3] > 120;
+        limpa(k); const w = k.width, h = k.height, op = (x, y) => d[(y * w + x) * 4 + 3] > 120;
         // meio do corpo pelas pernas; mãos = parte de baixo do braço, a mais de fora
         let a = w, z = 0; for (let y = h * .8 | 0; y < h; y++) for (let x = 0; x < w; x++) if (op(x, y)) { a = Math.min(a, x); z = Math.max(z, x); }
         const cx = (a + z) / 2, r = h * .047; let e = w, dd = 0; for (let y = h * .3 | 0; y < h * .7; y++) for (let x = 0; x < w; x++) if (op(x, y)) { e = Math.min(e, x); dd = Math.max(dd, x); }
@@ -82,7 +84,7 @@ const grava = (rel, d) => { const f = path.join(raiz, 'img', rel); fs.mkdirSync(
       R.forEach(([img, m, rt], i) => { if (!L[i]) return; for (const k of ['e', 'd']) m[k] = m[k].map(Math.round); corpos[L[i]] = m; grava(`herois/${L[i]}.webp`, img); grava(`herois/${L[i]}-r.webp`, rt); });
     }
     for (const [f, [nc, nl, L]] of Object.entries(PECAS)) {
-      const R = await p.evaluate(async ([u, nc, nl, so]) => (await separa(u, nc, nl, so)).map(([k]) => [sai(k, .9), k.width, k.height]), [b64(f), nc, nl, L.map(n => n[0] === '*')]);
+      const R = await p.evaluate(async ([u, nc, nl, so, lim]) => (await separa(u, nc, nl, so)).map(([k], i) => [sai(lim[i] ? limpa(k) : k, .9), k.width, k.height]), [b64(f), nc, nl, L.map(n => n[0] === '*'), L.map(n => ['Capa da Sombra', 'Botas de Mola', 'Capacete de Panela', 'Carrinho de Mão Blindado'].includes(n))]);
       R.forEach(([img, w, h], i) => { const n = L[i].replace('*', ''); pecas[n] = [slug(n), w, h]; grava(`vestir/${slug(n)}.webp`, img); });
     }
     fs.writeFileSync(path.join(raiz, 'pecas.js'), `// Gerado por arte/montar-vestir.js: medidas dos corpos (altura e mãos, a partir dos pés) e das peças\nconst PECAS = { V: '${Date.now().toString(36)}', L: ${LARG}, A: ${ALT}, CHAO: ${CHAO},\n  corpos: ${JSON.stringify(corpos)},\n  pecas: ${JSON.stringify(pecas)} };\n`);

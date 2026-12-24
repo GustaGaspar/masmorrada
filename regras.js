@@ -355,7 +355,7 @@ function fimCombate(E) {
   const c = E.combate;
   for (const m of c.monstros) { descartar(E, m.carta); m.ref.forEach(r => descartar(E, r)); }
   c.usados.forEach(u => descartar(E, u));
-  for (const j of participantes(c)) { const p = E.jog[j]; p.penal = 0; p.espelho = false; }
+  for (const j of participantes(c)) { const p = E.jog[j]; p.penal = 0; p.espelho = false; if (p.marcas) { delete p.marcas.penal; delete p.marcas.espelho; } }
   E.combate = null; E.fase = E.fim ? 'fim' : 'depois';
 }
 // espera = true: só sobe; quem chama confere a vitória depois (para dois subirem juntos)
@@ -405,9 +405,11 @@ function dividir(E, dono, cartas, fila) {
   }
   E.jog[dono].mao.push(...cartas);
 }
-function aplicarMal(E, j, mal, ehMaldicao) {
+function aplicarMal(E, j, mal, ehMaldicao, carta) {
   const p = E.jog[j], marca = q => [q.nivel, q.equip.length, q.mao.length, q.classes.length, q.racas.length, q.sexo, q.galinha, q.espelho].join();
   const antes = marca(p); aplicarMal0(E, j, mal, ehMaldicao);
+  // guarda a carta do efeito que fica no jogador, para mostrar depois
+  if (carta) for (const [k, tem] of [['galinha', mal.galinha && p.galinha], ['espelho', mal.espelho && p.espelho], ['penal', mal.sexo && p.penal]]) if (tem) (p.marcas = p.marcas || {})[k] = carta;
   if (marca(p) === antes) log(E, `Não aconteceu nada com ${p.nome}.`);
 }
 function aplicarMal0(E, j, mal, ehMaldicao) {
@@ -418,7 +420,7 @@ function aplicarMal0(E, j, mal, ehMaldicao) {
   }
   const perder = it => { if (!it) return; tirar(p.equip, it.id); descartar(E, it); log(E, `${p.nome} perdeu ${it.nome}.`); };
   if (mal.morte) {
-    p.mao.forEach(c => descartar(E, c)); p.equip.forEach(c => descartar(E, c)); p.mao = []; p.equip = []; p.galinha = false;
+    p.mao.forEach(c => descartar(E, c)); p.equip.forEach(c => descartar(E, c)); p.mao = []; p.equip = []; p.galinha = false; if (p.marcas) delete p.marcas.galinha;
     for (let i = 0; i < 2; i++) { p.mao.push(puxar(E, 'porta')); p.mao.push(puxar(E, 'tes')); }
     log(E, `💀 ${p.nome} morreu! Perdeu tudo e recomeça com 4 cartas novas (mantém nível, classe e raça).`); return;
   }
@@ -459,7 +461,7 @@ function fugir(E, desc) {
       if (!ok) { const dv = p.mao.find(k => k.ef === 'dado'); if (dv) { tirar(p.mao, dv.id); descartar(E, dv); log(E, `🎲 ${p.nome} usou o ${dv.nome}: virou 6!`); d = 6; ok = true; } }
       E.dado = { j, v: d, n: E.n + 1, ok };
       log(E, `🎲 ${p.nome} tirou ${d}${b ? (b > 0 ? ' +' : ' ') + b : ''} contra ${m.carta.nome}: ${ok ? 'escapou!' : 'não escapou.'}`);
-      if (!ok) { log(E, `${m.carta.nome}: ${m.carta.txt}`); aplicarMal(E, j, m.carta.mal); }
+      if (!ok) { log(E, `${m.carta.nome}: ${m.carta.txt}`); aplicarMal(E, j, m.carta.mal, false, m.carta); }
     }
   }
   fimCombate(E);
@@ -523,7 +525,7 @@ function aplicar0(E, a, agora) {
         const x = puxar(E, 'porta'); if (!x) return 'acabaram as portas';
         E.aberta = { c: x, n: E.n + 1 };
         if (x.tipo === 'monstro') { log(E, `🚪 ${p.nome} abriu a porta: ${x.nome} (nível ${x.nivel})!`); iniciarCombate(E, j, x, agora); }
-        else if (x.tipo === 'maldicao') { log(E, `🚪 ${p.nome} abriu a porta e caiu numa maldição: ${x.nome}.`); aplicarMal(E, j, x.mal, true); descartar(E, x); E.fase = 'porta2'; }
+        else if (x.tipo === 'maldicao') { log(E, `🚪 ${p.nome} abriu a porta e caiu numa maldição: ${x.nome}.`); aplicarMal(E, j, x.mal, true, x); descartar(E, x); E.fase = 'porta2'; }
         else if (x.ef === 'milagre') { log(E, `🚪 ${p.nome} abriu a porta: ${x.nome}!`); milagre(); descartar(E, x); E.fase = E.fim ? 'fim' : 'porta2'; }
         else { log(E, `🚪 ${p.nome} abriu a porta e achou ${x.nome}.`); p.mao.push(x); E.fase = 'porta2'; }
         return '';
@@ -770,7 +772,7 @@ function aplicar0(E, a, agora) {
       }
       case 'maldicao': {
         const alvo = E.jog[a.alvo]; if (!alvo) return 'escolha alguém';
-        usar(); log(E, `${x.e} ${p.nome} jogou ${x.nome} em ${alvo.nome}!`); aplicarMal(E, a.alvo, x.mal, true); descartar(E, x);
+        usar(); log(E, `${x.e} ${p.nome} jogou ${x.nome} em ${alvo.nome}!`); aplicarMal(E, a.alvo, x.mal, true, x); descartar(E, x);
         if (c && emCombate(E, a.alvo)) c.janela = null; // mexeu na luta: quem luta pode reagir
         return '';
       }
