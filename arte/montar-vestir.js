@@ -1,0 +1,91 @@
+// Prepara os heróis de mãos vazias e as peças que eles vestem
+// Uso: node arte/montar-vestir.js <pasta com vestir/*.png>   (PLAYWRIGHT: caminho do pacote)
+const fs = require('fs'), path = require('path');
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const raiz = path.join(__dirname, '..'), origem = path.join(process.argv[2], 'vestir');
+const RACAS = ['humano', 'elfo', 'anao', 'gnomo'];
+// quadro do herói: largura, altura e linha do chão
+const LARG = 440, ALT = 500, CHAO = 490;
+const CORPOS = {
+  ...Object.fromEntries(['barbaro', 'feiticeiro', 'ladino', 'clerigo'].map(c => ['corpo-' + c, ['m', 'f'].flatMap(s => RACAS.map(r => `${c}-${r}-${s}`))])),
+  'corpo-novato': ['m', 'f'].flatMap(s => [1, 2, 3, 4].map(n => `novato-humano${n}-${s}`)),
+  'corpo-racas': ['m', 'f'].flatMap(s => ['elfo', 'anao', 'gnomo', null].map(r => r && `novato-${r}-${s}`)),
+};
+// folhas de peças; * = fica só com o maior pedaço
+const PECAS = {
+  cabeca: [4, 2, ['Capacete de Panela', 'Bandana do Valentão', 'Coroa de Papelão', 'Chapéu Pontudo', 'Elmo de Chifre', 'Peruca Mágica', 'Tiara de Princesa', '*Galinha']],
+  tronco: [4, 2, ['*Armadura de Papelão', 'Cota de Tampinhas', 'Armadura Brilhante', '*Moletom do Herói', 'Vestido de Gala Blindado', 'Túnica Sagrada', 'Colete de Couro Velho', 'Capa da Sombra']],
+  mao1: [6, 2, ['Espada de Isopor', 'Frigideira de Combate', 'Escudo de Tampa de Lixo', 'Varinha Rachada', 'Adaga Sorrateira', 'Martelo de Forja', 'Estilingue de Bolso', 'Vela Abençoada', 'Bengala do Cavalheiro', 'Rolo de Macarrão', 'Guarda-Chuva Pontudo', 'Bumerangue']],
+  mao2: [6, 1, ['Arco de Folhas', 'Machado Enorme', 'Lança Comprida', 'Taco de Golfe', 'Cajado de Vassoura', 'Marreta de Obra']],
+  'pes-extras': [4, 3, ['Chinelo Veloz', 'Botas de Pisar Forte', 'Pantufa de Dragão', 'Botas de Mola', 'Joelheiras do Carisma', 'Amuleto da Sorte', 'Anel Bonitinho', 'Escada Dobrável', 'Pônei de Guerra', 'Canhão de Confete', 'Carrinho de Mão Blindado', 'Mochila']],
+};
+const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const b64 = f => 'data:image/png;base64,' + fs.readFileSync(path.join(origem, f + '.png')).toString('base64');
+const grava = (rel, d) => { const f = path.join(raiz, 'img', rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(d, 'base64')); };
+(async () => {
+  const b = await chromium.launch({ headless: true });
+  try {
+    const p = await b.newPage();
+    await p.evaluate(() => {
+      const W = window;
+      W.tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; return [c, x]; };
+      W.sai = (c, q) => c.toDataURL('image/webp', q).split(',')[1];
+      // tira só o magenta ligado ao fundo: pedras cor-de-rosa dentro do contorno ficam
+      W.recorta = async u => {
+        const im = new Image(); im.src = u; await im.decode();
+        const [c, x] = tela(im.width, im.height); x.drawImage(im, 0, 0);
+        const w = c.width, h = c.height, D = x.getImageData(0, 0, w, h), d = D.data, vis = new Uint8Array(w * h), pilha = [];
+        const m = i => Math.min(d[i * 4], d[i * 4 + 2]) - d[i * 4 + 1];
+        for (let i = 0; i < w * h; i++) if (d[i * 4] > 215 && d[i * 4 + 1] < 60 && d[i * 4 + 2] > 215) { vis[i] = 1; pilha.push(i); }
+        while (pilha.length) { const q = pilha.pop(), X = q % w; for (const t of [X && q - 1, X < w - 1 && q + 1, q - w, q + w]) if (t > 0 && t < w * h && !vis[t] && m(t) > 26) { vis[t] = 1; pilha.push(t); } }
+        for (let i = 0; i < w * h; i++) {
+          if (!vis[i]) continue; const o = i * 4, a = Math.max(0, 1 - (m(i) - 26) / 160);
+          if (a <= .06) { d[o + 3] = 0; continue; }
+          const g = d[o + 1]; d[o] = Math.max(0, Math.min(255, (d[o] - (1 - a) * 255) / a)); d[o + 2] = Math.max(0, Math.min(255, (d[o + 2] - (1 - a) * 255) / a)); d[o + 1] = Math.min(255, g / a);
+          const m2 = Math.min(d[o], d[o + 2]) - d[o + 1]; if (m2 > 0) { d[o] -= m2; d[o + 2] -= m2; } d[o + 3] = 255 * a;
+        }
+        return [c, D];
+      };
+      W.separa = async (u, nc, nl, so) => {
+        const [c, D] = await recorta(u), w = c.width, h = c.height, d = D.data, marca = new Int32Array(w * h).fill(-1), comp = [];
+        for (let s = 0; s < w * h; s++) {
+          if (marca[s] >= 0 || d[s * 4 + 3] < 60) continue;
+          const pilha = [s]; marca[s] = comp.length; let k = 0, sx = 0, sy = 0;
+          while (pilha.length) { const q = pilha.pop(), X = q % w; k++; sx += X; sy += q / w | 0; for (const t of [X && q - 1, X < w - 1 && q + 1, q - w, q + w]) if (t > 0 && t < w * h && marca[t] < 0 && d[t * 4 + 3] >= 60) { marca[t] = marca[s]; pilha.push(t); } }
+          comp.push({ k, cel: Math.min(nl - 1, sy / k / h * nl | 0) * nc + Math.min(nc - 1, sx / k / w * nc | 0) });
+        }
+        return Array.from({ length: nc * nl }, (_, i) => {
+          let L = comp.map((q, id) => [q, id]).filter(([q]) => q.cel === i && q.k > 40).sort((a, b) => b[0].k - a[0].k); if (so[i]) L = L.slice(0, 1);
+          const ids = new Set(L.map(x => x[1])); let x0 = w, y0 = h, x1 = 0, y1 = 0;
+          for (let q = 0; q < w * h; q++) if (ids.has(marca[q])) { const X = q % w, Y = q / w | 0; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+          x0 = Math.max(1, x0 - 2); y0 = Math.max(1, y0 - 2); x1 = Math.min(w - 2, x1 + 2); y1 = Math.min(h - 2, y1 + 2);
+          const [k, x] = tela(x1 - x0 + 1, y1 - y0 + 1), I = x.createImageData(k.width, k.height);
+          for (let Y = 0; Y < k.height; Y++) for (let X = 0; X < k.width; X++) { const o = (Y + y0) * w + X + x0; if ([o, o - 1, o + 1, o - w, o + w].some(t => ids.has(marca[t]))) for (let z = 0; z < 4; z++) I.data[(Y * k.width + X) * 4 + z] = d[o * 4 + z]; }
+          x.putImageData(I, 0, 0); return [k, I.data];
+        });
+      };
+    });
+    const corpos = {}, pecas = {};
+    for (const [f, L] of Object.entries(CORPOS)) {
+      const R = await p.evaluate(async ([u, W, H, C]) => (await separa(u, 4, 2, [])).map(([k, d]) => {
+        const w = k.width, h = k.height, op = (x, y) => d[(y * w + x) * 4 + 3] > 120;
+        // meio do corpo pelas pernas; mãos = parte de baixo do braço, a mais de fora
+        let a = w, z = 0; for (let y = h * .8 | 0; y < h; y++) for (let x = 0; x < w; x++) if (op(x, y)) { a = Math.min(a, x); z = Math.max(z, x); }
+        const cx = (a + z) / 2, r = h * .047; let e = w, dd = 0; for (let y = h * .3 | 0; y < h * .7; y++) for (let x = 0; x < w; x++) if (op(x, y)) { e = Math.min(e, x); dd = Math.max(dd, x); }
+        const mao = s => { const x = Math.round(s < 0 ? e + r * .9 : dd - r * .9); let y = h * .72 | 0; while (y > h * .35 && !op(x, y)) y--; return [x - cx, y - r - h]; };
+        const [c, x] = tela(W, H); x.drawImage(k, Math.round(W / 2 - cx), C - h);
+        // larguras do corpo a cada 5% da altura, de baixo para cima
+        const lg = Array.from({ length: 20 }, (_, i) => { const y = Math.min(h - 1, h - 1 - Math.round(h * i / 20)); let l = cx | 0, r2 = l; if (!op(l, y)) return 0; while (l > 0 && op(l - 1, y)) l--; while (r2 < w - 1 && op(r2 + 1, y)) r2++; return r2 - l; });
+        const lado = h > 260 ? h * .34 : h * .46, [rt, q] = tela(144, 144); q.drawImage(k, cx - lado / 2, -lado * .1, lado, lado, 0, 0, 144, 144);
+        return [sai(c, .9), { h, pe: z - a, e: mao(-1), d: mao(1), lg }, sai(rt, .88)];
+      }), [b64(f), LARG, ALT, CHAO]);
+      R.forEach(([img, m, rt], i) => { if (!L[i]) return; for (const k of ['e', 'd']) m[k] = m[k].map(Math.round); corpos[L[i]] = m; grava(`herois/${L[i]}.webp`, img); grava(`herois/${L[i]}-r.webp`, rt); });
+    }
+    for (const [f, [nc, nl, L]] of Object.entries(PECAS)) {
+      const R = await p.evaluate(async ([u, nc, nl, so]) => (await separa(u, nc, nl, so)).map(([k]) => [sai(k, .9), k.width, k.height]), [b64(f), nc, nl, L.map(n => n[0] === '*')]);
+      R.forEach(([img, w, h], i) => { const n = L[i].replace('*', ''); pecas[n] = [slug(n), w, h]; grava(`vestir/${slug(n)}.webp`, img); });
+    }
+    fs.writeFileSync(path.join(raiz, 'pecas.js'), `// Gerado por arte/montar-vestir.js: medidas dos corpos (altura e mãos, a partir dos pés) e das peças\nconst PECAS = { V: '${Date.now().toString(36)}', L: ${LARG}, A: ${ALT}, CHAO: ${CHAO},\n  corpos: ${JSON.stringify(corpos)},\n  pecas: ${JSON.stringify(pecas)} };\n`);
+    console.log('corpos', Object.keys(corpos).length, 'peças', Object.keys(pecas).length);
+  } finally { await b.close(); }
+})();

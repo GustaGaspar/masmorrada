@@ -119,7 +119,7 @@ function versoHTML(q, cls = '') {
   return `<div class="verso ${q} img ${cls}"></div>`;
 }
 function avatarHTML(p, cls = '') {
-  const rt = retrato(p); if (rt) return `<div class="av ret ${cls}" style="${rt}"></div>`;
+  const rt = retrato(p); if (rt) return `<div class="av ret ${cls}" data-veste="${esc(Vestir.chave(p))}" style="${rt}"></div>`;
   let h = 0; for (const ch of p.nome) h = (h * 31 + ch.charCodeAt(0)) % 360;
   const ini = (p.nome.replace(/[^\p{L}\p{N}]/gu, '')[0] || '?').toUpperCase();
   return `<div class="av ${cls}" style="--h:${h}"><span>${esc(ini)}</span><i>${p.sexo === 'f' ? '♀' : '♂'}</i></div>`;
@@ -499,10 +499,9 @@ function htmlCombate(m) {
   // todos veem quem ainda não respondeu
   if (!v && !c.janela && outrosFalta.length && !faltaV.includes(m)) barra += `<span class="tag">⏳ Esperando ${outrosFalta.map(i => esc(E.jog[i].nome)).join(', ')} dizer se ajuda…</span>`;
   const dica = c.janela ? '' : part ? (c.quem === m ? 'Use poções da mão (arraste para o lado dos heróis), espere ajuda ou fuja.' : '') : 'Arraste cartas da mão até o monstro para atrapalhar, ou ofereça ajuda.';
-  return `<div class="cmb ${c.monstros.length > 1 ? 'varios' : ''}"><div class="lado mon" data-solta="mon"><div class="mons">${mons}</div>${em ? `<div class="efeito">${em}</div>` : ''}</div>
-    <div class="cmb-lut"><div class="cabo" style="--p:${Math.max(8, Math.min(92, 50 + (H - M) * 4))}%"><div class="corda"><i></i><u></u></div><b class="her" id="totH">${H}</b><b class="mon" id="totM">${M}</b></div>
-    <div class="cmb-topo"><div class="lado her" data-solta="her"><div class="herois n${R.participantes(c).length}">${her}</div>${eh ? `<div class="efeito">${eh}</div>` : ''}</div></div>
-    ${dica ? `<div class="dica">${dica}</div>` : ''}<div class="cmb-acoes">${estado}${ult}${ofertas}${barra ? `<div class="barra">${barra}</div>` : ''}</div></div></div>`;
+  return `<div class="cmb ${c.monstros.length > 1 ? 'varios' : ''}"><div class="cabo" style="--p:${Math.max(8, Math.min(92, 50 + (H - M) * 4))}%"><div class="corda"><i></i><u></u></div><b class="her" id="totH">${H}</b><b class="mon" id="totM">${M}</b></div>
+    <div class="ringue"><div class="lado her quadro" data-solta="her" style="--sala:url('${Arte.salaPintada ? Arte.salaPintada(tipoSala()) : ''}')"><div class="herois n${R.participantes(c).length}">${her}</div>${eh ? `<div class="efeito">${eh}</div>` : ''}</div><i class="vs">VS</i><div class="lado mon" data-solta="mon"><div class="mons">${mons}</div>${em ? `<div class="efeito">${em}</div>` : ''}</div></div>
+    <div class="cmb-lut">${dica ? `<div class="dica">${dica}</div>` : ''}<div class="cmb-acoes">${estado}${ult}${ofertas}${barra ? `<div class="barra">${barra}</div>` : ''}</div></div></div>`;
 }
 function confirmarEncanto() {
   abrir(`<h3>🔮 Encantar o monstro?</h3><p class="sub">Você descarta a mão inteira, o monstro vai embora e você fica com os tesouros dele (sem ganhar nível).</p><div class="op">${botao('Encantar', { t: 'encantar' }, 'pri')}<button onclick="fechar()">Cancelar</button></div>`);

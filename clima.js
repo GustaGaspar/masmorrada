@@ -6,10 +6,10 @@ const ritmo = () => Math.min(1.2, fator());
 function vibrar(p) { try { if (navigator.vibrate && !(typeof Som !== 'undefined' && Som.mudo)) navigator.vibrate(p); } catch (e) { /* sem vibração */ } }
 
 // ===== Desenhos do herói e do monstro =====
-function figUrl(p) { return PintUI.heroi(figNome(p)); }
-function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${p.visual ? 'aura-' + p.visual : ''} ${cls}" data-fig="${i}" src="${u}" alt="" draggable="false">`; }
+function figUrl(p) { return Vestir.fig(p); }
+function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${p.visual ? 'aura-' + p.visual : ''} ${cls}" data-fig="${i}" data-veste="${esc(Vestir.chave(p))}" src="${u}" alt="" draggable="false">`; }
 function monUrl(c) { try { return (Arte.pintura && Arte.pintura(c)) || Arte.monstro(c); } catch (e) { return ''; } }
-function retrato(p) { return `background-image:url('${PintUI.heroi(figNome(p), 1)}'),radial-gradient(circle at 50% 35%,#6b5a48,#241810);background-size:cover;background-position:50% 0`; }
+function retrato(p) { return `background-image:url('${Vestir.retrato(p)}'),radial-gradient(circle at 50% 35%,#6b5a48,#241810);background-size:cover;background-position:50% 50%`; }
 // reação do herói: anima todos os desenhos dele na tela
 const REAG = {
   feliz: [[{ transform: 'none' }, { transform: 'translateY(-16%) rotate(-5deg)' }, { transform: 'none' }, { transform: 'translateY(-12%) rotate(5deg)' }, { transform: 'none' }], 900],

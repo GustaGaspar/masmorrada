@@ -9,12 +9,6 @@ const ICONES = [
   'capa pocao galinha espelho tomate palmas rindo medo coracao sal mascaras robo medalha raio balao cadeado',
   'tartaruga lebre coroa castelo vento nuvem certo xis anjo cerebro dragao raiva prancheta pare escudo chapeu',
 ].map(l => l.split(' '));
-const RACAS = ['humano', 'elfo', 'anao', 'gnomo'];
-const HEROIS = {
-  ...Object.fromEntries(['barbaro', 'feiticeiro', 'ladino', 'clerigo'].map(c => ['her-' + c, [4, 2, ['m', 'f'].flatMap(s => RACAS.map(r => `${c}-${r}-${s}`))]])),
-  'her-novato': [4, 2, ['m', 'f'].flatMap(s => [1, 2, 3, 4].map(n => `novato-humano${n}-${s}`))],
-  'her-racas': [3, 2, ['m', 'f'].flatMap(s => ['elfo', 'anao', 'gnomo'].map(r => `novato-${r}-${s}`))],
-};
 const b64 = f => 'data:image/png;base64,' + fs.readFileSync(path.join(origem, f + '.png')).toString('base64');
 (async () => {
   const b = await chromium.launch({ headless: true });
@@ -76,25 +70,6 @@ const b64 = f => 'data:image/png;base64,' + fs.readFileSync(path.join(origem, f 
       }
       return sai(c, .86);
     }, [1, 2, 3, 4].map(i => b64('icones' + i))));
-    // heróis: mesma escala dentro da folha, pés na base; retrato = cabeça
-    const nomes = [];
-    for (const [f, [nc, nl, L]] of Object.entries(HEROIS)) {
-      const R = await p.evaluate(async ([u, nc, nl]) => {
-        const S = await separa(u, nc, nl), alt = Math.max(...S.map(s => s[0].height)), H = 460, e = (H - 6) / alt;
-        return S.map(([k, x]) => {
-          const [c, y] = tela(Math.ceil(k.width * e) + 6, H); y.drawImage(k, 3, H - 3 - k.height * e, k.width * e, k.height * e);
-          const d = x.getImageData(0, 0, k.width, k.height).data, op = (X, Y) => d[(Y * k.width + X) * 4 + 3] > 120;
-          // centro do corpo pelos pés e quadril; topo da cabeça perto desse centro
-          let sx = 0, n = 0; for (let Y = k.height * .62 | 0; Y < k.height; Y += 2) for (let X = 0; X < k.width; X += 2) if (op(X, Y)) { sx += X; n++; }
-          const cx = sx / n, fx = k.width * .07; let topo = 0;
-          for (let Y = 0; Y < k.height; Y++) { let q = 0; for (let X = Math.max(0, cx - fx | 0); X < Math.min(k.width, cx + fx); X++) if (op(X, Y)) q++; if (q > fx) { topo = Y; break; } }
-          const lado = Math.min(k.width * 1.1, k.height * .46), [r, z] = tela(144, 144);
-          z.drawImage(k, cx - lado / 2, topo - lado * .04, lado, lado, 0, 0, 144, 144);
-          return [sai(c, .86), sai(r, .86)];
-        });
-      }, [b64(f), nc, nl]);
-      R.forEach(([a, r], i) => { nomes.push(L[i]); grava(`herois/${L[i]}.webp`, a); grava(`herois/${L[i]}-r.webp`, r); });
-    }
     // porta: moldura com o vão vazado e as duas folhas
     const P = await p.evaluate(async u => {
       const im = await abre(u), w = im.width, h = im.height, V = [416, 128, 852, 756];
@@ -111,15 +86,14 @@ const b64 = f => 'data:image/png;base64,' + fs.readFileSync(path.join(origem, f 
     grava('ui/capa.webp', await corta('capa', 0, 0, 1, 1, 1264, 848, .82));
     grava('ui/madeira.webp', await corta('madeira', .03, .03, .94, .94, 512, 512, .8));
     grava('ui/barra.webp', await p.evaluate(async u => { const [c] = await recorta(u), [k, x] = tela(1220, 230); x.drawImage(c, 22, 292, 1220, 230, 0, 0, 1220, 230); return sai(k, .9); }, b64('barra')));
-    fs.writeFileSync(path.join(raiz, 'pintui.js'), `// Gerado por arte/montar-ui.js: ícones e heróis pintados
+    fs.writeFileSync(path.join(raiz, 'pintui.js'), `// Gerado por arte/montar-ui.js: ícones pintados
 (function (G) {
 'use strict';
 const V = '${Date.now().toString(36)}', eu = G.document && document.currentScript, BASE = eu ? eu.src.replace(/pintui\\.js.*$/, '') : '';
 const ICONES = ${JSON.stringify(ICONES.flat())};
-const HEROIS = new Set(${JSON.stringify(nomes)});
-G.PintUI = { ICONES, HEROIS, ui: n => BASE + 'img/ui/' + n + '.webp?v=' + V, heroi: (n, r) => BASE + 'img/herois/' + n + (r ? '-r' : '') + '.webp?v=' + V };
+G.PintUI = { ICONES, BASE, ui: n => BASE + 'img/ui/' + n + '.webp?v=' + V };
 })(typeof window !== 'undefined' ? window : globalThis);
 `);
-    console.log('heróis:', nomes.length, 'ícones:', ICONES.flat().length);
+    console.log('ícones:', ICONES.flat().length);
   } finally { await b.close(); }
 })();
