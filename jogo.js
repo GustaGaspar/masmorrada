@@ -367,7 +367,7 @@ function mostrar(it) {
     $('eu').classList.toggle('some', m < 0);
     if (m >= 0) desenharEu(m);
     atualizarSala(); preverPorta();
-    if (ev) { const cl = clima(ev, m); ev.ruim = cl.ruim; ev.fumaca = cl.fumaca; if (cl.fumaca) ev.jogadas = ev.jogadas.filter(q => q.k.ef !== 'fumaca'); d = duracao(ev, it.meu); depoisDeTrocar(ev, m); d = Math.max(d, ev.malTotal || 0, ev.lanceTotal || 0); if (!it.meu) apresentar(ev, m, d); }
+    if (ev) { const cl = clima(ev, m); ev.ruim = cl.ruim; ev.fumaca = cl.fumaca; if (cl.fumaca) ev.jogadas = ev.jogadas.filter(q => q.k.ef !== 'fumaca'); d = duracao(ev, it.meu); depoisDeTrocar(ev, m); d = Math.max(d, ev.malTotal || 0, ev.lanceTotal || 0, ev.cenaTotal || 0); if (!it.meu) apresentar(ev, m, d); }
     ant = foto(m);
     if (arr && arr.ativo) marcarZonas();
     tutorial();
@@ -484,7 +484,7 @@ function htmlCombate(m) {
   const efH = (c.ef || []).filter(x => x.lado === 'her'), efM = (c.ef || []).filter(x => x.lado === 'mon');
   const efTxt = (L, tot) => L.length ? L.map(x => `${esc(x.rotulo)} ${x.valor > 0 ? '+' : ''}${x.valor}`).join(' · ') : (tot ? `cartas e poderes ${tot > 0 ? '+' : ''}${tot}` : '');
   const eh = efTxt(efH, c.her), em = efTxt(efM, c.mon);
-  const mons = c.monstros.map((x, i) => `<div class="mon ${c.fuga && c.fuga.feito.includes(x.carta.id) ? 'jaFoi' : ''}" data-solta="monstro:${i}" data-mid="${x.carta.id}">${quadroHTML(x.carta, { cls: 'clic ' + (q => q > 0 ? 'comFuria' : q < 0 ? 'comFraq' : '')(c.mon + x.ref.reduce((s, r) => s + (r.dobra ? 5 : r.bonus), 0)), extra: `onclick="verCartaId('${x.carta.id}')"`, baixo: `${x.ref.length ? `<div class="refs">${x.ref.map(r => mini(r) + ' ' + esc(r.nome)).join(', ')}</div>` : ''}${x.ref.length || R.forcaMonstro(E, x) !== x.carta.nivel ? `<div class="conta">${esc(contaMonstro(x))}</div>` : ''}` })}</div>`).join('');
+  const mons = c.monstros.map((x, i) => `<div class="mon ${c.fuga && c.fuga.feito.includes(x.carta.id) ? 'jaFoi' : ''}" data-solta="monstro:${i}" data-mid="${x.carta.id}">${quadroHTML(x.carta, { cls: 'clic ' + (q => q > 0 ? 'comFuria' : q < 0 ? 'comFraq' : '')(c.mon + x.ref.reduce((s, r) => s + r.bonus, 0)), extra: `onclick="verCartaId('${x.carta.id}')"`, baixo: `${x.ref.length ? `<div class="refs">${x.ref.map(r => mini(r) + ' ' + esc(r.nome)).join(', ')}</div>` : ''}${x.ref.length || R.forcaMonstro(E, x) !== x.carta.nivel ? `<div class="conta">${esc(contaMonstro(x))}</div>` : ''}` })}</div>`).join('');
   const falta = M - H + (R.participantes(c).some(j => R.temCl(E.jog[j], 'barbaro')) ? 0 : 1);
   const estado = c.fuga ? '<div class="estado ruim">🏃 Fuga! Um dado para cada monstro.</div>' : v ? `<div class="estado bom">Os heróis vencem por ${H - M > 0 ? H - M : 'empate (Guerreiro)'} · ${R.tesourosCombate(E)} 💰 em jogo</div>` : `<div class="estado ruim">Os monstros vencem · faltam ${falta} de força</div>`;
   let barra = '', ult = '';
@@ -757,6 +757,10 @@ function eventos(a, m) {
   ev.lances = acharLances(a, ev);
   // a carta do lance já desce na cena da luta
   ev.jogadas = ev.jogadas.filter(j => !ev.lances.some(x => (x.k && x.k.id === j.id) || x.junto === j.id));
+  // cena própria da carta: não repete a carta descendo nem voando
+  ev.cenas = acharCenas(a, ev);
+  const daCena = id => ev.cenas.some(x => x.k && x.k.id === id);
+  ev.jogadas = ev.jogadas.filter(j => !daCena(j.id)); ev.lances = ev.lances.filter(x => !(x.k && daCena(x.k.id)));
   ev.embaralhou = E.portas.length > a.portas + 2 || E.tesouros.length > a.tes + 2;
   if (m >= 0) {
     const nome = E.jog[m].nome, eqPerdeu = (a.equip[m] || []).some(id => !E.jog[m].equip.some(k => k.id === id) && !E.jog[m].mao.some(k => k.id === id));
@@ -824,9 +828,17 @@ function depoisDeTrocar(ev, m) {
     for (const x of ev.maldicoes) t += cenaMaldicao(x, t);
     ev.malTotal = t; palcoAte = cenaAte = Math.max(palcoAte, Date.now() + t);
   }
+  if (ev.cenas.length) {
+    let t = ev.malTotal || ev.espera || 0; for (const x of ev.cenas) t += cenaCarta(x, t);
+    ev.cenaTotal = t; palcoAte = cenaAte = Math.max(palcoAte, Date.now() + t);
+  }
+  for (const l of ev.linhas) {
+    let x; if (/ prepara um voo /.test(l)) anunciar('🔮 ' + esc(l.replace(/^\S+ /, '').replace(' (+1 na fuga).', '')), '+1 na fuga', 'bom');
+    else if ((x = l.match(/^(.+) nem quis perseguir (.+) \(nível baixo\)\.$/))) anunciar(`👋 ${esc(x[1])} foi embora`, `Não persegue ${esc(x[2])}: nível baixo.`, 'bom');
+  }
   // carta que mexe na luta: desce e o alvo reage
   if (ev.lances.length) {
-    const t = tocarLances(ev.lances, ev.a.luta, ev.malTotal || 0, m);
+    const t = tocarLances(ev.lances, ev.a.luta, ev.cenaTotal || ev.malTotal || 0, m);
     ev.lanceTotal = t; palcoAte = Math.max(palcoAte, Date.now() + t); cenaAte = Math.max(cenaAte, Date.now() + t - 700);
   }
   if (ev.ruim) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + 2800 * ritmo());
@@ -843,7 +855,6 @@ function depoisDeTrocar(ev, m) {
   if (ev.morri) { som('morte', 'ruim'); anunciar('💀 Você morreu!', 'Perdeu a mão e os itens, mas mantém nível, classe e raça.', 'ruim'); }
   else if (ev.maldicao) { /* a cena da maldição já avisa */ }
   else if (ev.dano) som('ruim');
-  if (ev.anel && !ev.maldicoes.length) anunciar('💫 Salvo pelo anel!', 'A maldição foi cancelada.', 'bom');
   ev.niv.forEach(([i, d]) => { if (d > 0 && E.jog[i].nivel === mt - 1 && !E.fim) { som('alerta'); anunciar(i === m ? '⚠️ Você está no nível ' + (mt - 1) + '!' : `⚠️ ${esc(E.jog[i].nome)} chegou ao nível ${mt - 1}!`, i === m ? 'Falta 1: só derrotando um monstro.' : 'Falta 1 nível para vencer. Atrapalhe!', 'alerta'); } });
   // oferta de ajuda: só o som; ela já aparece na barra da luta
   if (ev.ofertaNova != null) som('alerta', 'vez');
@@ -919,7 +930,7 @@ function apresentar(ev, m, d) {
   if (i >= 0 && i !== m && linhas.length) {
     acender(i, d);
     // a cena da carta já conta tudo: sem faixa nem balão por cima
-    if (ev.lances.length) { preBot = null; calarNarra(); }
+    if (ev.lances.length || ev.cenas.length) { preBot = null; calarNarra(); }
     // ação simples já anunciada antes: só mantém a faixa, sem repetir a frase
     else if (preBot && preBot.j === i && preBot.simples && Date.now() < preBot.ate) { preBot = null; manterNarra(d); }
     else {
@@ -1487,7 +1498,7 @@ function mostrarRegras(voltar) {
   <li>Se não apareceu monstro: jogue um monstro da mão para <b>procurar encrenca</b>, ou <b>saqueie a sala</b> (pega 1 porta escondida).</li>
   <li><b>Troca</b>: fora das lutas, toque num jogador e proponha trocar (uma ou várias cartas de cada lado) ou dar de presente. Entram itens e cartas de classe e raça da mão; quem recebe vê as cartas antes de aceitar.</li>
   <li><b>Caridade</b>: no fim do turno, se tiver mais de 5 cartas (6 para Anão), doe o excesso para quem tiver menos cartas na mão.</li></ol>
-  <p><b>Online:</b> quem perde a conexão tem <b>1 minuto</b> para voltar antes de um bot assumir. Quem fica 1 minuto e meio parado quando é a vez de agir também ganha um bot jogando no lugar, até tocar em <b>Voltar a jogar</b> ou fazer uma jogada.</p>
+  <p><b>Online:</b> quem perde a conexão tem <b>1 minuto</b> para voltar antes de um bot assumir. Quem fica 1 minuto e meio parado quando é a vez de agir também ganha um bot jogando no lugar, até a pessoa voltar e mexer no jogo. Se fechar a página, é só abrir de novo: você volta direto para a mesa.</p>
   <p>Fora de combate você pode equipar itens, assumir classe e raça, usar cartas de nível e <b>vender itens</b> (1000 de ouro = 1 nível) no seu turno.</p>
   <h4>Combate</h4><p>Sua força = nível + itens. Precisa ser <b>maior</b> que a do monstro (empate é do monstro, menos para o Guerreiro). Vencendo, sobe 1 nível por monstro (2 nos grandes) e pega os tesouros. Antes do golpe final, os outros têm uns segundos para atrapalhar.</p>
   <p>Perdendo, você pode <b>pedir ajuda</b> (os outros oferecem ajuda em troca de tesouros; você aceita, recusa ou faz contraoferta) ou <b>fugir</b>: role um dado para cada monstro, na ordem que quiser; 5 ou 6 escapa. Se um dado falhar, dá para usar uma carta de fuga (Pó de Fumaça, Dado Viciado…) naquele monstro; sem isso, você sofre a <b>coisa ruim</b> dele. Quem ajudou corre depois de você.</p>
@@ -1506,7 +1517,7 @@ $('topo').innerHTML = ic($('topo').innerHTML); document.querySelector('.logT').i
 try { const l = localStorage.getItem('masmorrada.log'); document.body.classList.add(l === '0' ? 'log-fechado' : 'log-aberto'); } catch (e) { document.body.classList.add('log-aberto'); }
 if (innerWidth <= 700) { document.body.classList.remove('log-aberto'); document.body.classList.add('log-fechado'); }
 const p0 = new URLSearchParams(location.search).get('sala') || localStorage.getItem('masmorrada.sala');
-if (p0 && /^[A-Z0-9]{1,8}$/.test(p0)) { telaInicio(); abrir(`<h3>Voltar para a sala ${p0}?</h3><div class="op"><button class="pri" onclick="entrarSala('${p0}')">Entrar</button><button onclick="sairOnline()">Não</button></div><p id="oErro" class="erro"></p>`); }
+if (p0 && /^[A-Z0-9]{1,8}$/.test(p0)) { telaInicio(); if (localStorage.getItem('masmorrada.sala') === p0) voltarSozinho(p0); else perguntarSala(p0); }
 else telaInicio();
 // ilustrações pintadas: baixa tudo aos poucos depois que a página abriu
 if (Arte.baixarPinturas) setTimeout(Arte.baixarPinturas, 1500);

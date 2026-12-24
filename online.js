@@ -195,6 +195,37 @@ async function entrarSala(cod) {
     abrirSala(cod);
   } catch (e) { erroOn(e); }
 }
+// reabriu a página no meio de uma partida: volta sozinho para a mesa
+const VOLTA = { cod: null, t: 0 };
+async function voltarSozinho(cod) {
+  VOLTA.cod = cod; clearTimeout(VOLTA.t);
+  abrir(`<div id="voltando"><h3><span class="mo-gira">⚔️</span> Voltando para a mesa…</h3><p class="sub">Sala ${esc(cod)}</p><div class="op"><button onclick="VOLTA.cod=null;sairOnline()">Cancelar</button></div></div>`);
+  const segue = () => VOLTA.cod === cod && !ON;
+  let s;
+  try {
+    await conectar(); if (!segue()) return;
+    if (!eu) { VOLTA.cod = null; return perguntarSala(cod); }
+    s = (await db.ref('masmorrada/' + cod).once('value')).val();
+  } catch (e) { if (segue()) VOLTA.t = setTimeout(() => segue() && voltarSozinho(cod), 3000); return; }
+  if (!segue()) return;
+  VOLTA.cod = null;
+  const meu_ = s && s.host && ((s.lugares && s.lugares[eu.uid]) || (s.estado && JSON.parse(s.estado).jog.some(p => p.uid === eu.uid)));
+  if (meu_ && agoraServ() - (s.at || s.t || 0) <= H3) return entrarSala(cod);
+  sairOnline(); aviso('A mesa em que você estava já acabou.');
+}
+function perguntarSala(cod) {
+  abrir(`<h3>Entrar na sala ${esc(cod)}?</h3><div class="op"><button class="pri" onclick="entrarSala('${esc(cod)}')">Entrar</button><button onclick="sairOnline()">Não</button></div><p id="oErro" class="erro"></p>`);
+}
+// ficou parado e um bot assumiu: mexer no jogo ou voltar para a aba já devolve o lugar
+let voltouT = 0;
+function voltarSeParado() {
+  if (!ON || !E || E.fim || !eu || document.hidden || ON.vivo === false || Date.now() - voltouT < 3000) return;
+  const p = E.jog.find(q => q.uid === eu.uid); if (!p || !p.parado) return;
+  voltouT = Date.now(); voltarAJogar();
+}
+['pointerdown', 'pointermove', 'keydown'].forEach(k => document.addEventListener(k, voltarSeParado, { passive: true }));
+addEventListener('focus', voltarSeParado);
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (ON && ON.vivo === false && db && db.goOnline) db.goOnline(); voltarSeParado(); });
 function abrirSala(cod) {
   pararAba(); sairFila();
   if (ON) desligarSala();
@@ -368,6 +399,8 @@ function enviar() {
 setInterval(() => {
   if (!ON || !ON.sala.lugares) return;
   const lug = ON.sala.lugares, ligado = u => lug[u] && lug[u].on !== false, agora = Date.now();
+  // a queda antiga chegou atrasada ao banco, mas eu já estou aqui
+  if (ON.vivo && lug[eu.uid] && lug[eu.uid].on === false) ON.on.set(true).catch(() => { });
   // anfitrião: quem caiu tem 1 minuto para voltar antes de virar bot; quem voltou volta a ser humano
   if (ON.host && E && !semRede()) enviar();
   if (ON.host && E && ON.jogo && !E.fim && !semRede()) {

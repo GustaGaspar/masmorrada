@@ -14,8 +14,9 @@ function acharLances(a, ev) {
   // reforços presos no monstro
   c.monstros.forEach(x => {
     const antes = f.refs[x.carta.id];
+    if (!antes && x.carta.copia) { const k = (c.usados || []).find(u => u.dobra && x.carta.id.endsWith('~' + u.id)); L.push({ i: k ? dono(k.id) : ev.ator, k, lado: 'mon', mid: x.carta.id, tom: 'furia', novo: true, par: true, txt: `Chegou outro igual! +${R.forcaMonstro(E, x)}` }); return; }
     if (!antes) { const i = dono(x.carta.id), er = sairam.find(s => s[0] === i && s[1] !== x.carta.id); L.push({ i, k: x.carta, lado: 'mon', mid: x.carta.id, tom: 'furia', novo: true, junto: er && er[1], txt: `Entrou na luta! +${R.forcaMonstro(E, x)}` }); return; }
-    x.ref.filter(r => !antes.includes(r.id)).forEach(r => L.push({ i: dono(r.id), k: r, lado: 'mon', mid: x.carta.id, tom: r.bonus < 0 ? 'fraqueza' : 'furia', txt: r.dobra ? 'Chegou o par! Força em dobro' : `${r.bonus < 0 ? 'Enfraqueceu' : 'Ficou furioso'}! ${sinal(r.bonus)}` }));
+    x.ref.filter(r => !antes.includes(r.id)).forEach(r => L.push({ i: dono(r.id), k: r, lado: 'mon', mid: x.carta.id, tom: r.bonus < 0 ? 'fraqueza' : 'furia', txt: `${r.bonus < 0 ? 'Enfraqueceu' : 'Ficou furioso'}! ${sinal(r.bonus)}` }));
   });
   // poções e poderes de classe
   (c.ef || []).slice(f.ef).forEach(x => {
@@ -61,7 +62,9 @@ function tocarLances(L, f, espera, m) {
   let t = espera; const primeiro = espera + um(L[0]);
   segurarLuta(f, primeiro);
   L.forEach(x => {
-    if (x.novo) { const el = document.querySelector(`#arena .mon[data-mid="${x.mid}"]`); if (el) el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: t + um(x) }).onfinish = () => el.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-in' }); }
+    if (x.novo) { const el = document.querySelector(`#arena .mon[data-mid="${x.mid}"]`); const o = x.par && el && el.previousElementSibling, dx = o ? o.getBoundingClientRect().left - el.getBoundingClientRect().left : 0;
+      // o par sai de dentro do primeiro monstro
+      if (el) el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: t + um(x) }).onfinish = () => el.animate(x.par ? [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: .9, transform: `translateX(${dx * .8}px) scale(1.06)`, offset: .3 }, { opacity: 1, transform: 'none' }] : [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'none' }], { duration: x.par ? 700 : 320, easing: x.par ? 'ease-out' : 'ease-in' }); }
     if (x.k) setTimeout(() => descerCarta(x, T, m), t);
     setTimeout(() => reacaoLuta(x, T.reage), t + um(x)); t += um(x) + T.reage * (x === L[L.length - 1] ? 1 : .75);
   });

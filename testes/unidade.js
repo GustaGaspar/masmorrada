@@ -75,7 +75,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
 // quem ajuda também corre, depois de quem luta; na fuga ninguém reforça o monstro
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
-  E.vez = 0; E.fase = 'inicio'; E.jog.forEach(p => { p.nivel = 5; p.equip = []; p.classes = []; p.racas = []; p.mao = []; });
+  E.vez = 0; E.fase = 'inicio'; E.jog.forEach(p => { p.nivel = 5; E.descPorta.push(...p.mao); p.equip = []; p.classes = []; p.racas = []; p.mao = []; });
   E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário'));
   const rf = pegar(E, k => k.tipo === 'reforco' && k.bonus > 0); E.jog[2].mao = [rf];
   R.aplicar(E, { t: 'porta', j: 0 }, 0); E.combate.ajudantes = [1]; E.combate.acordo = { 1: { pede: 0 } }; E.combate.mon = 99;
@@ -101,8 +101,9 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
 // oferta de ajuda cai quando a luta muda
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
-  E.vez = 0; E.fase = 'inicio'; E.jog.forEach(p => { p.nivel = 2; p.equip = []; p.classes = []; p.racas = []; p.mao = []; });
-  E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário'));
+  const troll = pegar(E, k => k.nome === 'Troll do Comentário'), rf0 = pegar(E, k => k.tipo === 'reforco' && k.bonus > 0), nv0 = pegar(E, k => k.tipo === 'nivel');
+  E.vez = 0; E.fase = 'inicio'; E.jog.forEach(p => { p.nivel = 2; E.descPorta.push(...p.mao); p.equip = []; p.classes = []; p.racas = []; p.mao = []; });
+  E.descPorta.push(rf0); E.descTes.push(nv0); E.portas.unshift(troll);
   const rf = pegar(E, k => k.tipo === 'reforco' && k.bonus > 0), nv = pegar(E, k => k.tipo === 'nivel'); E.jog[2].mao = [rf]; E.jog[1].mao = [nv];
   R.aplicar(E, { t: 'porta', j: 0 }, 0);
   R.aplicar(E, { t: 'ajuda', j: 1, pede: 1 }, 0); R.aplicar(E, { t: 'semAjuda', j: 2 }, 0);
@@ -349,6 +350,27 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   virar(E, 1, 'classe', 'ladino'); const alvo = [cab[1], req].find(k => !k.grande), cj = alvo.jeitinho; dados([0.99]);
   ok(R.aplicar(E, { t: 'roubar', j: 1, id: E.jog[1].mao[0].id, alvo: 0, item: alvo.id }, 0) === '', 'roubar'); Math.random = rnd;
   ok(E.jog[1].mao.includes(alvo) && !alvo.jeitinho && E.descPorta.includes(cj), 'roubado: Jeitinho no descarte');
+}
+
+// Casal de Monstros: entra outro igual; cada um tem força, tesouro, nível e dado próprios
+{
+  const E = luta('Troll do Comentário'); E.jog.forEach(p => { p.mao.forEach(k => (R.ehTesouro ? R.ehTesouro(k) : ['item', 'uso', 'nivel'].includes(k.tipo)) ? E.descTes.push(k) : E.descPorta.push(k)); p.mao = []; });
+  const p = E.jog[0], q = E.jog[1]; p.nivel = 5;
+  const total = () => E.portas.length + E.descPorta.length + E.tesouros.length + E.descTes.length + p.mao.length + q.mao.length;
+  const T = total(), bravo = pegar(E, k => k.nome === 'Monstro Bravo'), casal = pegar(E, k => k.dobra); q.mao.push(bravo, casal);
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); const c = E.combate;
+  R.aplicar(E, { t: 'jogar', j: 1, id: bravo.id, alvo: 0 }, 0); const f = R.forcaMonstros(E), t = c.monstros[0].carta.tes + bravo.tes;
+  ok(R.aplicar(E, { t: 'jogar', j: 1, id: casal.id, alvo: 0 }, 0) === '', 'jogar o Casal');
+  ok(c.monstros.length === 2 && c.monstros[1].carta.nome === 'Troll do Comentário' && c.monstros[0].carta.id !== c.monstros[1].carta.id, 'Casal: dois monstros iguais');
+  ok(R.forcaMonstros(E) === f * 2 && c.monstros[1].ref.length === 1, 'Casal: o par vem com os reforços');
+  const G = JSON.parse(JSON.stringify(E)); // para testar a vitória
+  dados([0, 0]); R.aplicar(E, { t: 'fugir', j: 0, mid: c.monstros[1].carta.id }, 0);
+  ok(E.combate && E.combate.fuga.feito.length === 1 && p.nivel === 3, 'Casal: um dado por monstro');
+  R.aplicar(E, { t: 'fugir', j: 0 }, 0); Math.random = rnd;
+  ok(!E.combate && p.nivel === 1, 'Casal: a segunda fuga também vale');
+  ok(total() === T && !E.descPorta.some(k => k.copia), 'Casal: a cópia não vai para o baralho');
+  G.combate.her = 99; R.aplicar(G, { t: 'lutar', j: 0 }, 0); for (let s = 0; s < 200 && G.combate; s++) R.tique(G, s * 1000);
+  ok(!G.combate && G.jog[0].nivel === 5 + 2 && G.jog[0].mao.length === t * 2, 'Casal: vencer vale os dois monstros ' + G.jog[0].nivel + ' ' + G.jog[0].mao.length);
 }
 
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');

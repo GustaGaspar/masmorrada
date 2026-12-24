@@ -213,7 +213,7 @@ function baralhos() {
   for (const k in CLASSES) for (let i = 0; i < 3; i++) portas.push({ id: id('k'), tipo: 'classe', cl: k, nome: CLASSES[k][0], e: CLASSES[k][1], txt: CLASSES[k][2] });
   for (const k in RACAS) for (let i = 0; i < 3; i++) portas.push({ id: id('r'), tipo: 'raca', ra: k, nome: RACAS[k][0], e: RACAS[k][1], txt: RACAS[k][2] });
   for (const [nome, b, t, e] of REFORCOS) portas.push({ id: id('f'), tipo: 'reforco', nome, bonus: b, tes: t, e, txt: `Jogue num monstro em combate: ${b > 0 ? '+' : ''}${b} de nível e ${t > 0 ? '+' : ''}${t} ${Math.abs(t) > 1 ? 'tesouros' : 'tesouro'}.` });
-  portas.push({ id: id('f'), tipo: 'reforco', nome: 'Casal de Monstros', dobra: true, bonus: 0, tes: 0, e: '💞', txt: 'Jogue num monstro em combate: chega o par dele. Força e tesouros em dobro (e o dobro de níveis).' });
+  portas.push({ id: id('f'), tipo: 'reforco', nome: 'Casal de Monstros', dobra: true, bonus: 0, tes: 0, e: '💞', txt: 'Jogue num monstro em combate: entra outro monstro igual, com os mesmos reforços. São dois para vencer (nível e tesouros de cada um) ou dois para fugir.' });
   for (const [nome, ef, e, txt] of ESPECIAIS) portas.push({ id: id('w'), tipo: ef === 'errante' ? 'errante' : 'especial', ef, nome, e, txt });
   for (const [nome, slot, maos, grande, bonus, valor, e, x = {}] of ITENS) {
     let txt = (slot ? (slot === 'mao' ? (maos === 2 ? 'Duas mãos' : 'Uma mão') : SLOT_NOME[slot][0].toUpperCase() + SLOT_NOME[slot].slice(1)) : 'Acessório') + (grande ? ' · Grande' : ' · Pequeno');
@@ -222,7 +222,7 @@ function baralhos() {
     if (x.joelheira) txt += ' · Quem ajuda você não pode cobrar tesouros (menos Clérigos)';
     tes.push({ id: id('i'), tipo: 'item', nome, slot, maos, grande: !!grande, bonus, valor, e, req: x.req || null, fugaB: x.fuga || 0, joelheira: !!x.joelheira, txt });
   }
-  for (const [nome, b, valor, e, ef] of USOS) tes.push({ id: id('u'), tipo: 'uso', nome, bonus: b, valor, e, ef: ef || null, txt: ef ? TXT_USO[ef] : `Uso único em combate: +${b} para qualquer lado.` });
+  for (const [nome, b, valor, e, ef] of USOS) tes.push({ id: id('u'), tipo: 'uso', nome, bonus: b, valor, e, ef: ef || null, txt: ef ? TXT_USO[ef].replace('pato', /Sapo/.test(nome) ? 'sapo' : 'pato') : `Uso único em combate: +${b} para qualquer lado.` });
   for (const [nome, e] of NIVEIS) tes.push({ id: id('n'), tipo: 'nivel', nome, e, valor: 0, txt: 'Suba 1 nível (não serve para o nível da vitória).' });
   return { portas, tes };
 }
@@ -257,7 +257,8 @@ function puxar(E, qual) {
 const ehTesouro = c => c.tipo === 'item' || c.tipo === 'uso' || c.tipo === 'nivel';
 // o Jeitinho fica preso ao item e vai para o descarte quando o item sai de quem usou
 function soltarJeitinho(E, it) { const k = it && it.jeitinho; if (!k) return; delete it.jeitinho; if (k.id) E.descPorta.push(k); }
-function descartar(E, c) { if (c) { soltarJeitinho(E, c); (ehTesouro(c) ? E.descTes : E.descPorta).push(c); } }
+// cópia do Casal de Monstros não é carta de verdade: some no fim, sem ir para o descarte
+function descartar(E, c) { if (c && !c.copia) { soltarJeitinho(E, c); (ehTesouro(c) ? E.descTes : E.descPorta).push(c); } }
 const tirar = (lista, id) => { const i = lista.findIndex(c => c.id === id); return i < 0 ? null : lista.splice(i, 1)[0]; };
 
 const meta = E => E.meta || 10;
@@ -302,7 +303,6 @@ function forcaMonstro(E, m) {
   let f = m.carta.nivel + soma(m.ref, r => r.bonus);
   const k = m.carta.contra;
   if (k && participantes(E.combate).some(j => { const p = E.jog[j]; return k.classe ? temCl(p, k.classe) : k.raca ? temRa(p, k.raca) : p.sexo === k.sexo; })) f += k.bonus;
-  if (m.ref.some(r => r.dobra)) f *= 2;
   return Math.max(1, f);
 }
 function forcaMonstros(E) { const c = E.combate; return soma(c.monstros, m => forcaMonstro(E, m)) + c.mon; }
@@ -314,8 +314,7 @@ function detalheMonstro(E, m) {
   for (const r of m.ref) if (r.bonus) L.push({ rotulo: r.nome, valor: r.bonus });
   const k = m.carta.contra;
   if (k && participantes(E.combate).some(j => { const p = E.jog[j]; return k.classe ? temCl(p, k.classe) : k.raca ? temRa(p, k.raca) : p.sexo === k.sexo; })) L.push({ rotulo: 'Contra ' + nomeContra(k), valor: k.bonus });
-  let t = soma(L, x => x.valor);
-  if (m.ref.some(r => r.dobra)) { L.push({ rotulo: 'Casal de Monstros (dobro)', valor: t }); t *= 2; }
+  const t = soma(L, x => x.valor);
   if (t < 1) L.push({ rotulo: 'Mínimo é 1', valor: 1 - t });
   return L;
 }
@@ -339,7 +338,7 @@ function vence(E) {
   const h = forcaHerois(E), m = forcaMonstros(E);
   return h > m || (h === m && participantes(c).some(j => temCl(E.jog[j], 'barbaro')));
 }
-const tesMonstro = m => Math.max(0, (m.carta.tes + soma(m.ref, r => r.tes)) * (m.ref.some(r => r.dobra) ? 2 : 1));
+const tesMonstro = m => Math.max(0, m.carta.tes + soma(m.ref, r => r.tes));
 const tesourosCombate = E => soma(E.combate.monstros, tesMonstro);
 const limiteMao = p => temRa(p, 'anao') ? 6 : 5;
 function bonusFuga(E, j, m) {
@@ -374,7 +373,7 @@ function coroar(E, js) {
 function darTesouros(E, j, t) { const g = []; for (let i = 0; i < t; i++) { const x = puxar(E, 'tes'); if (x) g.push(x); } E.jog[j].mao.push(...g); return g.length; }
 function vitoria(E) {
   const c = E.combate, p = E.jog[c.quem];
-  const nv = soma(c.monstros, m => m.carta.nv * (m.ref.some(r => r.dobra) ? 2 : 1)), t = tesourosCombate(E);
+  const nv = soma(c.monstros, m => m.carta.nv), t = tesourosCombate(E);
   const aj = [...ajudantes(c)], nomes = [p.nome, ...aj.map(i => E.jog[i].nome)];
   log(E, `⚔️ ${nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] + ' derrotaram' : p.nome + ' derrotou'} ${c.monstros.map(m => m.carta.nome).join(' e ')}!`);
   const ganhos = []; for (let i = 0; i < t; i++) { const x = puxar(E, 'tes'); if (x) ganhos.push(x); }
@@ -870,7 +869,12 @@ function aplicar0(E, a, agora) {
         if (!c) return 'só em combate';
         if (c.fuga) return 'a luta já virou fuga';
         const m = c.monstros[a.alvo | 0]; if (!m) return 'escolha um monstro';
-        if (x.dobra && m.ref.some(r => r.dobra)) return 'esse monstro já tem par';
+        // Casal: entra outro monstro igual, com os mesmos reforços
+        if (x.dobra) {
+          usar(); meteu(); const copia = k => ({ ...k, id: k.id + '~' + x.id, copia: true });
+          c.monstros.splice(c.monstros.indexOf(m) + 1, 0, { carta: copia(m.carta), ref: m.ref.map(copia) });
+          log(E, `${x.e} ${p.nome} jogou ${x.nome} em ${m.carta.nome}: chegou outro igual!`); return '';
+        }
         usar(); m.ref.push(x); c.janela = null; log(E, `${x.e} ${p.nome} jogou ${x.nome} em ${m.carta.nome}.`); return '';
       }
       case 'uso': {
@@ -892,7 +896,7 @@ function aplicar0(E, a, agora) {
         if (x.ef === 'lampada' || x.ef === 'polimorfo') {
           const i = a.alvo | 0, m = c.monstros[i]; if (!m) return 'escolha um monstro';
           usar(); c.usados.push(x); c.monstros.splice(i, 1); c.janela = null; descartar(E, m.carta); m.ref.forEach(r => descartar(E, r));
-          log(E, x.ef === 'lampada' ? `🪔 O gênio sumiu com ${m.carta.nome}.` : `🦆 ${m.carta.nome} virou pato e foi embora.`);
+          log(E, x.ef === 'lampada' ? `🪔 ${p.nome} usou ${x.nome}: o gênio sumiu com ${m.carta.nome}.` : `🦆 ${p.nome} usou ${x.nome}: ${m.carta.nome} virou ${/Sapo/.test(x.nome) ? 'sapo' : 'pato'} e foi embora.`);
           if (!c.monstros.length) {
             const q = c.quem; fimCombate(E);
             if (x.ef === 'lampada') { const n = darTesouros(E, q, tesMonstro(m)); log(E, `${E.jog[q].nome} ficou com ${n} ${n === 1 ? 'tesouro' : 'tesouros'}.`); }
@@ -961,7 +965,7 @@ const lixoDe = (p, fora) => p.mao.filter(k => !fora || !fora.includes(k)).sort((
 // saldo > 0: os heróis vencem agora
 function saldo(E) { const c = E.combate; return forcaHerois(E) - forcaMonstros(E) + (participantes(c).some(j => temCl(E.jog[j], 'barbaro')) ? 1 : 0); }
 function comAjudante(E, j, f) { const L = ajudantes(E.combate); L.push(j); try { return f(); } finally { L.pop(); } }
-const nvCombate = c => soma(c.monstros, m => m.carta.nv * (m.ref.some(r => r.dobra) ? 2 : 1));
+const nvCombate = c => soma(c.monstros, m => m.carta.nv);
 // i está perto de vencer (do ponto de vista de eu)
 function ameaca(E, i, eu) {
   if (i === eu) return false;
@@ -1000,8 +1004,7 @@ function opcoesContra(E, j) {
   for (const k of p.mao) {
     if (k.tipo === 'reforco' && k.bonus > 0) L.push({ v: k.bonus, a: { t: 'jogar', j, id: k.id, alvo: forte }, custo: 3 });
     else if (k.tipo === 'reforco' && k.dobra) {
-      const i = c.monstros.findIndex(m => !m.ref.some(r => r.dobra));
-      if (i >= 0) L.push({ v: forcaMonstro(E, c.monstros[i]), a: { t: 'jogar', j, id: k.id, alvo: i }, custo: 4 });
+      L.push({ v: forcaMonstro(E, c.monstros[forte]), a: { t: 'jogar', j, id: k.id, alvo: forte }, custo: 4 });
     } else if (k.tipo === 'uso' && !k.ef && k.bonus > 0) L.push({ v: k.bonus, a: { t: 'jogar', j, id: k.id, lado: 'mon' }, custo: 5 + k.bonus });
     else if (k.tipo === 'maldicao') {
       const alvo = [...participantes(c)].sort((x, y) => danoMal(E, y, k.mal) - danoMal(E, x, k.mal))[0];
