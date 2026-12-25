@@ -867,6 +867,14 @@ function aplicar0(E, a, agora) {
         for (const [L, de, para] of [[dou, A, p], [quero, p, A]]) for (const k of L) { tirarItem(de, k); soltarJeitinho(E, k); para.mao.push(k); }
         log(E, quero.length ? `🔄 ${A.nome} e ${p.nome} trocaram ${nomesDe(dou)} por ${nomesDe(quero)}.` : `🎁 ${A.nome} deu ${nomesDe(dou)} para ${p.nome}.`); return '';
       }
+      // mostra uma carta sua para a mesa; ela não sai do lugar
+      case 'mostrar': {
+        const x = [...p.mao, ...p.equip, ...p.classes, ...p.racas].find(k => k.id === a.id); if (!x) return 'essa carta não está com você';
+        const u = E.mostra, faz = u ? agora - u.em : -1;
+        if (faz >= 0 && faz < (u.j === j ? 10000 : 5000)) return u.j === j ? 'espere um pouco para mostrar outra carta' : 'espere a outra carta sair da tela';
+        E.mostra = { n: E.n + 1, j, em: agora, c: JSON.parse(JSON.stringify(x)) };
+        log(E, `👁️ ${p.nome} mostrou a carta ${x.nome} para todos.`); return '';
+      }
       case 'descartar': {
         if (E.fase === 'caridade' && minha) return 'na caridade, doe as cartas';
         const x = descartaDaMao(a.id); if (!x) return 'carta não está na mão';

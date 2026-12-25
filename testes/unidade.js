@@ -589,6 +589,13 @@ for (const [d, segura] of [[.99, true], [0, false]]) {
   ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [a], para: { [a]: 0 } }, 0) !== '', 'coop: só quem ajudou recebe');
   ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [a, b], para: { [a]: 2, [b]: 3 } }, 0) === '' && tem(2, a) && tem(3, b) && tem(0, c) && !E.partilha, 'coop: cada tesouro para quem foi escolhido');
 }
+// mostrar uma carta: todos veem, ela não sai da mão, e não dá para repetir sem parar
+{
+  const E = R.novoEstado(Array.from({ length: 3 }, (_, i) => ({ nome: 'H' + i, sexo: 'm' }))), k = E.jog[1].mao[0], n = E.jog[1].mao.length, q = E.jog[2].mao[0];
+  ok(R.aplicar(E, { t: 'mostrar', j: 1, id: k.id }, 1000) === '' && E.mostra.j === 1 && E.mostra.c.nome === k.nome && E.jog[1].mao.length === n, 'mostrar: a carta aparece e fica na mão');
+  ok(R.aplicar(E, { t: 'mostrar', j: 1, id: q.id }, 90000) !== '', 'mostrar: só carta sua');
+  ok(R.aplicar(E, { t: 'mostrar', j: 2, id: q.id }, 3000) !== '' && R.aplicar(E, { t: 'mostrar', j: 2, id: q.id }, 7000) === '', 'mostrar: uma de cada vez');
+}
 // toda masmorra tem música, com os compassos certos
 {
   const T = require('../temas.js'), nomes = R.baralhos().portas.filter(k => k.tipo === 'masmorra').map(k => k.nome);

@@ -132,6 +132,32 @@ function cenaMaldicao(x, atraso) {
   malPend.add(pend); pend.timer = setTimeout(pend.fn, atraso);
   return T + 350;
 }
+// alguém mostra uma carta para a mesa: o verso sai do herói, cresce e vira; tocar pula
+function cenaMostrar(x, atraso) {
+  const T = 5000 * Math.max(.75, Math.min(1.4, fator())), minha = x.j === meu(), p = E.jog[x.j];
+  const html = `<div class="malQ">${figHTML(p, x.j, 'malF')}<div class="mosC">${cartaHTML(x.c, 'g')}${versoHTML(ehTes(x.c) ? 'tes' : 'porta')}</div><div class="malT"><small>👁️ Olha só!</small><b>${minha ? 'Você está mostrando a carta' : `${esc(p.nome)} está mostrando a carta`}</b><strong>${esc(x.c.nome)}</strong></div></div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
+  const pend = { quando: Date.now() + atraso, fn: () => {
+    malPend.delete(pend); if (!E) return; som('carta');
+    const el = document.createElement('div'); el.className = 'malG mosG'; el.innerHTML = ic(html); document.body.appendChild(el);
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' });
+    const c = el.querySelector('.carta'), v = el.querySelector('.verso');
+    if (CALMO.matches) v.remove();
+    else {
+      const ida = 620, vira = 260;
+      v.animate([{ transform: 'translate(-85%,18%) rotate(-24deg) scale(.25)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: 'none', opacity: 1 }], { duration: ida, easing: 'cubic-bezier(.2,1.1,.4,1)', fill: 'backwards' });
+      v.animate([{ transform: 'perspective(900px) rotateY(0)' }, { transform: 'perspective(900px) rotateY(90deg)' }], { duration: vira, delay: ida, easing: 'ease-in', fill: 'forwards' });
+      c.animate([{ transform: 'perspective(900px) rotateY(-90deg)', visibility: 'hidden' }, { transform: 'perspective(900px) rotateY(-90deg)', visibility: 'visible', offset: .01 }, { transform: 'perspective(900px) rotateY(8deg) scale(1.06)', visibility: 'visible', offset: .7 }, { transform: 'none', visibility: 'visible' }], { duration: 520, delay: ida + vira, easing: 'ease-out', fill: 'backwards' });
+      el.querySelector('.malF').animate([{ transform: 'translateX(-40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out', fill: 'backwards' });
+      el.querySelector('.malT').animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, delay: 250, easing: 'ease-out', fill: 'backwards' });
+    }
+    setTimeout(() => { if (el.isConnected && !foi) som('alerta', 'vez'); }, 880);
+    el.querySelector('.malBarra i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: T, fill: 'both' });
+    let foi = false; const nasceu = Date.now(), sair = () => { if (foi) return; foi = true; clearTimeout(fim); el.style.pointerEvents = 'none'; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => el.remove(); };
+    const fim = setTimeout(sair, T); el.onclick = () => { const passou = Date.now() - nasceu; if (foi || passou < 400) return; sair(); pularCena(T - passou); };
+  } };
+  malPend.add(pend); pend.timer = setTimeout(pend.fn, atraso);
+  return T + 350;
+}
 // perseguição enquanto o dado rola
 function perseguicao(j, mon, ok) {
   let el = $('fuga'); if (el) el.remove();

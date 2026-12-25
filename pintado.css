@@ -338,7 +338,7 @@ button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:
 @media (max-width:700px){.malQ{flex-direction:column;gap:12px}.malG .carta{--w:min(200px,28vh)}.malG .malF{display:none}.malT{text-align:center}.malT p{font-size:17px}.cfgVel{grid-template-columns:1fr 1fr}}
 /* chapéu alto não corta no topo do quadro */
 .heroi .fig.alto{max-height:calc(100cqh - 32px)}.palcoH .fig.alto{scale:1}
-.malG{cursor:pointer}.malG em{font-style:normal;color:#cdb4e2;font-size:15px}
+.malG{cursor:pointer}.malG>em{font-style:normal;color:#cdb4e2;font-size:15px}
 /* cartas que mexem na luta */
 .lanceC{z-index:36}.lanceC.furia .carta{box-shadow:0 0 34px 6px rgba(255,110,30,.75)}.lanceC.fraqueza .carta{box-shadow:0 0 34px 6px rgba(110,165,255,.7)}
 .lanceQ{position:absolute;left:50%;bottom:100%;translate:-50% -8px;white-space:nowrap;font:700 20px var(--tit);color:#ffe9b0;-webkit-text-stroke:5px var(--nan);paint-order:stroke fill}
@@ -492,3 +492,10 @@ body.lutaChefe .op-j .selo{display:none}body.mesaCheia .mleque{width:26px}body.m
 .vPreco b{font-weight:800}
 .vItem.marc .carta{box-shadow:0 0 0 4px #5fbf5f,0 0 16px #5fbf5f;transform:translateY(-4px)}.vItem.marc .vPreco{border-color:#2f8a3a;box-shadow:0 0 0 2px #5fbf5f}
 #vTotal{font-size:20px;font-weight:700;color:#ffd76a}
+
+/* alguém mostrando uma carta para a mesa */
+.mosG{background:radial-gradient(ellipse at 50% 42%,rgba(150,98,22,.9),rgba(16,9,3,.96))}.mosG>em{color:#e6cf9f}.mosG .malBarra i{background:#ffc94d}
+.mosG .carta{--w:min(340px,42vh)}.mosG .malT>b{text-wrap:balance}.mosC{position:relative;flex:none}.mosC .verso{z-index:5}.mosG .carta,.mosC .verso{box-shadow:0 0 70px rgba(255,196,70,.6)}
+.mosG .malF{filter:drop-shadow(0 0 14px rgba(255,190,70,.6))}
+.mosG .malT small{color:#ffd76a}.mosG .malT>b{text-shadow:0 3px 0 #2a1705;margin-bottom:6px}.mosG .malT strong{font:700 clamp(26px,3vw,42px)/1.1 var(--tit);color:#ffd45a;-webkit-text-stroke:6px var(--nan);paint-order:stroke fill}
+@media (max-width:700px){.mosG .malT{order:-1}.mosG .carta{--w:min(270px,44vh)}}
