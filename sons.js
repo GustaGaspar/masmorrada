@@ -57,6 +57,7 @@ const Som = (() => {
       decodificar();
     } catch (e) { ctx = null; }
     tocarMusica();
+    const tm = tema; if (tm) { tema = ''; mudarTema(tm); }
     const m = modo, s = salaS; if (m !== 'explora') { modo = 'explora'; mudarClima(m); } if (s) mudarSala(s);
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, liberar, { once: true, capture: true }));
@@ -161,7 +162,7 @@ const Som = (() => {
   // ---- música de fundo: alterna as faixas, baixinha, com fade ----
   let faixa = null, idxMusica = Math.random() * MUSICAS.length | 0, fadeT = null, abaixada = 1;
   let fundoMus = 1;
-  function volumeAlvo() { return Math.min(1, vol.musica * .45 * abaixada * fundoMus); }
+  function volumeAlvo() { return Math.min(1, vol.musica * .45 * abaixada * (temaVivo() ? 0 : fundoMus)); }
   function fade(el, alvo, ms, fim) {
     clearInterval(fadeT);
     const ini = el.volume, passos = Math.max(1, ms / 50 | 0); let i = 0;
@@ -192,10 +193,11 @@ const Som = (() => {
   }
   // baixa a música enquanto toca um jingle importante
   function abaixar(seg) {
-    if (!faixa || faixa.paused) return;
-    abaixada = .25; fade(faixa, volumeAlvo(), 200);
+    if (!barrT && (!faixa || faixa.paused)) return;
+    const nivelar = (ms) => { if (faixa && !faixa.paused) fade(faixa, volumeAlvo(), ms); if (barrT) rampa(barrT, volTema(), ms / 1000); };
+    abaixada = .25; nivelar(200);
     clearTimeout(abaixar.t);
-    abaixar.t = setTimeout(() => { abaixada = 1; if (faixa && !faixa.paused) fade(faixa, volumeAlvo(), 1500); }, seg * 1000);
+    abaixar.t = setTimeout(() => { abaixada = 1; nivelar(1500); }, seg * 1000);
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pararMusica(300); else tocarMusica();
@@ -209,7 +211,8 @@ const Som = (() => {
   function rampa(g, v, s) { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(v, t + s); }
   function ajustarBarr() {
     if (!ctx) return; const ok = podeFundo();
-    if (barrM) rampa(barrM, ok && modo !== 'explora' ? (modo === 'tensao' ? .5 : .62) : 0, ok ? 1 : .3);
+    if (barrT) rampa(barrT, volTema(), ok ? 1 : .3);
+    if (barrM) rampa(barrM, ok && !temaVivo() && modo !== 'explora' ? (modo === 'tensao' ? .5 : .62) : 0, ok ? 1 : .3);
     if (barrA) rampa(barrA, ok ? .5 : 0, ok ? 1.5 : .3);
   }
   function tomM(f, t, d, v, tipo, corte) {
@@ -221,6 +224,23 @@ const Som = (() => {
   function tambor(t, f, v) {
     const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .4, t + .22);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(barrM); o.start(t); o.stop(t + .35);
+  }
+  // tema da carta de masmorra: toca no lugar da música comum, menos contra chefe
+  let tema = '', barrT = null, passoT = 0, proxT = 0;
+  const temaVivo = () => !!tema && modo !== 'chefe' && !!ctx;
+  const volTema = () => podeFundo() && temaVivo() ? .5 * abaixada : 0;
+  function mudarTema(n) {
+    n = typeof Temas !== 'undefined' && Temas.tem(n) ? n : ''; if (n === tema) return;
+    const v = barrT; tema = n; passoT = 0; proxT = 0; barrT = null;
+    if (!liberado || !ctx) return;
+    if (v) { rampa(v, 0, 1.2); setTimeout(() => v.disconnect(), 6000); }
+    if (n) { barrT = barramento(); proxT = ctx.currentTime + (v ? .9 : .4); if (!relM) relM = setInterval(girarMusica, 120); }
+    ajustarBarr(); if (faixa && !faixa.paused) fade(faixa, volumeAlvo(), 1200);
+  }
+  function girarTema() {
+    if (!barrT || !temaVivo() || !podeFundo()) { proxT = 0; return; }
+    if (proxT < ctx.currentTime) proxT = ctx.currentTime + .08;
+    while (proxT < ctx.currentTime + .35) proxT += Temas.tocar(tema, ctx, barrT, passoT++, proxT, modo === 'luta');
   }
   let bRuido = null;
   function ruidoLongo() {
@@ -249,7 +269,8 @@ const Som = (() => {
     }
   }
   function girarMusica() {
-    if (!ctx || modo === 'explora' || !podeFundo()) { proxM = 0; return; }
+    girarTema();
+    if (!ctx || modo === 'explora' || temaVivo() || !podeFundo()) { proxM = 0; return; }
     const dur = modo === 'luta' ? 60 / 118 / 4 : modo === 'chefe' ? 60 / 92 / 4 : .125;
     if (proxM < ctx.currentTime) proxM = ctx.currentTime + .08;
     while (proxM < ctx.currentTime + .35) { tocarPasso(passoM++, proxM); proxM += dur; }
@@ -352,8 +373,8 @@ const Som = (() => {
       if (k === 'musica' && faixa && !faixa.paused) { clearInterval(fadeT); faixa.volume = volumeAlvo(); }
       return vol[k];
     },
-    clima: mudarClima, ambiente: mudarSala, fera,
-    get _teste() { return { ctx, saida, modo, barrM, barrA }; },
+    clima: mudarClima, tema: mudarTema, ambiente: mudarSala, fera,
+    get _teste() { return { ctx, saida, modo, barrM, barrA, tema, barrT, faixa }; },
     get mudo() { return mudo; },
     get musicaOff() { return musicaOff; }
   };

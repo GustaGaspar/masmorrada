@@ -63,6 +63,8 @@ function atualizarSala() {
   set($('placaSala'), E.masm ? `<button onclick="verMasm()" title="${esc(E.masm.txt)}"><b>${esc(E.masm.nome)}</b> <span>${Object.entries(E.masm.regra).map(([k, v]) => CURTO_MASM[k](v)).join(' · ')}</span></button>` : `<b>${S.nome}</b> · ${a}º andar`);
   // música conforme a situação
   const c = E.combate, chefe = c && c.monstros.some(x => x.carta.nivel >= 14), quase = E.modo === 'coop' ? E.vidas <= 2 || R.chefeLivre(E) : E.jog.some((p, i) => R.quaseVence(E, i));
+  // a carta de masmorra em jogo traz a música dela
+  if (typeof Som !== 'undefined' && Som.tema) Som.tema(E.masm ? E.masm.nome : '');
   if (typeof Som !== 'undefined' && Som.clima) Som.clima(E.fim ? 'explora' : chefe ? 'chefe' : c ? 'luta' : quase ? 'tensao' : 'explora');
 }
 

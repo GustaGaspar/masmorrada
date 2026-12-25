@@ -207,13 +207,15 @@ const NIVEIS = [['Pizza da Vitória', '🍕'], ['Diploma Duvidoso', '📜'], ['C
 // chefões do modo Todos Juntos: nome, força por herói, desenho, regra, texto
 //   fases = vezes que precisa ser vencido, semId = bônus por herói sem classe/raça, taxa = o melhor item de cada herói não conta, furia = bônus por ponto de Fúria
 const CHEFES = [
-  ['Golem do Cartório', 17, '🗿', { fases: 2 }, 'Falta um carimbo: precisa ser derrotado duas vezes.', 'Golem da Burocracia'],
+  ['Golem do Cartório', 16, '🗿', { fases: 2 }, 'Falta um carimbo: precisa ser derrotado duas vezes.', 'Golem da Burocracia'],
   ['Sogra Ancestral', 20, '👵', { semId: 2 }, 'Repara em tudo: +2 para cada herói sem classe e +2 para cada herói sem raça.', 'Fantasma da Sogra'],
   ['Dragão do Pedágio', 17, '🐉', { taxa: true }, 'Cobra pedágio: o melhor item de cada herói não conta nesta luta.', 'Dragão de Estimação'],
   ['Rei do Engarrafamento', 14, '🚗', { furia: 2 }, 'Vive de engarrafamento: +2 para cada ponto de Fúria da masmorra.', 'Titã do Trânsito'],
 ];
 // dificuldade do Todos Juntos: vidas da turma, cochilos no baralho da Masmorra, quanto a Fúria sobe por turno, força do chefão
-const DIFS = { facil: { vidas: 6, cochilos: 14, ritmo: 1 / 3, chefe: .85 }, normal: { vidas: 5, cochilos: 10, ritmo: .5, chefe: 1 }, dificil: { vidas: 4, cochilos: 6, ritmo: .5, chefe: 1.12 } };
+const DIFS = { facil: { lotada: 3, vidas: 6, cochilos: 14, ritmo: 1 / 3, chefe: .85 }, normal: { lotada: 3, vidas: 5, cochilos: 10, ritmo: .5, chefe: 1 }, dificil: { lotada: 3, vidas: 4, cochilos: 6, ritmo: .5, chefe: 1.08 } };
+// mesa maior se ajuda mais e chega mais forte: o Chefão acompanha
+const CHEFE_MESA = { 3: 1.12, 4: 1.24, 5: 1.24, 6: 1.24 };
 const TXT_LADRAO_COOP = 'Punhalada: descarte 1 carta para dar −2 a um monstro (uma vez por luta). +1 nas fugas.';
 
 const SLOT_NOME = { cabeca: 'cabeça', armadura: 'armadura', pes: 'pés', mao: 'mão', montaria: 'montaria', capanga: 'capanga' };
@@ -290,6 +292,7 @@ function passada(a) {
   }
   return a;
 }
+const nomesE = (E, L) => { const n = L.map(i => E.jog[i].nome); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0]; };
 const soma = (a, f) => a.reduce((s, x) => s + f(x), 0);
 const d6 = () => 1 + (Math.random() * 6 | 0);
 function log(E, t) { E.log.push(t); if (E.log.length > 80) E.log.shift(); }
@@ -372,7 +375,7 @@ function novoEstado(cfg, opcoes) {
     // níveis somados que abrem a porta do Chefão (mesa cheia precisa de menos por herói, para a partida não se arrastar)
     // partida curta: a porta abre 2 níveis por herói mais cedo e o Chefão vem mais fraco
     E.chefeAlvo = Math.max(3, Math.min(9, op.porHeroi | 0 || (n > 4 ? 6 : 7) - (op.curta ? 2 : 0))) * n; E.chefeAberto = false; E.chefeEm = 0; E.chefeFases = x[3].fases || 1;
-    E.chefe = { id: 'chefe', tipo: 'monstro', chefe: true, nome: x[0], nivel: Math.round(x[1] * n * D.chefe * (n > 4 ? .92 : 1) * (op.curta ? .78 : 1)), tes: 0, mal: {}, e: x[2], mv: false, nv: 0, fuga: 0, contra: null, poupa: 0, regra: x[3], esp: x[4], arte: x[5], txt: 'Se a turma recuar, perde 2 vidas e ele volta depois de uma volta da mesa.' };
+    E.chefe = { id: 'chefe', tipo: 'monstro', chefe: true, nome: x[0], nivel: Math.round(x[1] * n * D.chefe * (CHEFE_MESA[n] || 1) * (op.curta ? .78 : 1)), tes: 0, mal: {}, e: x[2], mv: false, nv: 0, fuga: 0, contra: null, poupa: 0, regra: x[3], esp: x[4], arte: x[5], txt: 'Se a turma recuar, perde 2 vidas e ele volta depois de uma volta da mesa.' };
     for (const k of [...E.portas, ...E.tesouros]) if (k.cl === 'ladino') k.txt = TXT_LADRAO_COOP;
   }
   for (const p of E.jog) for (let i = 0; i < 4; i++) { p.mao.push(puxar(E, 'porta')); p.mao.push(puxar(E, 'tes')); }
@@ -411,8 +414,9 @@ function detalheForca(E, j) {
   if (t < 0) L.push({ rotulo: 'Mínimo é 0', valor: -t });
   return L;
 }
-// só um herói ajuda por luta (lista para o código ficar simples)
+// só um herói ajuda por luta; no Todos Juntos entra quem quiser
 const ajudantes = c => c.ajudantes || (c.ajudantes = []);
+const temVaga = E => E.modo === 'coop' || !ajudantes(E.combate).length;
 function participantes(c) { return [c.quem, ...ajudantes(c)]; }
 const bonusDupla = E => ajudantes(E.combate).length ? daMasm(E, 'dupla') : 0;
 function forcaHerois(E) { const c = E.combate; return c.her + bonusDupla(E) + soma(participantes(c), j => forcaJog(E, j)); }
@@ -435,7 +439,9 @@ function forcaMonstro(E, m) {
   if (k && participantes(E.combate).some(j => { const p = E.jog[j]; return k.classe ? temCl(p, k.classe) : k.raca ? temRa(p, k.raca) : p.sexo === k.sexo; })) f += k.bonus;
   return Math.max(1, f);
 }
-function forcaMonstros(E) { const c = E.combate; return soma(c.monstros, m => forcaMonstro(E, m)) + c.mon; }
+// Todos Juntos: cada ajudante além do primeiro deixa os monstros mais bravos (no Chefão não conta)
+const bonusLotada = E => { const c = E.combate; return E.modo === 'coop' && c && !c.chefe ? Math.max(0, ajudantes(c).length - 1) * dif(E).lotada : 0; };
+function forcaMonstros(E) { const c = E.combate; return soma(c.monstros, m => forcaMonstro(E, m)) + c.mon + bonusLotada(E); }
 const nomeContra = k => k.classe ? CLASSES[k.classe][0] : k.raca ? RACAS[k.raca][0] : (k.sexo === 'f' ? 'mulheres' : 'homens');
 // m pode ser o índice do monstro no combate ou o próprio objeto {carta, ref}
 function detalheMonstro(E, m) {
@@ -462,7 +468,7 @@ function detalheHerois(E) {
 }
 function detalheMonstros(E) {
   const c = E.combate; if (!c) return [];
-  return [...c.monstros.map((m, i) => ({ rotulo: m.carta.nome, valor: forcaMonstro(E, m), i })), ...efeitosLado(c, 'mon')];
+  return [...c.monstros.map((m, i) => ({ rotulo: m.carta.nome, valor: forcaMonstro(E, m), i })), ...(bonusLotada(E) ? [{ rotulo: 'Luta lotada', valor: bonusLotada(E) }] : []), ...efeitosLado(c, 'mon')];
 }
 function vence(E) {
   const c = E.combate; if (!c || !c.monstros.length) return false;
@@ -562,9 +568,9 @@ function vitoria(E) {
   const ganhos = []; for (let i = 0; i < t; i++) { const x = puxar(E, 'tes'); if (x) ganhos.push(x); }
   const fila = aj.map(i => ({ para: i, n: (c.acordo[i] || {}).pede || 0, escolhe: !!(c.acordo[i] || {}).escolhe })).filter(x => x.n > 0);
   // aliado que ajudou: quem lutou divide os tesouros como quiser
-  const livre = aj.find(i => (c.acordo[i] || {}).livre);
+  const livres = aj.filter(i => (c.acordo[i] || {}).livre), livre = livres[0];
   log(E, `${p.nome} sobe ${nv} ${nv > 1 ? 'níveis' : 'nível'} e ${fila.length || livre != null ? 'revela' : 'pega'} ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}.`);
-  if (livre != null && ganhos.length) { E.partilha = { de: c.quem, para: livre, dono: c.quem, n: 0, livre: true, cartas: ganhos, fila: [] }; log(E, `${p.nome} divide os tesouros com ${E.jog[livre].nome}.`); }
+  if (livre != null && ganhos.length) { E.partilha = { de: c.quem, para: livre, paras: livres, dono: c.quem, n: 0, livre: true, cartas: ganhos, fila: [] }; log(E, `${p.nome} divide os tesouros com ${nomesE(E, livres)}.`); }
   else dividir(E, c.quem, ganhos, fila);
   const nm = c.monstros.length;
   fimCombate(E);
@@ -816,9 +822,15 @@ function aplicar0(E, a, agora) {
         const ids = [...new Set(a.ids || [])];
         if (!ids.every(id => P.cartas.some(k => k.id === id))) return 'tesouro não está na divisão';
         if (P.livre) {
-          const vai = P.cartas.filter(k => ids.includes(k.id)); E.partilha = null;
-          E.jog[P.para].mao.push(...vai); p.mao.push(...P.cartas.filter(k => !ids.includes(k.id)));
-          log(E, vai.length ? `${p.nome} deu ${vai.length} ${vai.length > 1 ? 'tesouros' : 'tesouro'} para ${E.jog[P.para].nome}.` : `${p.nome} ficou com todos os tesouros.`); return '';
+          // para = { id da carta: quem recebe }; sem isso, vai para o primeiro ajudante
+          const paras = P.paras || [P.para], destino = id => { const d = (a.para || {})[id]; return d == null ? P.para : d; };
+          if (!ids.every(id => paras.includes(destino(id)))) return 'só quem ajudou recebe';
+          E.partilha = null; p.mao.push(...P.cartas.filter(k => !ids.includes(k.id)));
+          for (const i of paras) {
+            const vai = P.cartas.filter(k => ids.includes(k.id) && destino(k.id) === i); if (!vai.length) continue;
+            E.jog[i].mao.push(...vai); log(E, `${p.nome} deu ${vai.length} ${vai.length > 1 ? 'tesouros' : 'tesouro'} para ${E.jog[i].nome}.`);
+          }
+          if (!ids.length) log(E, `${p.nome} ficou com todos os tesouros.`); return '';
         }
         if (ids.length !== P.n) return `escolha ${P.n} ${P.n > 1 ? 'tesouros' : 'tesouro'}`;
         const vai = P.cartas.filter(k => ids.includes(k.id)), fica = P.cartas.filter(k => !ids.includes(k.id));
@@ -947,7 +959,7 @@ function aplicar0(E, a, agora) {
         return '';
       }
       case 'ajuda': {
-        if (!c || emCombate(E, j) || ajudantes(c).length) return 'agora não';
+        if (!c || emCombate(E, j) || !temVaga(E)) return 'agora não';
         if (emTime(E)) {
           if (!aliados(E, j, c.quem)) return 'nas duplas só o parceiro pode ajudar';
           entra(j, 0, false); c.acordo[j].livre = true; voto()[j] = 1;
@@ -966,7 +978,7 @@ function aplicar0(E, a, agora) {
         log(E, `${p.nome} aceitou a ajuda de ${E.jog[a.de].nome}.`); return '';
       }
       case 'semAjuda': {
-        if (!c || emCombate(E, j) || ajudantes(c).length) return 'agora não';
+        if (!c || emCombate(E, j) || !temVaga(E)) return 'agora não';
         voto()[j] = 1; delete c.ofertas[j]; delete contras()[j]; delete (c.expirou || {})[j];
         log(E, `${p.nome} não vai ajudar.`); return '';
       }
@@ -1174,7 +1186,7 @@ function aplicar0(E, a, agora) {
 // quem não tem carta para mexer na luta não precisa confirmar
 // quem está de fora e ainda não disse se ajuda ou não
 function faltaVotar(E) {
-  const c = E.combate; if (!c || c.fuga || ajudantes(c).length) return [];
+  const c = E.combate; if (!c || c.fuga || !temVaga(E)) return [];
   const v = c.voto || {};
   return E.jog.map((p, i) => i).filter(i => !emCombate(E, i) && !v[i] && c.ofertas[i] == null && (!emTime(E) || aliados(E, i, c.quem)));
 }
@@ -1398,12 +1410,20 @@ function botAliado(E, j, agora) {
   if (c.fuga || c.maldades > 0) return null;
   if (c.janela) return dentro || c.janela.ok[j] ? null : { t: 'ok', j };
   const s = saldo(E); if (s > 0) return null;
-  const falta = 1 - s, livre = !ajudantes(c).length;
+  const falta = 1 - s, livre = temVaga(E);
   const bots = E.jog.map((x, i) => i).filter(i => E.jog[i].bot && i !== q && aliados(E, i, q));
   const proprio = E.jog[q].bot ? arsenal(E, q).total : 0, reservas = soma(bots, i => arsenal(E, i).total);
   // quem entra: o bot que mais soma (entrar pode até piorar, por causa do bônus do monstro)
   let G = 0, melhor = -1;
-  if (livre) for (const i of bots) { const g = comAjudante(E, i, () => saldo(E)) - s; if (g > G) { G = g; melhor = i; } }
+  if (livre) {
+    // no Todos Juntos soma um por um, do que mais ajuda para o que menos ajuda
+    const L = ajudantes(c), n0 = L.length; let base = s;
+    for (let k = 0; k < (E.modo === 'coop' ? bots.length : 1); k++) {
+      let g = 0, x = -1; for (const i of bots) if (!emCombate(E, i)) { const v = comAjudante(E, i, () => saldo(E)) - base; if (v > g) { g = v; x = i; } }
+      if (x < 0) break; if (melhor < 0) melhor = x; G += g; base += g; L.push(x);
+    }
+    L.length = n0;
+  }
   const da = proprio + reservas + G >= falta, nao = !dentro && livre && !v[j] ? { t: 'semAjuda', j } : null;
   if (!da) {
     // luta do chefão com gente na mesa: espera as pessoas jogarem antes de desistir
@@ -1449,6 +1469,7 @@ function botLutando(E, agora) {
     if (E.jog.some((h, i) => !h.bot && i !== q) && agora - c.inicio < 25000) return null;
     return { t: 'fugir', j: q };
   }
+  if (E.modo === 'coop' && faltaVotar(E).length) return null;
   // ajuda: a mais barata que resolve; pechincha uma vez
   if (!ajudantes(c).length) {
     if (faltaVotar(E).length) return null;
@@ -1582,9 +1603,13 @@ function botAgir(E, agora) {
   // bot que venceu com ajuda dá os tesouros que valem menos para ele
   const P = E.partilha;
   if (P && P.livre && E.jog[P.de].bot) {
-    // metade para o aliado: o que vale mais para ele do que para quem lutou
-    const q = E.jog[P.de], h = E.jog[P.para], d = k => valorCarta(h, k) - valorCarta(q, k);
-    return { t: 'partilhar', j: P.de, ids: [...P.cartas].sort((a, b) => d(b) - d(a)).slice(0, Math.floor(P.cartas.length / 2)).map(k => k.id) };
+    // partes iguais: cada ajudante, na sua vez, leva o que vale mais para ele do que para quem lutou
+    const q = E.jog[P.de], paras = P.paras || [P.para], resta = [...P.cartas], para = {}, n = Math.floor(resta.length / (paras.length + 1)) || (resta.length > 1 ? 1 : 0);
+    for (let k = 0; k < n; k++) for (const i of paras) {
+      if (resta.length < 2) break;
+      const d = x => valorCarta(E.jog[i], x) - valorCarta(q, x), x = resta.sort((a, b) => d(b) - d(a)).shift(); para[x.id] = i;
+    }
+    return { t: 'partilhar', j: P.de, ids: Object.keys(para), para };
   }
   if (P) { if (!E.jog[P.de].bot) return null; const q = E.jog[P.de]; const ord = [...P.cartas].sort((a, b) => valorCarta(q, a) - valorCarta(q, b)); if (P.de === P.para) ord.reverse(); return { t: 'partilhar', j: P.de, ids: ord.slice(0, P.n).map(k => k.id) }; }
   // bot responde propostas de troca: aceita se sai ganhando
@@ -1614,6 +1639,6 @@ function botAgir(E, agora) {
 }
 
 const R = { baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
-  meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, acharItem, listaIds, doavel, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
+  meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, bonusLotada, nomesE, acharItem, listaIds, doavel, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);

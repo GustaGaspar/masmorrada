@@ -41,7 +41,7 @@ if (!SO || SO === 'duplas') for (const n of NJ ? [NJ] : [4, 6]) for (const alvo 
   console.log(`duplas ${n} jog · soma ${alvo}: ${L.length} partidas · ${media(L, x => x.turnos).toFixed(0)} turnos · ${media(L, x => x.acoes).toFixed(0)} ações · dif. de nível no fim ${media(L, x => Math.abs(x.E.jog[x.E.vencedores[0]].nivel - x.E.jog[x.E.vencedores[1]].nivel)).toFixed(1)}`);
 }
 if (!SO || SO === 'coop') for (const dif of DIF ? [DIF] : ['facil', 'normal', 'dificil']) for (const n of NJ ? [NJ] : [2, 3, 4, 6]) {
-  const L = Array.from({ length: N }, () => partida('coop', n, { dif, curta: !!process.env.CURTA }));
+  const L = Array.from({ length: N }, () => partida('coop', n, { dif, curta: !!process.env.CURTA, difX: process.env.DIFX ? JSON.parse(process.env.DIFX) : null }));
   const V = L.filter(x => !x.E.derrota);
   for (const { E } of L) if (E.derrota ? E.vidas !== 0 || E.vencedores.length : E.vencedores.length !== n) sair('FIM ERRADO');
   const porChefe = R.CHEFES.map(c => { const T = L.filter(x => x.E.chefe.nome === c[0]); return `${c[0].split(' ')[0]} ${(100 * T.filter(x => !x.E.derrota).length / Math.max(1, T.length)).toFixed(0)}%`; }).join(' · ');

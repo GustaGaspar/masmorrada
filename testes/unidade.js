@@ -509,7 +509,7 @@ for (const [d, segura] of [[.99, true], [0, false]]) {
 {
   const novo = (n, op) => { const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'H' + i, sexo: 'm' })), { modo: 'coop', ...op }); E.vez = 0; E.fase = 'inicio'; for (const p of E.jog) { for (const k of p.mao.filter(k => k.ef === 'anel' || k.ef === 'dado' || k.ef === 'fumaca')) { p.mao.splice(p.mao.indexOf(k), 1); E.descTes.push(k); } } return E; };
   const E = novo(3, { chefe: 'Golem do Cartório' });
-  ok(E.modo === 'coop' && E.vidas === 5 && E.chefeAlvo === 21 && E.chefe.nome === 'Golem do Cartório' && E.chefe.nivel === 51, 'coop: vidas, alvo e chefão');
+  ok(E.modo === 'coop' && E.vidas === 5 && E.chefeAlvo === 21 && E.chefe.nome === 'Golem do Cartório' && E.chefe.nivel === 54, 'coop: vidas, alvo e chefão');
   ok(!E.portas.some(R.hostil) && !E.jog.some(p => p.mao.some(R.hostil)) && E.maldades.length === 34 + R.DIFS.normal.cochilos, 'coop: cartas ruins viram o baralho da Masmorra');
   ok(R.aliados(E, 0, 2) && R.teto(E, 0, false) === 10 && !R.quaseVence(E, 0), 'coop: todos aliados, nível máximo 10');
   // a Masmorra joga antes de a luta andar
@@ -573,5 +573,27 @@ for (const [d, segura] of [[.99, true], [0, false]]) {
   const m0 = R.forcaMonstros(L); ok(R.aplicar(L, { t: 'punhalada', j: 1, id: L.jog[1].mao[0].id }, 0) === '' && R.forcaMonstros(L) === m0 - 2 && R.aplicar(L, { t: 'punhalada', j: 1, id: L.jog[1].mao[0].id }, 0) !== '', 'coop: punhalada no monstro, uma vez por luta');
 }
 
+// Todos Juntos: entra quem quiser na luta comum
+{
+  const E = R.novoEstado(Array.from({ length: 4 }, (_, i) => ({ nome: 'H' + i, sexo: 'm' })), { modo: 'coop' }); E.vez = 0; E.fase = 'inicio';
+  E.jog.forEach(p => { p.nivel = 5; p.classes = []; p.racas = []; p.equip = []; }); E.portas.unshift(pegar(E, k => k.nome === 'Rato Contador')); E.maldades.unshift(E.maldades.splice(E.maldades.findIndex(k => k.tipo === 'cochilo'), 1)[0]);
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); R.aplicar(E, { t: 'maldade', j: 0 }, 0);
+  const h0 = R.forcaHerois(E), m0 = R.forcaMonstros(E);
+  ok(R.aplicar(E, { t: 'ajuda', j: 1 }, 0) === '' && R.forcaMonstros(E) === m0, 'coop: o primeiro ajudante não irrita o monstro');
+  ok(R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' && R.aplicar(E, { t: 'ajuda', j: 3 }, 0) === '' && R.participantes(E.combate).length === 4, 'coop: os quatro na luta');
+  ok(R.forcaHerois(E) === h0 + 15 && R.forcaMonstros(E) === m0 + 6 && R.detalheMonstros(E).reduce((s, x) => s + x.valor, 0) === m0 + 6, 'coop: +3 por ajudante extra');
+  ok(R.aplicar(E, { t: 'ajuda', j: 3 }, 0) !== '', 'coop: ninguém entra duas vezes');
+  E.combate.monstros[0].carta.tes = 3; R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 1);
+  const P = E.partilha; ok(P && P.paras.join() === '1,2,3' && P.cartas.length === 3, 'coop: divide com os três');
+  const [a, b, c] = P.cartas.map(k => k.id), tem = (j, id) => E.jog[j].mao.some(k => k.id === id);
+  ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [a], para: { [a]: 0 } }, 0) !== '', 'coop: só quem ajudou recebe');
+  ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [a, b], para: { [a]: 2, [b]: 3 } }, 0) === '' && tem(2, a) && tem(3, b) && tem(0, c) && !E.partilha, 'coop: cada tesouro para quem foi escolhido');
+}
+// toda masmorra tem música, com os compassos certos
+{
+  const T = require('../temas.js'), nomes = R.baralhos().portas.filter(k => k.tipo === 'masmorra').map(k => k.nome);
+  ok(nomes.length === 8 && nomes.every(T.tem) && T.nomes.length === 8, 'música para cada masmorra');
+  for (const n of nomes) { const x = T._T[n]; ok(x.ac.length === 8 && x.ac.every(Boolean) && x.mel.length === 8 && x.mel.every(c => c.fim === x.n), 'compassos de ' + n); }
+}
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Skranji:wght@400;700&display=swap">
 <link rel="stylesheet" href="../estilo.css?v=19">
-<link rel="stylesheet" href="../pintado.css?v=14">
+<link rel="stylesheet" href="../pintado.css?v=15">
 <style>
 html,body{height:auto;overflow:visible}
 html{scroll-behavior:smooth;background:#0c0805}
@@ -51,11 +51,12 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 @keyframes someC{from{opacity:0}}
 #zoomC .carta.g{--w:min(480px,88vw,60vh);margin:auto}
 #zoomC .cp{max-height:60%}
-#zoomX{display:block;margin:16px auto 0;font-size:18px;padding:9px 26px}
+#zoomB{display:flex;justify-content:center;gap:10px;margin-top:16px}#zoomX,#zoomM{white-space:nowrap;font-size:18px;padding:9px 26px}
 @media (max-width:560px){
   .topo{justify-content:space-between}a.jogar{font-size:15px;padding:5px 12px}#filtros{padding:9px 2px}.grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#resumo{font-size:14.5px;min-width:0;flex-basis:100%;order:3}#q{order:4;flex:1;padding:6px 12px}#resumo{display:none}
   h2{font-size:25px}.cel .cs{-webkit-line-clamp:3!important}
 }
+@media (max-height:480px){dialog[open]{display:flex;align-items:center;gap:16px;padding:8px}#zoomB{flex-direction:column;margin:0}#zoomC .carta.g{--w:min(300px,60vh)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -72,9 +73,10 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 <main id="lista"></main>
 <p id="vazio" hidden>Nenhuma carta encontrada.</p>
 <footer>Ilustrações feitas para o Masmorrada. Alguns ícones de apoio vêm de game-icons.net (CC BY 3.0) — <a href="../arte/LICENCAS.txt">créditos</a>.</footer>
-<dialog id="zoom" aria-label="Carta ampliada"><div id="zoomC"></div><button id="zoomX" type="button">Fechar</button></dialog>
+<dialog id="zoom" aria-label="Carta ampliada"><div id="zoomC"></div><div id="zoomB"><button id="zoomM" type="button" hidden></button><button id="zoomX" type="button">Fechar</button></div></dialog>
 
-<script src="../regras.js?v=31"></script>
+<script src="../regras.js?v=32"></script>
+<script src="../temas.js?v=1"></script>
 <script src="../arte.js?v=8"></script>
 <script src="../pincel.js?v=1"></script>
 <script src="../desenhos/exemplos.js?v=1"></script>
@@ -111,7 +113,7 @@ const GRUPOS = [
   ['raca', 'Raças', 'A origem do herói, com as vantagens dela.'],
   ['reforco', 'Reforços de monstro', 'Jogados em cima de um monstro durante a luta, para deixá-lo mais forte ou mais fraco.'],
   ['especial', 'Especiais', 'Cartas de porta com truques próprios.'],
-  ['masmorra', 'Masmorras', 'Mudam a mesa inteira de lugar: a regra vale para todo mundo até outra masmorra entrar.'],
+  ['masmorra', 'Masmorras', 'Mudam a mesa inteira de lugar: a regra vale para todo mundo até outra masmorra entrar. Cada uma tem a sua música: abra a carta para ouvir.'],
   ['item', 'Itens', 'Equipamento: soma força enquanto estiver vestido. Também pode ser vendido para subir de nível.'],
   ['uso', 'Uso único', 'Poções, bombas e truques: jogou, descartou.'],
   ['nivel', 'Suba de nível', 'Jogue a qualquer hora para subir 1 nível.'],
@@ -194,7 +196,18 @@ $('q').addEventListener('input', filtrar);
 
 // carta ampliada
 const zoom = $('zoom');
+// música da masmorra: toca na carta ampliada
+let ac = null, saidaT = null, relT = 0;
+function pararTema() { clearInterval(relT); relT = 0; if (saidaT) { const g = saidaT; saidaT = null; g.gain.setTargetAtTime(0, ac.currentTime, .12); setTimeout(() => g.disconnect(), 1500); } $('zoomM').innerHTML = ic('🎵 Ouvir a música'); }
+function tocarTema(nome) {
+  if (relT) return pararTema();
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  ac.resume(); saidaT = ac.createGain(); saidaT.gain.value = .5; saidaT.connect(ac.destination);
+  let p = 0, prox = ac.currentTime + .1; $('zoomM').innerHTML = ic('⏹️ Parar a música');
+  relT = setInterval(() => { if (prox < ac.currentTime) prox = ac.currentTime + .08; while (prox < ac.currentTime + .35) prox += Temas.tocar(nome, ac, saidaT, p++, prox, false); }, 100);
+}
 function ampliar(b) {
+  const cT = CARTAS[+b.dataset.i]; pararTema(); $('zoomM').hidden = !Temas.tem(cT.nome); $('zoomM').onclick = () => tocarTema(cT.nome);
   $('zoomC').innerHTML = cartaHTML(CARTAS[+b.dataset.i], +b.dataset.i, 'g');
   pintar($('zoomC').querySelector('.cimg'), true);
   zoom.showModal();
@@ -202,6 +215,8 @@ function ampliar(b) {
 lista.addEventListener('click', e => { const b = e.target.closest('.carta'); if (b) ampliar(b); });
 lista.addEventListener('keydown', e => { const b = e.target.closest('.carta'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ampliar(b); } });
 $('jogar').innerHTML = ic($('jogar').innerHTML);
+zoom.addEventListener('close', pararTema);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pararTema(); });
 $('zoomX').addEventListener('click', () => zoom.close());
 zoom.addEventListener('click', e => { if (e.target === zoom) zoom.close(); });
 </script>

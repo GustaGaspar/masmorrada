@@ -480,3 +480,8 @@ body.lutaChefe .op-j .selo{display:none}body.mesaCheia .mleque{width:26px}body.m
 }
 @keyframes pulsaOp{50%{opacity:.35}}
 @media (min-width:1100px) and (max-width:1700px){body.mesaCheia .op-j{padding-left:62px}body.mesaCheia .op-fig{width:68px}body.mesaCheia .op-nome b{font-size:14.5px}}
+/* luta com 3 heróis ou mais (Todos Juntos) */
+@media (min-width:701px){.cmb.lotada{grid-template-columns:minmax(0,1.25fr) clamp(220px,25%,350px) minmax(0,1fr)}.cmb.lotada.varios{grid-template-columns:minmax(0,1fr) clamp(200px,22%,320px) minmax(0,1.15fr)}}
+.herois.n3 .hinfo,.herois.n4 .hinfo,.herois.n5 .hinfo,.herois.n6 .hinfo{display:flex;align-items:baseline;gap:4px;max-width:calc(100% - 4px);box-sizing:border-box}
+.herois.n3 .hinfo b,.herois.n4 .hinfo b,.herois.n5 .hinfo b,.herois.n6 .hinfo b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:700px){.cmb.lotada .ringue>.lado.her{flex-grow:1.35}.herois.n3{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.herois.n3 .heroi{height:auto;min-height:0;min-width:0}.herois.n3 .heroi .fig{bottom:24px;height:min(calc(54cqh - 30px),44cqw)}.herois.n3 .hinfo{font-size:12.5px;padding:1px 5px;margin-bottom:3px}.herois.n3 .fz{font-size:15px}.herois.n5,.herois.n6{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr}.herois.n5 .heroi .fig,.herois.n6 .heroi .fig{height:min(calc(36cqh - 30px),56cqw)}}

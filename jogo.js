@@ -309,7 +309,7 @@ function desenhar() {
   if (!E) {
     fila.length = 0; V = null; ultimoTxtFila = ''; document.querySelectorAll('.malG,.cenaG,.fumG,.lanceC,.lanceR,.lrTxt').forEach(x => x.remove()); clearTimeout(tFila); botPend = null;
     ['outros', 'montes', 'arena', 'logL', 'euFicha', 'euEquip', 'leque', 'maoRot'].forEach(k => set($(k), ''));
-    document.body.classList.remove('jogando'); ant = null; esconderTuto(); calarNarra(); if (typeof Som !== 'undefined' && Som.clima) Som.clima('explora'); return;
+    document.body.classList.remove('jogando'); ant = null; esconderTuto(); calarNarra(); if (typeof Som !== 'undefined' && Som.clima) { Som.clima('explora'); Som.tema(''); } return;
   }
   const novo = ultimoN < 0;
   if (novo) { zerarConta(); fila.length = 0; ant = null; V = null; mostrandoAte = rolandoAte = cenaAte = 0; dadoVisto = -1; botPend = null; clearTimeout(tFila); }
@@ -370,7 +370,7 @@ function mostrar(it) {
     const m = meu(), ev = ant ? eventos(ant, m) : null;
     if (ev) antesDeTrocar(ev);
     set($('outros'), htmlModo(m) + E.jog.map((p, i) => i === m ? '' : htmlOutro(p, i)).join(''));
-    document.body.classList.toggle('comModo', !!E.modo); document.body.classList.toggle('mesaCheia', !!E.modo && E.jog.length > 4); document.body.classList.toggle('lutaChefe', !!(E.combate && E.combate.chefe));
+    document.body.classList.toggle('comModo', !!E.modo); document.body.classList.toggle('mesaCheia', !!E.modo && E.jog.length > 4); document.body.classList.toggle('lutaChefe', !!(E.combate && (E.combate.chefe || R.participantes(E.combate).length > 2)));
     set($('montes'), htmlMontes(m));
     const modo = E.combate ? 'c' + E.combate.inicio : 'mesa';
     set($('arena'), E.combate ? htmlCombate(m) : htmlMesa(m));
@@ -475,7 +475,8 @@ function verModo() {
     <p><b class="mpV grande">${Array.from({ length: E.vidasMax }, (_, i) => `<i class="${i < E.vidas ? '' : 'off'}">♥</i>`).join('')}</b> A turma divide as vidas. Monstro que pega alguém tira 1 (2 se matar). Sem vidas, a Masmorra vence.</p>
     <p><b>😈 Fúria +${E.furia}</b>: todo monstro ganha esse bônus. Sobe 1 a cada ${cada} turnos.</p>
     <p><b>🃏 A Masmorra joga ${jogadas} ${jogadas > 1 ? 'cartas' : 'carta'}</b> no começo de cada luta: maldição, reforço, monstro errante… ou cochila. (${E.maldades.length} no baralho dela.)</p>
-    <p><b>👑 Chefão</b>: ${E.chefeAberto ? (R.chefeLivre(E) ? 'a porta está aberta. Quem está na vez escolhe quando enfrentar.' : 'a turma recuou: ele volta daqui a pouco.') : `a porta abre quando a turma juntar <b>${E.chefeAlvo} níveis</b> (tem ${n}).`} Todo mundo luta junto. Hoje: turma <b>${R.forcaTurma(E)}</b> × <b>${R.forcaChefe(E)}</b> Chefão.</p></div>
+    <p><b>🤝 Luta em grupo</b>: entra quem quiser, de graça, e quem abriu a porta divide os tesouros. Do segundo ajudante em diante, cada um deixa os monstros com +${D.lotada}. Se a luta der errado, todos os que entraram precisam fugir.</p>
+    <p><b>👑 Chefão</b>: ${E.chefeAberto ? (R.chefeLivre(E) ? 'a porta está aberta. Quem está na vez escolhe quando enfrentar.' : 'a turma recuou: ele volta daqui a pouco.') : `a porta abre quando a turma juntar <b>${E.chefeAlvo} níveis</b> (tem ${n}).`} Hoje: turma <b>${R.forcaTurma(E)}</b> × <b>${R.forcaChefe(E)}</b> Chefão.</p></div>
     <div class="op col"><button onclick="fechar()">Fechar</button></div></div></div>`);
 }
 // antes de abrir a porta do Chefão: mostra as contas
@@ -528,13 +529,19 @@ function htmlMesa(m) {
   return `<div class="mesa ${E.fase === 'porta2' && temMonstro ? 'zona' : ''}" ${E.fase === 'porta2' || temLugar ? 'data-solta="arena"' : ''}>${carta}<div class="dica grande"><span>${dica}</span></div></div>`;
 }
 // quem venceu com ajuda escolhe quais tesouros vão para o ajudante
-let partSel = new Set();
+let partSel = new Set(), partPara = {}; // partPara: para qual ajudante vai cada tesouro (Todos Juntos)
 function htmlPartilha(m) {
   const P = E.partilha, de = E.jog[P.de], para = E.jog[P.para], eu_ = P.de === m;
   // quem ajudou pode ter combinado de escolher primeiro
   const ajudEsc = P.de === P.para, dono = E.jog[P.dono != null ? P.dono : P.de], tN = `${P.n} ${P.n > 1 ? 'tesouros' : 'tesouro'}`;
   const resto = P.fila && P.fila.length ? 'O resto segue para os outros ajudantes' : null;
   partSel = new Set([...partSel].filter(id => P.cartas.some(k => k.id === id)));
+  if (P.livre && (P.paras || []).length > 1) {
+    const destino = k => partSel.has(k.id) && P.paras.includes(partPara[k.id]) ? partPara[k.id] : -1, nomes = esc(R.nomesE(E, P.paras));
+    const cs = eu_ ? P.cartas.map(k => { const d = destino(k); return `<div class="itemSlot ${d >= 0 ? 'sel' : ''}" onclick="marcarPartilha('${k.id}')"><div class="ptopo"><small>${d >= 0 ? '🎁 para ' + esc(E.jog[d].nome) : 'fica com você'}</small><button class="mini" onclick="event.stopPropagation();verCartaId('${k.id}')">🔍 Ler</button></div>${cartaHTML(k, 'clic')}</div>`; }).join('') : P.cartas.map(() => `<div class="pverso">${versoHTML('tes')}</div>`).join('');
+    return `<div class="mesa partilha"><div class="dica grande"><span>${eu_ ? `Vitória! Divida os tesouros como quiser com <b>${nomes}</b>: cada toque numa carta muda para quem ela vai.` : `<b>${esc(de.nome)}</b> está dividindo os tesouros com <b>${nomes}</b>…`}</span></div>
+      ${eu_ ? `<button class="pri grande" onclick="executar({t:'partilhar',ids:[...partSel],para:{...partPara}})">${partSel.size ? `🎁 Entregar ${partSel.size} e ficar com ${P.cartas.length - partSel.size}` : '✋ Ficar com todos'}</button>` : ''}<div class="grade">${cs}</div></div>`;
+  }
   if (P.livre) {
     const cs = eu_ ? P.cartas.map(k => `<div class="itemSlot ${partSel.has(k.id) ? 'sel' : ''}" onclick="marcarPartilha('${k.id}')"><div class="ptopo"><small>${partSel.has(k.id) ? '🎁 para ' + esc(para.nome) : 'fica com você'}</small><button class="mini" onclick="event.stopPropagation();verCartaId('${k.id}')">🔍 Ler</button></div>${cartaHTML(k, 'clic')}</div>`).join('') : P.cartas.map(() => `<div class="pverso">${versoHTML('tes')}</div>`).join('');
     return `<div class="mesa partilha"><div class="dica grande"><span>${eu_ ? `Vitória! Divida os tesouros com <b>${esc(para.nome)}</b> como quiser: toque nos que vão para ${esc(para.nome)}.` : `<b>${esc(de.nome)}</b> está dividindo os tesouros com <b>${esc(para.nome)}</b>…`}</span></div>
@@ -552,7 +559,11 @@ function htmlPartilha(m) {
 }
 function marcarPartilha(id) {
   const P = E.partilha; if (!P) return;
-  if (partSel.has(id)) partSel.delete(id); else if (P.livre || partSel.size < P.n) partSel.add(id);
+  if (P.livre && (P.paras || []).length > 1) {
+    // cada toque passa para o próximo ajudante; depois do último, volta para quem lutou
+    const i = partSel.has(id) ? P.paras.indexOf(partPara[id]) + 1 : 0;
+    if (i < P.paras.length) { partSel.add(id); partPara[id] = P.paras[i]; } else { partSel.delete(id); delete partPara[id]; }
+  } else if (partSel.has(id)) partSel.delete(id); else if (P.livre || partSel.size < P.n) partSel.add(id);
   // só a tela muda: redesenha a mesa na hora
   comV(() => { if (E.partilha) set($('arena'), htmlPartilha(meu())); });
 }
@@ -561,7 +572,7 @@ function htmlCombate(m) {
   // modos de time: aliado entra de graça; a Masmorra joga antes de qualquer golpe
   const time = R.emTime(E), ali = m >= 0 && R.aliados(E, m, c.quem), espM = c.maldades > 0 && !c.fuga;
   const her = R.participantes(c).map(j => `<div class="heroi" data-k="her${j}">${figHTML(E.jog[j], j)}<div class="hinfo" title="${esc(contaForca(j))}"><b>${esc(E.jog[j].nome)}</b> <span class="fz">${R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}</div>${E.jog[j].equip.length ? `<div class="heq">${E.jog[j].equip.slice(0, 7).map(k => miniItem(k, E.jog[j])).join('')}</div>` : ''}</div>`).join('');
-  const dupla = R.bonusDupla(E), efH = [...(c.ef || []).filter(x => x.lado === 'her'), ...(dupla ? [{ rotulo: E.masm.nome, valor: dupla }] : [])], efM = (c.ef || []).filter(x => x.lado === 'mon');
+  const dupla = R.bonusDupla(E), efH = [...(c.ef || []).filter(x => x.lado === 'her'), ...(dupla ? [{ rotulo: E.masm.nome, valor: dupla }] : [])], lot = R.bonusLotada(E), efM = [...(c.ef || []).filter(x => x.lado === 'mon'), ...(lot ? [{ rotulo: '😤 Luta lotada', valor: lot }] : [])];
   const efTxt = (L, tot) => L.length ? L.map(x => `${esc(x.rotulo)} ${x.valor > 0 ? '+' : ''}${x.valor}`).join(' · ') : (tot ? `cartas e poderes ${tot > 0 ? '+' : ''}${tot}` : '');
   const eh = efTxt(efH, c.her), em = efTxt(efM, c.mon);
   const mons = c.monstros.map((x, i) => `<div class="mon ${c.fuga && c.fuga.feito.includes(x.carta.id) ? 'jaFoi' : ''}" data-solta="monstro:${i}" data-mid="${x.carta.id}">${quadroHTML(x.carta, { cls: 'clic ' + (q => q > 0 ? 'comFuria' : q < 0 ? 'comFraq' : '')(c.mon + x.ref.reduce((s, r) => s + r.bonus, 0)), extra: `onclick="verCartaId('${x.carta.id}')"`, baixo: `${x.ref.length ? `<div class="refs">${x.ref.map(r => mini(r) + ' ' + esc(r.nome)).join(', ')}</div>` : ''}${x.ref.length || R.forcaMonstro(E, x) !== x.carta.nivel ? `<div class="conta">${esc(contaMonstro(x))}</div>` : ''}` })}</div>`).join('');
@@ -583,10 +594,10 @@ function htmlCombate(m) {
   // Todos Juntos: a punhalada do Ladrão vai no monstro
   if (coop() && !c.fuga && !c.janela && m >= 0 && R.temCl(E.jog[m], 'ladino') && !c.punhal[m + ':m'] && E.jog[m].mao.length) { const lx = cartaMaisFraca(E.jog[m]); barra += `<button onclick='executar({t:"punhalada",id:"${lx.id}"})' title="Descarta ${esc(lx.nome)}">🗡️ Punhalada no monstro <small>(−2)</small></button>`; }
   const contras = c.contras || {}, faltaV = R.faltaVotar(E), outrosFalta = faltaV.filter(i => i !== m);
-  if (time && !part && m >= 0 && !c.fuga && !R.participantes(c).slice(1).length) {
+  if (time && !part && m >= 0 && !c.fuga && R.temVaga(E)) {
     if (ali) {
       if (!v && faltaV.includes(m)) barra += `<span class="tag pergunta">🆘 ${esc(quem.nome)} está perdendo. Você entra na luta?${c.votoAte ? ` <b id="vcont" data-vivo>${tempoTxt(Math.max(0, c.votoAte - Date.now()))}</b>` : ''}</span>`;
-      barra += `<button class="pri" onclick="executar({t:'ajuda'})">🤝 Entrar na luta <small>(+${R.forcaJog(E, m)})</small></button>`;
+      barra += `<button class="pri" onclick="executar({t:'ajuda'})">🤝 Entrar na luta <small>(+${R.forcaJog(E, m)}${coop() && R.participantes(c).length > 1 ? `, monstros +${(R.DIFS[E.dif] || R.DIFS.normal).lotada}` : ''})</small></button>`;
       if (!v && !(c.voto || {})[m] && !c.janela) barra += `<button onclick="executar({t:'semAjuda'})">🙅 Agora não</button>`;
     }
   } else if (!part && m >= 0 && !c.fuga && !R.participantes(c).slice(1).length) {
@@ -615,7 +626,7 @@ function htmlCombate(m) {
   if (!v && !c.janela && outrosFalta.length && !faltaV.includes(m)) barra += `<span class="tag">⏳ Esperando ${outrosFalta.map(i => esc(E.jog[i].nome)).join(', ')} dizer se ajuda…</span>`;
   const dica = c.janela || c.fuga ? '' : part ? (c.quem === m ? (c.chefe ? 'Todo mundo luta junto: usem poções e poderes. Se não der, mande recuar (custa 2 vidas).' : 'Use poções da mão (arraste para o lado dos heróis), espere ajuda ou fuja.') : '')
     : coop() ? 'Arraste poções até os heróis para ajudar, ou entre na luta.' : ali ? 'Seu parceiro está lutando: arraste poções até os heróis, ou entre na luta.' : time ? 'Arraste cartas da mão até o monstro para atrapalhar a outra dupla.' : 'Arraste cartas da mão até o monstro para atrapalhar, ou ofereça ajuda.';
-  return `<div class="cmb ${c.monstros.length > 1 ? 'varios' : ''} ${c.chefe ? 'doChefao' : ''}"><div class="cabo" style="--p:${Math.max(8, Math.min(92, 50 + (H - M) * 4))}%"><div class="corda"><i></i><u></u></div><b class="her" id="totH">${H}</b><b class="mon" id="totM">${M}</b></div>
+  return `<div class="cmb ${c.monstros.length > 1 ? 'varios' : ''} ${c.chefe ? 'doChefao' : R.participantes(c).length > 2 ? 'lotada' : ''}"><div class="cabo" style="--p:${Math.max(8, Math.min(92, 50 + (H - M) * 4))}%"><div class="corda"><i></i><u></u></div><b class="her" id="totH">${H}</b><b class="mon" id="totM">${M}</b></div>
     <div class="ringue"><div class="lado her quadro ${c.her > 0 || Object.values(c.dobro || {}).some(Boolean) ? 'comFuria' : c.her < 0 ? 'comFraq' : ''}" data-solta="her" style="--sala:${fundoSala()}"><div class="herois n${R.participantes(c).length}">${her}</div>${eh ? `<div class="efeito">${eh}</div>` : ''}</div><i class="vs">VS</i><div class="lado mon" data-solta="mon"><div class="mons">${mons}</div>${em ? `<div class="efeito">${em}</div>` : ''}</div></div>
     <div class="cmb-lut">${dica ? `<div class="dica">${dica}</div>` : ''}<div class="cmb-acoes">${estado}${ult}${ofertas}${barra ? `<div class="barra">${barra}</div>` : ''}</div></div></div>`;
 }
@@ -1646,11 +1657,11 @@ function mostrarRegras(voltar) {
   <p>Se a luta mudar (força do monstro ou de alguém), as ofertas de ajuda feitas antes <b>expiram</b> e precisam ser refeitas.</p>
   <p>Qualquer um pode jogar poções a favor de qualquer lado, reforçar o monstro, soltar um Monstro Errante e amaldiçoar alguém a qualquer hora.</p>
   <h4>Itens</h4><p>1 na cabeça, 1 armadura, 1 nos pés, até 2 mãos, 1 montaria, 1 capanga e só 1 item grande (Anão pode mais). Item com requisito só conta para quem cumpre. O <b>Jeitinho</b> fica preso a um item e libera tudo isso para ele, até o item ser descartado, vendido, trocado ou roubado.</p>
-  <h4>Masmorras</h4><p>Quando uma carta de <b>Masmorra</b> aparece, a mesa inteira muda de lugar e a regra dela vale para <b>todo mundo</b>, até outra masmorra entrar. Se ela sair da porta, o turno segue como se não houvesse monstro. Da mão, você joga no seu turno, fora das lutas. Toque na placa com o nome do lugar para reler a regra.</p>
+  <h4>Masmorras</h4><p>Quando uma carta de <b>Masmorra</b> aparece, a mesa inteira muda de lugar e a regra dela vale para <b>todo mundo</b>, até outra masmorra entrar. Se ela sair da porta, o turno segue como se não houvesse monstro. Da mão, você joga no seu turno, fora das lutas. Toque na placa com o nome do lugar para reler a regra. Cada masmorra tem a sua música.</p>
   <h4>Classes e raças</h4><p>${Object.values(R.CLASSES).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p><p>${Object.values(R.RACAS).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p>
   <p>Super-Herói permite duas classes; Mestiço, duas raças (entram a qualquer hora fora da luta e ficam na mesa, mesmo que você ainda não tenha classe ou raça). Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p>
   <h4>Modos de jogo</h4><p><b>🤝 Duplas</b> (4 ou 6 na mesa): vence a dupla que juntar <b>18 níveis</b> (14 na partida curta); o último nível da dupla só vem derrotando um monstro. O parceiro entra na sua luta <b>de graça</b> (um ajudante por luta) e quem venceu divide os tesouros como quiser. Entre parceiros, dar itens é na hora, a caridade vai para o parceiro e ninguém amaldiçoa, rouba nem apunhala o outro.</p>
-  <p><b>👑 Todos Juntos</b> (2 a 6): todo mundo no mesmo time. As cartas que só atrapalham (maldições, reforços de monstro, Monstro Errante) saem das portas e viram o <b>baralho da Masmorra</b>: ela joga uma no começo de cada luta (duas ou três com a Fúria alta), ou cochila. A turma divide as <b>vidas</b>: monstro que pega alguém tira 1 (2 se matar). A <b>Fúria</b> sobe com os turnos e dá bônus a todo monstro. Juntando os níveis pedidos, abre a <b>porta do Chefão</b>: quem está na vez escolhe quando enfrentar, a turma inteira luta junto e recuar custa 2 vidas. Derrotou o Chefão, a turma vence; sem vidas, a Masmorra vence. O Ladrão apunhala o monstro (−2) e o Companheiro Carioca pega um nível de um amigo.</p>
+  <p><b>👑 Todos Juntos</b> (2 a 6): todo mundo no mesmo time. As cartas que só atrapalham (maldições, reforços de monstro, Monstro Errante) saem das portas e viram o <b>baralho da Masmorra</b>: ela joga uma no começo de cada luta (duas ou três com a Fúria alta), ou cochila. A turma divide as <b>vidas</b>: monstro que pega alguém tira 1 (2 se matar). Em cada luta <b>entra quem quiser</b>, de graça, e quem abriu a porta divide os tesouros; do segundo ajudante em diante, cada um deixa os monstros com <b>+3</b>, e se der errado todos os que entraram correm. A <b>Fúria</b> sobe com os turnos e dá bônus a todo monstro. Juntando os níveis pedidos, abre a <b>porta do Chefão</b>: quem está na vez escolhe quando enfrentar, a turma inteira luta junto e recuar custa 2 vidas. Derrotou o Chefão, a turma vence; sem vidas, a Masmorra vence. O Ladrão apunhala o monstro (−2) e o Companheiro Carioca pega um nível de um amigo.</p>
   <h4>Controles</h4><p>Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela.</p>
   <h4>Créditos</h4><p class="creditos">Ilustrações: geradas com IA (Thrixel). Ícones: game-icons.net (CC BY 3.0). Sons e músicas: Kenney.nl, rubberduck, RandomMind (CC0).</p></div>
   <div class="op"><button onclick="${voltar || !E ? 'telaInicio()' : 'fechar()'}">Voltar</button></div>`);
