@@ -119,3 +119,5 @@ html.deitado{--cw:76px}
 .deitado .cmb-acoes .oferta .mini,.deitado .cmb-acoes .barra .oferta button,.deitado .cmb-acoes .oferta select,.deitado .cmb-acoes .barra .oferta select{min-height:35px;padding:2px 7px;font-size:13.5px}
 .deitado .cmb-acoes .oferta.destaque{gap:3px 4px}.deitado .cmb-acoes .oferta.destaque .contra{display:flex;align-items:center;gap:4px;margin:0}
 .deitado .ultima .ucont{font-size:19px;min-width:0}.deitado .cmb-acoes .ultima{gap:5px}.deitado .cmb-acoes .ultima .ubot button{padding:3px 6px;font-size:13.5px}
+.deitado #placaSala.lugar{display:block;top:-19px;bottom:auto;font-size:11px;line-height:1.2}
+.deitado #placaSala.lugar button{padding:2px 10px}

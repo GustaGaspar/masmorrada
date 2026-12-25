@@ -625,7 +625,7 @@ function escolha(cta) {
   if (m && !ICONES[m.i]) m = null;
   return m;
 }
-const COR_TIPO = { monstro: '#c8a070', maldicao: '#c08cff', classe: '#6a8aff', raca: '#6ad06a', reforco: '#ff7a3a', errante: '#c8894a', especial: '#6ae0d0', item: '#ffd45a', uso: '#6af0b0', nivel: '#ffe27a' };
+const COR_TIPO = { monstro: '#c8a070', maldicao: '#c08cff', classe: '#6a8aff', raca: '#6ad06a', reforco: '#ff7a3a', errante: '#c8894a', especial: '#6ae0d0', item: '#ffd45a', uso: '#6af0b0', nivel: '#ffe27a', masmorra: '#ff9ad0' };
 
 const cache = {};
 // endereço curto (blob) em vez do texto enorme da imagem
@@ -683,11 +683,12 @@ const MOLDURAS = {
   reforco: { fundo: 'linear-gradient(180deg,#f8e4d0,#ecc39c)', borda: '#86330c', faixa: '#c4561a', texto: '#2e1204' },
   errante: { fundo: 'linear-gradient(180deg,#e2f2f0,#b8dcd8)', borda: '#1c5a5a', faixa: '#2a8282', texto: '#0a2424' },
   especial: { fundo: 'linear-gradient(180deg,#e2f2f0,#b8dcd8)', borda: '#1c5a5a', faixa: '#2a8282', texto: '#0a2424' },
+  masmorra: { fundo: 'linear-gradient(180deg,#f6e2ec,#e2b8cc)', borda: '#5e1840', faixa: '#9a2f6c', texto: '#2a0a1c' },
   item: { fundo: 'linear-gradient(180deg,#fcf2d4,#ecd196)', borda: '#a26e0c', faixa: '#c8921c', texto: '#2a1c02' },
   uso: { fundo: 'linear-gradient(180deg,#eef8ec,#cfe8c4)', borda: '#a26e0c', faixa: '#2e8a5e', texto: '#0e2418' },
   nivel: { fundo: 'linear-gradient(180deg,#fff6d0,#f4dc8a)', borda: '#b88a0a', faixa: '#d9a514', texto: '#2a1e00' },
 };
-const PORTA = ['monstro', 'maldicao', 'classe', 'raca', 'reforco', 'errante', 'especial'];
+const PORTA = ['monstro', 'maldicao', 'classe', 'raca', 'reforco', 'errante', 'especial', 'masmorra'];
 function moldura(tipo) {
   const m = MOLDURAS[tipo] || MOLDURAS.monstro;
   return Object.assign({ familia: PORTA.includes(tipo) || !MOLDURAS[tipo] ? 'porta' : 'tes' }, m);

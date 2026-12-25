@@ -14,8 +14,16 @@ const Vestir = (() => {
     'novato-humano1-f': [-54, 57, 88, -28, 30, 73, 70.5], 'novato-humano2-f': [-44, 46, 86, -36, 38, 68.5, 71.5], 'novato-humano3-f': [-44, 46, 89.5, -29, 32, 74.5, 73], 'novato-humano4-f': [-43, 44, 89, -30, 34, 74.5, 73],
     'novato-elfo-m': [-30, 30, 91.5, -24, 24, 77.5, 76], 'novato-anao-m': [-36, 38, 91.5, -34, 38, 76, 78], 'novato-gnomo-m': [-48, 50, 86, -29, 34, 69, 68], 'novato-elfo-f': [-28, 32, 91, -22, 26, 78, 76], 'novato-anao-f': [-40, 42, 86, -36, 40, 69, 71], 'novato-gnomo-f': [-50, 52, 84, -32, 38, 68, 67],
   };
+  Object.assign(ROSTO, {
+    'bardo-humano-m': [-44, 39, 90, -30, 28, 75, 74], 'bardo-elfo-m': [-35, 26, 92, -26, 23, 78, 77], 'bardo-anao-m': [-37, 39, 91.5, -35, 37, 78, 78], 'bardo-gnomo-m': [-52, 50, 87, -30, 34, 71, 70],
+    'bardo-humano-f': [-40, 37, 90, -26, 26, 76, 75], 'bardo-elfo-f': [-38, 35, 91.5, -27, 25, 78, 77], 'bardo-anao-f': [-43, 44, 86, -36, 37, 69.5, 71], 'bardo-gnomo-f': [-54, 52, 86, -28, 30, 72, 70],
+    'barbaro-orc-m': [-26, 26, 92, -25, 25, 79.5, 79], 'feiticeiro-orc-m': [-23, 25, 92.5, -22, 24, 81.5, 80], 'ladino-orc-m': [-25, 26, 92, -24, 25, 79.5, 79], 'clerigo-orc-m': [-23, 27, 93, -22, 25, 81.5, 80],
+    'barbaro-orc-f': [-25, 26, 89.5, -23, 25, 75.5, 75], 'feiticeiro-orc-f': [-25, 26, 89.5, -23, 25, 75.5, 75], 'ladino-orc-f': [-25, 26, 89.5, -23, 25, 76, 75.5], 'clerigo-orc-f': [-24, 27, 89.5, -23, 26, 75.5, 75],
+    'novato-orc-m': [-28, 28, 92, -28, 28, 77.5, 76], 'novato-orc-f': [-30, 30, 89.5, -26, 27, 74.5, 73], 'bardo-orc-m': [-30, 30, 92, -29, 29, 78, 78], 'bardo-orc-f': [-29, 29, 89.5, -27, 26, 74.5, 74],
+  });
   // altura do cinto, para a barra das roupas curtas
-  const CINTO = { barbaro: [52, 54, 45, 46, 54, 57, 47, 48], feiticeiro: [51, 54, 44, 46, 54, 57, 43, 46], ladino: [47, 52, 41, 43, 53, 55, 43, 46], clerigo: [44, 53, 45, 45, 53, 57, 45, 47], novato: [44, 52, 42, 43, 50, 56, 45, 44] };
+  const CINTO = { barbaro: [52, 54, 45, 46, 54, 57, 47, 48], feiticeiro: [51, 54, 44, 46, 54, 57, 43, 46], ladino: [47, 52, 41, 43, 53, 55, 43, 46], clerigo: [44, 53, 45, 45, 53, 57, 45, 47], novato: [44, 52, 42, 43, 50, 56, 45, 44], bardo: [48, 54, 43, 45, 53, 56, 45, 46] };
+  const CINTO_ORC = { barbaro: [50, 50], feiticeiro: [51, 52], ladino: [51, 51], clerigo: [51, 52], novato: [47, 49], bardo: [48, 50] };
   const BARBA = [[40, 84], [46, 76], [43, 69.5], [29, 65], [10, 62.5], [5, 56]];
   // chapéus: aba (esq, dir), linha que encosta na testa, folga, giro, sobe (parte do espaço até o topo), fechado, buraco onde entra a cabeça
   const CABECA = {
@@ -50,7 +58,8 @@ const Vestir = (() => {
     'Estilingue de Bolso': [120, .48, .84, 156], 'Vela Abençoada': [130, .42, .84, 0], 'Bengala do Cavalheiro': [0, .5, .25, 5, 1.2], 'Rolo de Macarrão': [150, .5, .93, 152], 'Guarda-Chuva Pontudo': [185, .45, .87, 152], 'Bumerangue': [125, .72, .84, 160],
     'Arco de Folhas': [290, .47, .5, 0], 'Machado Enorme': [300, .5, .66, 158], 'Lança Comprida': [385, .24, .58, 4], 'Taco de Golfe': [0, .8, .9, 170, 1.7], 'Cajado de Vassoura': [345, .5, .6, 4], 'Marreta de Obra': [290, .5, .66, 158],
   };
-  const GRANDES = { 'Escada Dobrável': 185, 'Pônei de Guerra': 175, 'Canhão de Confete': 140, 'Carrinho de Mão Blindado': 125 };
+  const GRANDES = { 'Escada Dobrável': 185, 'Pônei de Guerra': 175, 'Canhão de Confete': 140, 'Carrinho de Mão Blindado': 125,
+    'Jegue Turbinado': 190, 'Búfalo de Marajó': 190, 'Boi de Parintins': 195, 'Buggy das Dunas': 165, 'Ema de Brasília': 230, 'Vaqueiro do Sertão': 300, 'Motoboy Paulista': 290, 'Vó Mineira': 220, 'Segurança de Trio Elétrico': 340, 'Estagiário sem Bolsa': 290 };
   const V = '.webp?v=' + PECAS.V, base = (n, r) => PintUI.BASE + (r ? 'img/herois/' + n + '-r' : 'img/herois-g/' + n) + V;
   const E = window.LEVE ? 1.5 : 2; // a figura é montada no dobro do tamanho para ficar nítida em tela grande
   const imgs = new Map(), prontos = new Map(), fazendo = new Map(), ultimo = new Map();
@@ -84,13 +93,13 @@ const Vestir = (() => {
     const S = 130, LT = PECAS.L + S * 2, AT = PECAS.A + S, cx = LT / 2, chao = PECAS.CHAO + S, tam = Math.pow(h / 330, .6);
     const tem = n => eq.some(k => k.nome === n) && P[n], de = s => eq.filter(k => k.slot === s && P[k.nome]).map(k => k.nome), prop = n => P[n].height / P[n].width;
     const pes = de('pes'), larPe = Math.max(md.pe[0][1] - md.pe[0][0], md.pe[1][1] - md.pe[1][0]), mola = pes.includes('Botas de Mola'), altMola = larPe * 1.3 / .67, sobe = mola ? altMola * .25 : 0;
-    const Y = f => chao - sobe - h * f / 100, X = v => cx + v, meio = (cabE + cabD) / 2, cinto = CINTO[cl][(sx === 'f' ? 4 : 0) + ['humano', 'elfo', 'anao', 'gnomo'].indexOf(raca)];
+    const Y = f => chao - sobe - h * f / 100, X = v => cx + v, meio = (cabE + cabD) / 2, cinto = raca === 'orc' ? CINTO_ORC[cl][sx === 'f' ? 1 : 0] : CINTO[cl][(sx === 'f' ? 4 : 0) + ['humano', 'elfo', 'anao', 'gnomo'].indexOf(raca)];
     // lados do tronco numa altura qualquer
     const T = md.t.length ? md.t : [[50, -42, 34], [42, -52, 42], [35, -53, 50]], lados = f => { if (f >= T[0][0]) return [T[0][1], T[0][2]]; for (let i = 1; i < T.length; i++) if (f >= T[i][0]) { const a = T[i - 1], b = T[i], t = (a[0] - f) / (a[0] - b[0]); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; } const z = T[T.length - 1]; return [z[1], z[2]]; };
     const pernas = f => md.pernas.reduce((a, b) => !a || Math.abs(b[0] - f) < Math.abs(a[0] - f) ? b : a, null), axila = Math.max(T[0][0], gola - 21), chapeus = de('cabeca'), fecha = chapeus.some(n => CABECA[n] && CABECA[n].fecha), capa = tem('Capa da Sombra');
     // corpo, com o cabelo preso quando usa capuz ou chapéu fechado
     const [corpo, xc] = tela(LT, AT, E); xc.save();
-    if (capa) { xc.beginPath(); xc.rect(0, Y(gola), LT, AT); xc.ellipse(X(meio), Y((gola + 98) / 2), (cabD - cabE) / 2 + 1, h * (98 - gola) / 200 + 4, 0, 0, 7); xc.clip(); }
+    if (capa) { xc.beginPath(); if (raca === 'orc' && sx === 'f') { xc.rect(X(-38), Y(gola), 76, AT); xc.rect(0, Y(gola - 18), LT, AT); } else xc.rect(0, Y(gola), LT, AT); xc.ellipse(X(meio), Y((gola + 98) / 2), (cabD - cabE) / 2 + 1, h * (98 - gola) / 200 + 4, 0, 0, 7); xc.clip(); }
     xc.drawImage(corpo0, S, S - sobe, PECAS.L, PECAS.A); xc.restore();
     const [B, b] = tela(LT, AT, E), atras = f => { b.globalCompositeOperation = 'destination-over'; f(); b.globalCompositeOperation = 'source-over'; };
     b.drawImage(corpo, 0, 0, LT, AT);
@@ -153,7 +162,10 @@ const Vestir = (() => {
     // atrás de tudo: sombra, trambolhos e a arma que não coube nas mãos
     const [C, x] = tela(LT, AT, E);
     x.fillStyle = 'rgba(0,0,0,.38)'; x.beginPath(); x.ellipse(cx, chao - 2, M.pe * .62, 8, 0, 0, 7); x.fill();
-    Object.keys(GRANDES).filter(tem).forEach((n, i) => { const a = GRANDES[n], w = a / prop(n), l = i % 2 ? 1 : -1, px = cx + l * (74 + w * .3); x.drawImage(P[n], Math.max(S, Math.min(S + PECAS.L - w, px - w / 2)), chao - a + 2 - (i > 1 ? 60 : 0), w, a); });
+    // montaria à esquerda, virada para fora, capanga à direita, o resto onde sobrar; quem divide o lado fica mais ao fundo
+    const lotado = { '-1': 0, 1: 0 }, slotDe = n => (eq.find(k => k.nome === n) || {}).slot;
+    Object.keys(GRANDES).filter(tem).sort((p, q) => !slotDe(p) - !slotDe(q)).map(n => { const l = slotDe(n) === 'montaria' ? -1 : slotDe(n) === 'capanga' ? 1 : lotado[-1] <= lotado[1] ? -1 : 1; return [n, l, lotado[l]++]; }).sort((p, q) => q[2] - p[2])
+      .forEach(([n, l, f]) => { const a = GRANDES[n], w = a / prop(n), px = cx + l * (slotDe(n) ? Math.max(120, PECAS.L / 2 - w * .4) : 74 + w * .3); const ex = Math.max(S, Math.min(S + PECAS.L - w, px - w / 2)), vira = slotDe(n) === 'montaria'; x.save(); if (vira) { x.translate(ex * 2 + w, 0); x.scale(-1, 1); } x.drawImage(P[n], ex, chao - a + 2 - f * 60, w, a); x.restore(); });
     const arma = (y, n, m, l, solta) => {
       const [a0, gx, g0, gi, grosso = 1] = ARMAS[n] || [160, .5, .8, 8], chaoMao = -m[1] - 1; let gy = g0, ang = gi, a = a0 ? a0 * tam : chaoMao / (n === 'Taco de Golfe' ? .87 : 1 - g0);
       // arma comprida não passa do chão

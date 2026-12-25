@@ -26,6 +26,12 @@ const PECAS = new Function(fs.readFileSync(path.join(raiz, 'pecas.js'), 'utf8') 
       // pés: ponto mais baixo e largura de cada um; pernas: uma linha a cada 2%
       const pe = [0, 1].map(s => { let a = 999, z = -999, y = 0; for (let k = 1; k <= 6; k++) for (const q of L[k]) if ((q[0] + q[1] < 0) === !s) { a = Math.min(a, q[0]); z = Math.max(z, q[1]); if (!y) y = k - 1; } return [a, z, y]; });
       const pernas = []; for (let k = 6; k <= 32; k += 2) if (L[k].length === 2) pernas.push([k, ...L[k][0], ...L[k][1]]);
+      // roupa até o chão junta os dois pés: separa no meio e imagina as pernas
+      if (pe[0][1] > -8 || pe[1][0] < 8) {
+        const e = Math.min(pe[0][0], pe[1][0]), d = Math.max(pe[0][1], pe[1][1]);
+        if (e < 0 && d > 0) { pe[0] = [Math.max(e, -98), -14, pe[0][2]]; pe[1] = [14, Math.min(d, 98), pe[1][2]]; }
+      }
+      if (!pernas.length) for (let k = 6; k <= 32; k += 2) pernas.push([k, pe[0][0] + 14, -14, 14, pe[1][1] - 14]);
       R[n] = { t, pe, pernas };
     }
   } finally { await b.close(); }

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Skranji:wght@400;700&display=swap">
 <link rel="stylesheet" href="../estilo.css?v=19">
-<link rel="stylesheet" href="../pintado.css?v=11">
+<link rel="stylesheet" href="../pintado.css?v=12">
 <style>
 html,body{height:auto;overflow:visible}
 html{scroll-behavior:smooth;background:#0c0805}
@@ -74,8 +74,8 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 <footer>Ilustrações feitas para o Masmorrada. Alguns ícones de apoio vêm de game-icons.net (CC BY 3.0) — <a href="../arte/LICENCAS.txt">créditos</a>.</footer>
 <dialog id="zoom" aria-label="Carta ampliada"><div id="zoomC"></div><button id="zoomX" type="button">Fechar</button></dialog>
 
-<script src="../regras.js?v=28"></script>
-<script src="../arte.js?v=6"></script>
+<script src="../regras.js?v=29"></script>
+<script src="../arte.js?v=7"></script>
 <script src="../pincel.js?v=1"></script>
 <script src="../desenhos/exemplos.js?v=1"></script>
 <script src="../desenhos/herois.js?v=1"></script>
@@ -87,10 +87,10 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 <script src="../desenhos/uso.js?v=1"></script>
 <script src="../desenhos/maldicoes.js?v=1"></script>
 <script src="../desenhos/diversos.js?v=1"></script>
-<script src="../pinturas.js?v=7"></script>
+<script src="../pinturas.js?v=8"></script>
 <script src="../pintui.js?v=3"></script>
-<script src="../cena.js?v=5"></script>
-<script src="../sabor.js?v=1"></script>
+<script src="../cena.js?v=6"></script>
+<script src="../sabor.js?v=2"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -108,19 +108,20 @@ const GRUPOS = [
   ['raca', 'Raças', 'A origem do herói, com as vantagens dela.'],
   ['reforco', 'Reforços de monstro', 'Jogados em cima de um monstro durante a luta, para deixá-lo mais forte ou mais fraco.'],
   ['especial', 'Especiais', 'Cartas de porta com truques próprios.'],
+  ['masmorra', 'Masmorras', 'Mudam a mesa inteira de lugar: a regra vale para todo mundo até outra masmorra entrar.'],
   ['item', 'Itens', 'Equipamento: soma força enquanto estiver vestido. Também pode ser vendido para subir de nível.'],
   ['uso', 'Uso único', 'Poções, bombas e truques: jogou, descartou.'],
   ['nivel', 'Suba de nível', 'Jogue a qualquer hora para subir 1 nível.'],
 ];
 const grupoDe = c => c.tipo === 'errante' ? 'especial' : c.tipo;
-const ORD_SLOT = { cabeca: 0, armadura: 1, pes: 2, mao: 3 };
+const ORD_SLOT = { cabeca: 0, armadura: 1, pes: 2, mao: 3, montaria: 4, capanga: 5 };
 const ordem = {
   monstro: (a, b) => a.nivel - b.nivel,
-  item: (a, b) => (ORD_SLOT[a.slot] ?? 4) - (ORD_SLOT[b.slot] ?? 4) || a.bonus - b.bonus,
+  item: (a, b) => (ORD_SLOT[a.slot] ?? 6) - (ORD_SLOT[b.slot] ?? 6) || a.bonus - b.bonus,
   uso: (a, b) => !!a.ef - !!b.ef || a.bonus - b.bonus,
   reforco: (a, b) => b.bonus - a.bonus,
 };
-const TIPO = { monstro: 'Monstro', maldicao: 'Maldição', classe: 'Classe', raca: 'Raça', reforco: 'Reforço', errante: 'Porta', especial: 'Porta', item: 'Item', uso: 'Uso único', nivel: 'Nível' };
+const TIPO = { monstro: 'Monstro', maldicao: 'Maldição', classe: 'Classe', raca: 'Raça', reforco: 'Reforço', errante: 'Porta', especial: 'Porta', item: 'Item', uso: 'Uso único', nivel: 'Nível', masmorra: 'Masmorra' };
 
 function cartaHTML(c, i, cls = '') {
   const m = Arte.moldura(c.tipo), mon = c.tipo === 'monstro', g = cls === 'g';
@@ -128,8 +129,8 @@ function cartaHTML(c, i, cls = '') {
   if (mon) selo = `<b class="cb mon" title="Nível do monstro">${c.nivel}</b>`;
   else if (c.tipo === 'nivel') selo = '<b class="cb nv">+1</b>';
   else if (c.bonus) selo = `<b class="cb ${c.tipo === 'reforco' ? 'mon' : ''}">${c.bonus > 0 ? '+' : '−'}${Math.abs(c.bonus)}</b>`;
-  const info = mon ? [`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`, `⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`, c.mv ? '💀 morto-vivo' : ''] : [c.fugaB ? `🏃 +${c.fugaB} na fuga` : '', c.valor ? `🪙 ${c.valor}` : ''];
-  const frase = mon ? Sabor.frase(c.nome) : '';
+  const info = mon ? [`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`, `⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`, c.mv ? '💀 morto-vivo' : ''] : [c.fugaB ? `🏃 ${c.fugaB > 0 ? '+' : '−'}${Math.abs(c.fugaB)} na fuga` : '', c.valor ? `🪙 ${c.valor}` : ''];
+  const frase = Sabor.frase(c.nome), uf = Sabor.estado(c.nome); if (uf) info.push('📍 ' + uf);
   const txt = mon ? `${c.esp ? `<b>${esc(c.esp)}</b> ` : ''}<i>Coisa ruim:</i> ${esc(c.txt)}` : esc(c.txt || '');
   const corpo = g ? `<div class="ct"><div class="ci">${info.filter(Boolean).map(t => `<span>${t}</span>`).join('')}</div>${txt}${frase ? `<em class="cfr">“${esc(frase)}”</em>` : ''}</div>` : `<div class="cs">${txt}</div>`;
   return ic(`<div class="carta t-${c.tipo} ${cls}" data-i="${i}" style="--borda:${m.borda};--faixa:${m.faixa}" ${g ? '' : `role="button" tabindex="0" aria-label="${esc(c.nome)}, ${esc(TIPO[c.tipo])}. Ampliar."`}>
@@ -165,14 +166,14 @@ lista.querySelectorAll('.cimg').forEach(el => olho.observe(el));
 
 // filtros por tipo e busca
 let tipoSel = '';
-const chips = [['', 'Todas', CARTAS.length], ...GRUPOS.map(([g, t]) => [g, t, CARTAS.filter(c => grupoDe(c) === g).length])];
+const chips = [['', 'Todas', CARTAS.length], ['br', 'Brasil', CARTAS.filter(c => Sabor.estado(c.nome)).length], ...GRUPOS.map(([g, t]) => [g, t, CARTAS.filter(c => grupoDe(c) === g).length])];
 $('filtros').innerHTML = chips.map(([g, t, n]) => `<button type="button" class="filtro" data-g="${g}" aria-pressed="${g === '' ? 'true' : 'false'}">${t}<b>${n}</b></button>`).join('');
 function filtrar() {
   const q = semAcento($('q').value.trim()); let total = 0;
   lista.querySelectorAll('section').forEach(sec => {
     let n = 0;
-    if (!tipoSel || sec.dataset.g === tipoSel) sec.querySelectorAll('.carta').forEach(b => {
-      const c = CARTAS[+b.dataset.i], ok = !q || semAcento(c.nome + ' ' + (c.txt || '') + ' ' + (c.esp || '')).includes(q);
+    if (!tipoSel || tipoSel === 'br' || sec.dataset.g === tipoSel) sec.querySelectorAll('.carta').forEach(b => {
+      const c = CARTAS[+b.dataset.i], ok = (tipoSel !== 'br' || Sabor.estado(c.nome)) && (!q || semAcento(Sabor.estado(c.nome) + ' ' + c.nome + ' ' + (c.txt || '') + ' ' + (c.esp || '')).includes(q));
       b.parentNode.hidden = !ok; if (ok) n++;
     });
     sec.hidden = !n; total += n;

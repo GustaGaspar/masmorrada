@@ -50,6 +50,7 @@ A.salaPintada = t => SALAS.includes(t) ? BASE + (G.LEVE ? 'img/salas-m/' : 'img/
 A.ilustracao = c => A.pintura(c) || antes(c);
 // baixa as imagens aos poucos, para a carta não aparecer vazia no meio da partida
 A.baixarPinturas = () => {
+  if (navigator.connection && navigator.connection.saveData) return; // economia de dados ligada
   const L = [...SALAS.map(A.salaPintada), ...Object.keys(CARTAS).map(nome => A.pintura({ nome }))]; let i = 0;
   const vai = () => { if (i >= L.length) return; const im = new Image(); im.onload = im.onerror = vai; im.src = L[i++]; };
   for (let k = 0; k < 3; k++) vai();

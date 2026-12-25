@@ -409,3 +409,8 @@ button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:
 button.chip.dupla{background:#3a2a5e;border-color:#b994ff;color:#efe4ff;white-space:nowrap;flex:none}
 /* última chance com oferta de ajuda no celular: tudo cabe sem rolar */
 @media (max-width:700px){.cmb:has(.ultima):has(.oferta) .ringue{flex-basis:130px;min-height:130px}.cmb:has(.ultima):has(.oferta) .qtx,.cmb:has(.ultima):has(.oferta) .uesp{display:none}.cmb:has(.ultima):has(.oferta){gap:4px}.cmb:has(.oferta) .ultima{padding:4px 8px;gap:4px 8px}.cmb:has(.oferta) .ultima button{min-height:36px;padding:4px 12px;font-size:15px}}
+/* placa da masmorra em jogo: mostra a regra e abre a carta */
+#placaSala.lugar{padding:0;pointer-events:auto;z-index:6;max-width:calc(100% - 12px);opacity:1!important;border-color:#5e1840;background:linear-gradient(180deg,#b0407e,#6a1c48)}
+#placaSala.lugar button{all:unset;box-sizing:border-box;display:block;max-width:100%;padding:4px 14px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#placaSala.lugar button:focus-visible{outline:3px solid var(--ouro);border-radius:8px}
+#placaSala.lugar span{font-family:var(--txtf);font-weight:700;color:#fff0f6;margin-left:6px}

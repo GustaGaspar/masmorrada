@@ -28,17 +28,20 @@ function figNome(p) {
 // ===== Jeito de cada monstro: [movimento, efeito, cor] =====
 const CENAS = {
   'Lesma de Meia Usada': ['rasteja', 'gosma', '#a8d84a'], 'Rato Contador': ['espreita', 'moedas', '#ffcf5a'], 'Pombo Rabugento': ['voa', 'penas', '#c8d0e0'], 'Sapo Fofoqueiro': ['salta', 'gotas', '#7ad86a'],
-  'Abelha Brava': ['voa', 'faiscas', '#ffc93a'], 'Goblin Estagiário': ['salta', 'papeis', '#a8d84a'], 'Cogumelo Mal-Humorado': ['cresce', 'esporos', '#ffb07a'], 'Morcego Insone': ['voa', 'fumaca', '#8a7ad0'],
-  'Esqueleto Dançarino': ['danca', 'notas', '#f0e0b0'], 'Fantasma do Wi-Fi': ['assombra', 'raios', '#7ad0ff'], 'Galinha Ninja': ['gira', 'penas', '#ffffff'], 'Cobra de Gravata': ['rasteja', 'papeis', '#7ad87a'],
+  'Carapanã de Rondônia': ['voa', 'faiscas', '#ffc93a'], 'Goblin Estagiário': ['salta', 'papeis', '#a8d84a'], 'Cogumelo Mal-Humorado': ['cresce', 'esporos', '#ffb07a'], 'Morcego Insone': ['voa', 'fumaca', '#8a7ad0'],
+  'Esqueleto Dançarino': ['danca', 'notas', '#f0e0b0'], 'Fantasma do Wi-Fi': ['assombra', 'raios', '#7ad0ff'], 'Galinha Ninja': ['gira', 'penas', '#ffffff'], 'Cobra de Brasília': ['rasteja', 'papeis', '#7ad87a'],
   'Armário Mímico': ['abocanha', 'poeira', '#e8b060'], 'Troll do Comentário': ['abocanha', 'papeis', '#8ac88a'], 'Zumbi de Escritório': ['levanta', 'papeis', '#a8d08a'], 'Polvo Burocrata': ['emerge', 'papeis', '#e08ab8'],
   'Bruxa da Planilha': ['assombra', 'papeis', '#a0f07a'], 'Ogro Cozinheiro': ['cai', 'fogo', '#ff9a4a'], 'Lobisomem de Pijama': ['investe', 'garras', '#a8c0ff'], 'Minotauro Perdido': ['investe', 'poeira', '#e8b080'],
   'Múmia Despenteada': ['levanta', 'poeira', '#e8dcb0'], 'Gárgula Fofoqueira': ['cai', 'pedras', '#a8b0c0'], 'Vampiro Vegano': ['assombra', 'fumaca', '#e0303a'], 'Golem da Burocracia': ['cai', 'papeis', '#d8c090'],
   'Hidra de Três Opiniões': ['cresce', 'fogo', '#7af06a'], 'Kraken de Banheira': ['emerge', 'bolhas', '#a8e8ff'], 'Dragão de Estimação': ['investe', 'fogo', '#ff7a2a'], 'Lich Aposentado': ['assombra', 'raios', '#7affc0'],
   'Titã do Trânsito': ['cai', 'fumaca', '#ffb03a'], 'Meia Perdida Viva': ['gira', 'faiscas', '#ffd0e0'], 'Barata Fujona': ['espreita', 'poeira', '#d8a060'], 'Ganso de Guarda': ['investe', 'penas', '#ffffff'],
-  'Caranguejo Cobrador': ['espreita', 'moedas', '#ff9a6a'], 'Corvo Agourento': ['voa', 'penas', '#50506e'], 'Gelatina Faminta': ['cresce', 'gosma', '#6af0a0'], 'Fantasma da Sogra': ['assombra', 'fumaca', '#d0e0ff'],
-  'Javali Atropelador': ['investe', 'poeira', '#d8a878'], 'Aranha Tricoteira': ['desce', 'teia', '#f0f0ff'], 'Cavaleiro Desmiolado': ['levanta', 'faiscas', '#a8d0ff'], 'Urso de Pelúcia Possuído': ['abocanha', 'fumaca', '#c02040'],
-  'Banshee Desafinada': ['assombra', 'notas', '#b0f0ff'], 'Tubarão de Piscina': ['emerge', 'gotas', '#7ad0ff'], 'Esfinge Charadista': ['levanta', 'poeira', '#ffd88a'], 'Ciclope Míope': ['cai', 'pedras', '#d8b088'],
-  'Verme Colossal': ['emerge', 'pedras', '#d89a7a'],
+  'Caranguejo de Aracaju': ['espreita', 'moedas', '#ff9a6a'], 'Corvo Agourento': ['voa', 'penas', '#50506e'], 'Gelatina Faminta': ['cresce', 'gosma', '#6af0a0'], 'Fantasma da Sogra': ['assombra', 'fumaca', '#d0e0ff'],
+  'Capivara de Curitiba': ['investe', 'poeira', '#d8a878'], 'Aranha Tricoteira': ['desce', 'teia', '#f0f0ff'], 'Cavaleiro Desmiolado': ['levanta', 'faiscas', '#a8d0ff'], 'Urso de Pelúcia Possuído': ['abocanha', 'fumaca', '#c02040'],
+  'Banshee Desafinada': ['assombra', 'notas', '#b0f0ff'], 'Tubarão de Boa Viagem': ['emerge', 'gotas', '#7ad0ff'], 'Esfinge Charadista': ['levanta', 'poeira', '#ffd88a'], 'Ciclope Míope': ['cai', 'pedras', '#d8b088'],
+  'Dinossauro do Acre': ['investe', 'pedras', '#a8d06a'], 'ET de Varginha': ['desce', 'raios', '#9affa0'], 'Jacaré do Pantanal': ['abocanha', 'gotas', '#8ac86a'], 'Boto Galanteador': ['emerge', 'notas', '#ffa8c8'],
+  'Mula sem Cabeça': ['investe', 'fogo', '#ff7a2a'], 'Golem do Monte Roraima': ['levanta', 'pedras', '#a8c0a0'],
+  'Carnaval de Salvador': ['cresce', 'notas', '#ff7ad0'], 'São João de Campina Grande': ['cresce', 'fogo', '#ff9a3a'], 'Lençóis Maranhenses': ['cresce', 'poeira', '#f0e0b0'], 'Floresta Amazônica': ['cresce', 'esporos', '#8af07a'],
+  'Pizzaria de Brasília': ['cresce', 'fumaca', '#ffc070'], 'Feira de Caruaru': ['cresce', 'moedas', '#ffd45a'], 'Geada de São Joaquim': ['cresce', 'esporos', '#d8f0ff'], 'Churrascada Gaúcha': ['cresce', 'fumaca', '#ff9a5a'],
 };
 const cenaDe = c => CENAS[c.nome] || (c.tipo === 'maldicao' ? ['assombra', 'fumaca', '#a04af0'] : c.tipo === 'monstro' ? ['investe', 'poeira', '#ffb060'] : ['cresce', 'faiscas', '#ffd45a']);
 // como a figura entra: começa fora do lugar e termina parada
@@ -104,7 +107,7 @@ function particulas(cx, fx, cor, T, atraso = 0) {
 // a cena é igual para todos, seja quem for que abriu
 function temposCena(c, porta) {
   if (CALMO.matches) return { abre: 0, entra: 0, fim: 0, total: 0 };
-  const f = ritmo(), mon = c.tipo === 'monstro', entra = porta ? 1750 * f : 40, mostra = (mon ? (c.nivel >= 14 ? 2700 : 2150) : 1350) * f;
+  const f = ritmo(), mon = c.tipo === 'monstro', entra = porta ? 1750 * f : 40, mostra = (mon ? (c.nivel >= 14 ? 2700 : 2150) : c.tipo === 'masmorra' ? 3300 : 1350) * f;
   return { f, abre: 880 * f, entra, mostra, fim: entra + mostra, total: entra + mostra + 430 * f };
 }
 let cenaAtual = null;
@@ -121,7 +124,7 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
       <div class="cFolha e"><img src="${ui('folha-e')}" alt=""></div><div class="cFolha d"><img src="${ui('folha-d')}" alt=""></div><div class="cFresta"></div><img class="cMold" src="${ui('moldura')}" alt=""><i class="cFogo e"></i><i class="cFogo d"></i></div>` : ''}
     <div class="cRaios"></div>
     <div class="cRev"><div class="qf" style="background-image:${bg}"></div><div class="qm" style="background-image:${bg}"></div><div class="cPart"></div><div class="cClarao"></div></div>
-    <div class="cNome"><small>${mon ? (chefe ? 'Chefão · nível ' : 'Nível ') + c.nivel : TIPO[c.tipo] || ''}</small><b>${esc(c.nome)}</b>${mon ? `<span>“${esc(Sabor.frase(c.nome))}”</span>` : ''}</div>`;
+    <div class="cNome"><small>${mon ? (chefe ? 'Chefão · nível ' : 'Nível ') + c.nivel : TIPO[c.tipo] || ''}</small><b>${esc(c.nome)}</b>${c.tipo === 'masmorra' ? `<span>${esc(c.txt)}</span>` : Sabor.frase(c.nome) ? `<span>“${esc(Sabor.frase(c.nome))}”</span>` : ''}</div>`;
   document.body.appendChild(el);
   const $e = s => el.querySelector(s), em = (ms, fn) => T.push(setTimeout(() => el.isConnected && fn(), ms)), an = (s, q, ms, o = {}) => { const n = $e(s); return n && n.animate(q, { duration: ms, fill: 'both', easing: 'ease-out', ...o }); };
   let saiu = false;

@@ -9,6 +9,9 @@ const LARG = 440, ALT = 500, CHAO = 490;
 const CORPOS = {
   ...Object.fromEntries(['barbaro', 'feiticeiro', 'ladino', 'clerigo'].map(c => ['corpo-' + c, ['m', 'f'].flatMap(s => RACAS.map(r => `${c}-${r}-${s}`))])),
   'corpo-novato': ['m', 'f'].flatMap(s => [1, 2, 3, 4].map(n => `novato-humano${n}-${s}`)),
+  'corpo-bardo': ['m', 'f'].flatMap(s => RACAS.map(r => `bardo-${r}-${s}`)),
+  'corpo-orc': ['m', 'f'].flatMap(s => ['barbaro', 'feiticeiro', 'ladino', 'clerigo'].map(c => `${c}-orc-${s}`)),
+  'corpo-orc2': ['novato-orc-m', 'novato-orc-f', 'bardo-orc-m', 'bardo-orc-f'],
   'corpo-racas': ['m', 'f'].flatMap(s => ['elfo', 'anao', 'gnomo', null].map(r => r && `novato-${r}-${s}`)),
 };
 // folhas de peças; * = fica só com o maior pedaço
@@ -18,6 +21,9 @@ const PECAS = {
   mao1: [6, 2, ['Espada de Isopor', 'Frigideira de Combate', 'Escudo de Tampa de Lixo', 'Varinha Rachada', 'Adaga Sorrateira', 'Martelo de Forja', 'Estilingue de Bolso', 'Vela Abençoada', 'Bengala do Cavalheiro', 'Rolo de Macarrão', 'Guarda-Chuva Pontudo', 'Bumerangue']],
   mao2: [6, 1, ['Arco de Folhas', 'Machado Enorme', 'Lança Comprida', 'Taco de Golfe', 'Cajado de Vassoura', 'Marreta de Obra']],
   'pes-extras': [4, 3, ['Chinelo Veloz', 'Botas de Pisar Forte', 'Pantufa de Dragão', 'Botas de Mola', 'Joelheiras do Carisma', 'Amuleto da Sorte', 'Anel Bonitinho', 'Escada Dobrável', 'Pônei de Guerra', 'Canhão de Confete', 'Carrinho de Mão Blindado', 'Mochila']],
+  'corpo-orc2': [4, 2, ['', '', '', '', 'Vaqueiro do Sertão', 'Motoboy Paulista', 'Vó Mineira', 'Segurança de Trio Elétrico']],
+  montarias: [3, 2, ['Jegue Turbinado', 'Búfalo de Marajó', 'Boi de Parintins', 'Buggy das Dunas', 'Ema de Brasília', '']],
+  estagiario: [1, 1, ['Estagiário sem Bolsa']],
 };
 const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const b64 = f => 'data:image/png;base64,' + fs.readFileSync(path.join(origem, f + '.png')).toString('base64');
@@ -85,7 +91,7 @@ const grava = (rel, d) => { const f = path.join(raiz, 'img', rel); fs.mkdirSync(
     }
     for (const [f, [nc, nl, L]] of Object.entries(PECAS)) {
       const R = await p.evaluate(async ([u, nc, nl, so, lim]) => (await separa(u, nc, nl, so)).map(([k], i) => [sai(lim[i] ? limpa(k) : k, .9), k.width, k.height]), [b64(f), nc, nl, L.map(n => n[0] === '*'), L.map(n => ['Capa da Sombra', 'Botas de Mola', 'Capacete de Panela', 'Carrinho de Mão Blindado'].includes(n))]);
-      R.forEach(([img, w, h], i) => { const n = L[i].replace('*', ''); pecas[n] = [slug(n), w, h]; grava(`vestir/${slug(n)}.webp`, img); });
+      R.forEach(([img, w, h], i) => { const n = L[i].replace('*', ''); if (!n) return; pecas[n] = [slug(n), w, h]; grava(`vestir/${slug(n)}.webp`, img); });
     }
     fs.writeFileSync(path.join(raiz, 'pecas.js'), `// Gerado por arte/montar-vestir.js: medidas dos corpos (altura e mãos, a partir dos pés) e das peças\nconst PECAS = { V: '${Date.now().toString(36)}', L: ${LARG}, A: ${ALT}, CHAO: ${CHAO},\n  corpos: ${JSON.stringify(corpos)},\n  pecas: ${JSON.stringify(pecas)} };\n`);
     console.log('corpos', Object.keys(corpos).length, 'peças', Object.keys(pecas).length);

@@ -228,7 +228,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]);
   const p = E.jog[1]; p.equip = []; for (const k of p.mao.filter(k => k.ef === 'anel')) { p.mao.splice(p.mao.indexOf(k), 1); E.descTes.push(k); }
-  E.jog[0].mao.push(pegar(E, k => k.nome === 'Ferrugem Repentina'));
+  E.jog[0].mao.push(pegar(E, k => k.nome === 'Calor de Cuiabá'));
   R.aplicar(E, { t: 'jogar', j: 0, id: E.jog[0].mao[E.jog[0].mao.length - 1].id, alvo: 1 }, 0);
   ok(E.log[E.log.length - 1].includes('Não aconteceu nada'), 'maldição sem efeito avisa');
 }
@@ -399,6 +399,62 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   R.aplicar(F, { t: 'lutar', j: 0 }, 0); R.aplicar(F, { t: 'ajuda', j: 1, pede: 1 }, 0);
   const a = R.botAgir(F, 0); ok(a && a.t === 'recusar' && R.aplicar(F, a, 0) === '' && F.combate.ofertas[1] == null, 'bot vencendo dispensa ajuda paga');
   R.aplicar(F, { t: 'ajuda', j: 1, pede: 0 }, 0); const b = R.botAgir(F, 0); ok(b && b.t === 'aceitar' && R.aplicar(F, b, 0) === '', 'bot aceita de graça');
+}
+
+const limpa = E => E.jog.forEach(p => { E.descPorta.push(...p.mao); p.mao = []; });
+// Orc: +2 sozinho e casca grossa contra maldição
+{
+  const E = luta('Troll do Comentário'); virar(E, 0, 'raca', 'orc'); limpa(E);
+  const f0 = R.forcaJog(E, 0); R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  ok(R.forcaJog(E, 0) === f0 + 2, 'Orc sozinho +2');
+  E.combate.ajudantes = [1]; ok(R.forcaJog(E, 0) === f0, 'Orc com ajudante não ganha');
+}
+for (const [d, segura] of [[.99, true], [0, false]]) {
+  const E = luta('Azar Supremo'); E.portas.shift(); E.portas.unshift(pegar(E, k => k.nome === 'Ladeira de Ouro Preto')); virar(E, 0, 'raca', 'orc'); limpa(E); E.jog[0].nivel = 5;
+  dados([d]); R.aplicar(E, { t: 'porta', j: 0 }, 0); Math.random = rnd;
+  ok(E.jog[0].nivel === (segura ? 5 : 4), 'casca grossa com dado ' + (segura ? 'alto' : 'baixo'));
+}
+// Bardo: refrão e cachê
+{
+  const E = luta('Troll do Comentário'); virar(E, 0, 'classe', 'bardo'); virar(E, 1, 'classe', 'bardo'); R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  const p = E.jog[0], c = E.combate, h = c.her; while (p.mao.length < 5) p.mao.push(E.portas.pop());
+  ok(R.aplicar(E, { t: 'refrao', j: 0, id: p.mao[0].id }, 0) === '' && c.her === h + 1, 'refrão +1');
+  c.ajudantes = [1]; c.acordos = c.acordos || {};
+  ok(R.aplicar(E, { t: 'refrao', j: 0, id: p.mao[0].id }, 0) === '' && c.her === h + 3, 'refrão +2 com ajudante');
+  R.aplicar(E, { t: 'refrao', j: 0, id: p.mao[0].id }, 0); ok(R.aplicar(E, { t: 'refrao', j: 0, id: p.mao[0].id }, 0) !== '', 'refrão só 3 vezes');
+}
+{
+  const E = luta('Troll do Comentário'); virar(E, 1, 'classe', 'bardo'); R.aplicar(E, { t: 'porta', j: 0 }, 0); const c = E.combate; limpa(E);
+  R.aplicar(E, { t: 'ajuda', j: 1, pede: 0 }, 0); ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0) === '', 'aceita o bardo'); c.her = 99; R.aplicar(E, { t: 'lutar', j: 0 }, 0); if (E.combate) R.tique(E, 1e9);
+  ok(!E.combate && E.jog[1].mao.length === 1, 'cachê do bardo');
+}
+// montaria e capanga: um de cada, e o capanga salva na fuga
+{
+  const E = luta('Troll do Comentário'), p = E.jog[0]; limpa(E); p.nivel = 5;
+  for (const n of ['Jegue Turbinado', 'Vaqueiro do Sertão', 'Buggy das Dunas', 'Vó Mineira']) p.mao.push(pegar(E, k => k.nome === n));
+  const eq = n => R.aplicar(E, { t: 'equipar', j: 0, id: p.mao.find(k => k.nome === n).id }, 0);
+  ok(eq('Jegue Turbinado') === '' && eq('Buggy das Dunas') !== '', 'só uma montaria'); ok(eq('Vaqueiro do Sertão') === '' && eq('Vó Mineira') !== '', 'só um capanga');
+  ok(R.forcaJog(E, 0) === 9, 'montaria e capanga somam força');
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); dados([0]); R.aplicar(E, { t: 'fugir', j: 0 }, 0); Math.random = rnd;
+  const s = R.saidasFuga(E, 0), k = s && s.cartas.find(x => x.slot === 'capanga'); ok(k, 'capanga aparece na fuga');
+  ok(k && R.aplicar(E, { t: 'fugaUsa', j: 0, id: k.id }, 0) === '' && !E.combate && p.nivel === 5 && !p.equip.includes(k) && E.descTes.includes(k), 'capanga fica no lugar');
+}
+// masmorras: valem para todos e a nova descarta a antiga
+{
+  const E = luta('Troll do Comentário'), p = E.jog[0], poe = n => { const k = pegar(E, x => x.nome === n); p.mao.push(k); return R.aplicar(E, { t: 'jogar', j: 0, id: k.id }, 0); };
+  limpa(E); p.nivel = 5; const lim = R.limiteMao(E.jog[1]);
+  ok(poe('Churrascada Gaúcha') === '' && R.limiteMao(E.jog[1]) === lim + 2, 'Churrascada +2 na mão');
+  ok(poe('Feira de Caruaru') === '' && R.limiteMao(E.jog[1]) === lim && E.descPorta.some(k => k.nome === 'Churrascada Gaúcha'), 'troca de masmorra');
+  const it = pegar(E, k => k.valor === 700); ok(R.totalVenda(p, [it]) === 1000, 'Feira +300');
+  ok(poe('Pizzaria de Brasília') === '' && poe('Ladeira de Ouro Preto') !== undefined && p.nivel === 5, 'Pizzaria segura maldição');
+  poe('Floresta Amazônica'); R.aplicar(E, { t: 'porta', j: 0 }, 0); const m = E.combate.monstros[0];
+  ok(R.forcaMonstro(E, m) === m.carta.nivel + 2 && R.tesourosCombate(E) === m.carta.tes + 1, 'Floresta: monstro +2 e tesouro +1');
+  ok(poe('Geada de São Joaquim') !== '', 'não muda de lugar na luta');
+  E.masm = p.mao.find(k => k.nome === 'Geada de São Joaquim'); ok(R.forcaMonstro(E, m) === m.carta.nivel - 2, 'Geada −2');
+  const h = R.forcaHerois(E); E.masm = pegar(E, k => k.nome === 'São João de Campina Grande'); E.combate.ajudantes = [1]; ok(R.forcaHerois(E) === h + R.forcaJog(E, 1) + 2, 'São João +2 em dupla');
+  E.combate.ajudantes = []; const b = R.bonusFuga(E, 0, m); E.masm = pegar(E, k => k.nome === 'Lençóis Maranhenses'); ok(R.bonusFuga(E, 0, m) === b + 1, 'Lençóis +1 na fuga');
+  const F = luta('Troll do Comentário'); F.portas.unshift(pegar(F, k => k.nome === 'Carnaval de Salvador')); R.aplicar(F, { t: 'porta', j: 0 }, 0);
+  ok(F.masm && F.masm.nome === 'Carnaval de Salvador' && F.fase === 'porta2', 'masmorra aberta na porta');
 }
 
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');

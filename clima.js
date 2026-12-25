@@ -32,6 +32,10 @@ function tipoSala() {
   const L = ['corredor', 'cripta', 'cozinha', 'biblioteca', 'esgoto', 'tesouraria'];
   return L[(E.aberta.n * 7 + String(x && x.nome).length) % L.length];
 }
+// masmorra em jogo: a pintura dela vira o fundo da mesa
+const fundoSala = () => { const t = tipoSala(); return E.masm ? urlsDe(E.masm) : `url('${(Arte.salaPintada && Arte.salaPintada(t)) || Arte.sala(t)}')`; };
+const CURTO_MASM = { fuga: v => `${v > 0 ? '+' : '−'}${Math.abs(v)} na fuga`, mon: v => `monstros ${v > 0 ? '+' : '−'}${Math.abs(v)}`, tes: v => `+${v} tesouro`, dupla: v => `dupla +${v}`, blinda: () => 'maldição não pega', venda: v => `venda +${v}`, mao: v => `mão +${v}` };
+function verMasm() { if (E && E.masm) verCartaId(E.masm.id); }
 function andar() { return Math.max(1, ...E.jog.map(p => p.nivel)); }
 function montarCena() {
   if ($('cenario')) return;
@@ -43,10 +47,11 @@ function montarCena() {
 function atualizarSala() {
   montarCena(); document.body.classList.toggle('em-luta', !!E.combate);
   const t = tipoSala(), a = andar(), S = Arte.SALAS[t];
-  if (t !== salaAtual) {
-    salaAtual = t; camada = 1 - camada;
+  const lugar = E.masm ? E.masm.nome : t;
+  if (lugar !== salaAtual) {
+    salaAtual = lugar; camada = 1 - camada;
     const L = document.querySelectorAll('#cenario .sala');
-    L[camada].style.backgroundImage = `url('${(Arte.salaPintada && Arte.salaPintada(t)) || Arte.sala(t)}')`;
+    L[camada].style.backgroundImage = fundoSala();
     L[camada].classList.add('on'); L[1 - camada].classList.remove('on');
     $('cenario').style.setProperty('--luz', S.luz);
     if (typeof Som !== 'undefined' && Som.ambiente) Som.ambiente(t);
@@ -54,7 +59,8 @@ function atualizarSala() {
   const f = (a - 1) / Math.max(1, meta() - 1);
   document.querySelector('#cenario .fundura').style.opacity = (f * .55).toFixed(2);
   document.querySelector('#cenario .nevoa').style.opacity = (.25 + f * .5).toFixed(2);
-  set($('placaSala'), `<b>${S.nome}</b> · ${a}º andar`);
+  $('placaSala').classList.toggle('lugar', !!E.masm);
+  set($('placaSala'), E.masm ? `<button onclick="verMasm()" title="${esc(E.masm.txt)}"><b>${esc(E.masm.nome)}</b> <span>${Object.entries(E.masm.regra).map(([k, v]) => CURTO_MASM[k](v)).join(' · ')}</span></button>` : `<b>${S.nome}</b> · ${a}º andar`);
   // música conforme a situação
   const c = E.combate, chefe = c && c.monstros.some(x => x.carta.nivel >= 14), quase = E.jog.some(p => p.nivel >= meta() - 1);
   if (typeof Som !== 'undefined' && Som.clima) Som.clima(E.fim ? 'explora' : chefe ? 'chefe' : c ? 'luta' : quase ? 'tensao' : 'explora');
@@ -188,12 +194,13 @@ function clima(ev, m) {
     }
     else if ((x = l.match(/^💨 .+ usou (.+) e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[2] }, 4); falaBot(i, 'fugiu', 2400); if (i === m) conquista('fugas', 1); fum = { i, mon: acharMonstro(x[2]), nome: x[1] }; }
     else if ((x = l.match(/^🔮 .+ voou e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); reagir(i, 'foge'); if (i === m) conquista('fugas', 1); }
+    else if ((x = l.match(/^🫡 .+ deixou .+ no lugar e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); if (i === m) conquista('fugas', 1); }
     else if (/💀 .+ morreu!/.test(l) && i >= 0) { c_(i).morreu++; diz('morte', { p: N }, 8); setTimeout(() => reagir(i, 'fantasma'), ruimEm >= 0 ? 2700 : 300); }
     else if (/punhalada|soltou um monstro errante|a favor do monstro/.test(l) && i >= 0) trair(i);
     else if ((x = l.match(/ jogou (.+) em (.+)[!.]$/)) && i >= 0) {
       const alvo = E.jog.findIndex(p => p.nome === x[2]);
       if (alvo >= 0) { if (alvo !== i) { c_(alvo).mal++; trair(i); setTimeout(() => reagir(alvo, 'dor'), 900); } }
-      else if (E.combate && E.combate.quem !== i && !/Filhote|com Sono/.test(x[1])) trair(i);
+      else if (E.combate && E.combate.quem !== i && !/Filhote|Baiano|Mineiro/.test(x[1])) trair(i);
     }
     else if (/não vai ajudar\.$/.test(l) && i >= 0) { c_(i).recusou++; if (Math.random() < .3) diz('recusa', { p: N }, 1); falaBot(i, 'recusou', 300); }
     else if (/^💰 .+ vendeu/.test(l) && i >= 0) { c_(i).vendeu++; diz('venda', { p: N }, 2); reagir(i, 'feliz'); }

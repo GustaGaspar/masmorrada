@@ -6,10 +6,10 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const [, , de, orig] = process.argv, img = path.join(__dirname, '..', 'img'), R = require('../regras.js'), B = R.baralhos();
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const cena = new Set(B.portas.filter(c => ['monstro', 'maldicao'].includes(c.tipo)).map(c => slug(c.nome)));
+const cena = new Set(B.portas.filter(c => ['monstro', 'maldicao', 'masmorra'].includes(c.tipo)).map(c => slug(c.nome)));
 const cortes = JSON.parse(fs.readFileSync(path.join(orig, 'cortes.json'), 'utf8'));
 const L = [], pasta = d => fs.readdirSync(path.join(de, d)).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4));
-// monstros e maldições ocupam a tela toda; as outras cartas só aparecem ampliadas
+// monstros, maldições e masmorras ocupam a tela toda; as outras cartas só aparecem ampliadas
 for (const s of pasta('cartas')) L.push(['cartas/' + s, 'grandes/' + s, ...(cena.has(s) ? [2400, 1600] : [1440, 1080]), .8, cortes[s]]);
 for (const s of pasta('salas')) L.push(['salas/' + s, 'salas/' + s, 2528, 1696, .78]);
 for (const s of pasta('ui')) L.push(['ui/' + s, 'ui/' + s, 0, 0, s === 'capa' ? .8 : .86]);
