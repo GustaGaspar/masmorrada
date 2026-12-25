@@ -10,7 +10,9 @@ function acharLances(a, ev) {
   const c = E.combate, f = a.luta; if (!c || !f || ev.combateNovo) return [];
   const L = [], sinal = v => (v > 0 ? '+' : '−') + Math.abs(v), sairam = [];
   E.jog.forEach((p, i) => (a.maos[i] || []).forEach(id => { if (!p.mao.some(k => k.id === id)) sairam.push([i, id]); }));
-  const dono = id => { const x = sairam.find(s => s[1] === id); return x ? x[0] : ev.ator; };
+  // -2 = foi a Masmorra que jogou (Todos Juntos)
+  const masm = ev.linhas.some(l => /A Masmorra (jogou|soltou) |: chegou outro igual!$/.test(l) && l.includes('A Masmorra'));
+  const dono = id => { const x = sairam.find(s => s[1] === id); return x ? x[0] : masm ? -2 : ev.ator; };
   // reforços presos no monstro
   c.monstros.forEach(x => {
     const antes = f.refs[x.carta.id];
@@ -72,12 +74,12 @@ function tocarLances(L, f, espera, m) {
 }
 function descerCarta(x, T, m) {
   const alvo = alvoLance(x); if (!E || !alvo) return;
-  const el = document.createElement('div'); el.className = 'palco lanceC ' + x.tom; el.innerHTML = (x.i >= 0 ? `<b class="lanceQ">${ic(x.i === m ? 'Você' : esc(E.jog[x.i].nome))}</b>` : '') + ic(cartaHTML(x.k, 'palcoC')); $('fx').appendChild(el);
+  const el = document.createElement('div'); el.className = 'palco lanceC ' + x.tom; el.innerHTML = (x.i >= 0 ? `<b class="lanceQ">${ic(x.i === m ? 'Você' : esc(E.jog[x.i].nome))}</b>` : x.i === -2 ? `<b class="lanceQ masm">${ic('😈 A Masmorra')}</b>` : '') + ic(cartaHTML(x.k, 'palcoC')); $('fx').appendChild(el);
   const w = el.offsetWidth, h = el.offsetHeight, ra = alvo.getBoundingClientRect(), ar = $('arena').getBoundingClientRect(), cx = ra.left + ra.width / 2, cy = ra.top + ra.height * .42;
   // para no alto, entre o centro e o alvo, e depois despenca
   const px = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, (ar.left + ar.width / 2) * .45 + cx * .55)), py = Math.max(h / 2 + 34, Math.min(innerHeight - h / 2 - 8, ar.top + h * .52));
   Object.assign(el.style, { left: px - w / 2 + 'px', top: py - h / 2 + 'px' });
-  const de = x.i === m ? $('leque') : $('op' + x.i), rd = de && de.getBoundingClientRect(), D = T.vem + T.segura + T.bate, a = T.vem / D, b = (T.vem + T.segura) / D;
+  const de = x.i === -2 ? $('modoP') : x.i === m ? $('leque') : $('op' + x.i), rd = de && de.getBoundingClientRect(), D = T.vem + T.segura + T.bate, a = T.vem / D, b = (T.vem + T.segura) / D;
   const ini = rd && rd.width ? `translate(${rd.left + rd.width / 2 - px}px,${rd.top + rd.height / 2 - py}px) scale(.25) rotate(-14deg)` : 'translateY(-60vh) scale(.7)', dx = cx - px, dy = cy - py, s = Math.max(.32, Math.min(.72, ra.width * .5 / w));
   som('carta');
   el.animate([

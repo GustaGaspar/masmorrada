@@ -419,3 +419,64 @@ button.chip.dupla{background:#3a2a5e;border-color:#b994ff;color:#efe4ff;white-sp
 @media (min-width:1100px) and (max-height:800px){.boneco{grid-template-columns:134px repeat(3,44px) auto}.op-j{padding-left:80px}.op-fig{width:88px}}
 .carta .cn.lg{font-size:max(9.5px,.98em);letter-spacing:-.02em}.carta.g .cn.lg,.carta.palcoC .cn.lg{font-size:1.1em}
 @media (max-width:700px){.op-fig .fig{height:100%}}
+/* ===== Modos: duplas e Todos Juntos ===== */
+.tm0{--tm:#58a6ff}.tm1{--tm:#ff6b5e}.tm2{--tm:#62d26f}
+.op-j.tm0,.op-j.tm1,.op-j.tm2{border-top:4px solid var(--tm)}
+.tmE{display:inline-flex;align-items:center;gap:5px;font:800 11px/1.25 var(--txtf);letter-spacing:.4px;text-transform:uppercase;color:var(--tm);white-space:nowrap}
+.tmE i,.tmB,.mpT i{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--tm);box-shadow:0 0 0 2px var(--nan),0 0 6px var(--tm)}
+button.tmE{padding:2px 10px;min-height:0;background:rgba(0,0,0,.35);border:1px solid var(--tm);box-shadow:none;border-radius:20px;cursor:pointer}button.tmE:disabled{opacity:1;cursor:default}
+.placar.tm0,.placar.tm1,.placar.tm2{border-left:4px solid var(--tm);padding-left:8px}
+.modoP{all:unset;box-sizing:border-box;flex:0 0 auto;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:6px 13px;border-radius:12px;background:var(--painel);border:2px solid var(--nan);box-shadow:var(--moldP);color:#ffe9b0;font-family:var(--tit);cursor:pointer;transition:box-shadow .35s,opacity .3s}
+.modoP:focus-visible{outline:3px solid var(--ouro)}
+.mpV{display:flex;gap:2px;justify-content:center;font-size:20px;line-height:1}
+.mpV i{font-style:normal;color:#ff4d4d;text-shadow:0 2px 0 var(--nan),0 0 8px rgba(255,60,60,.55);transition:color .4s,text-shadow .4s}
+.mpV i.off{color:#4a382c;text-shadow:0 1px 0 #000}
+.mpV.grande{display:inline-flex;font-size:22px;vertical-align:middle;margin-right:6px}
+.mpL{display:flex;gap:12px;justify-content:center;font-size:15.5px;white-space:nowrap}.mpL b{font-weight:400;text-shadow:0 2px 0 var(--nan)}
+.mpF{color:#ffa27a}.mpC{color:#ffd76a}
+.modoP.livre{box-shadow:var(--moldP),0 0 0 2px #ffcf5a,0 0 22px rgba(255,190,70,.7)}
+.modoP.porUm .mpV i:not(.off){animation:pulsaOp 1s ease-in-out infinite}
+.modoP.dup{gap:3px}
+.mpT{display:flex;align-items:center;gap:7px;font-size:17px;line-height:1.1}.mpT b{font-weight:400;color:var(--tm);min-width:22px;text-align:right;text-shadow:0 2px 0 var(--nan)}.mpT small{font-size:12px;opacity:.7}
+.mpT.eu::after{content:"você";font:800 10px var(--txtf);letter-spacing:.4px;text-transform:uppercase;color:#ffe9b0;opacity:.85}
+.mpT.quase b{animation:pulsaOp 1.2s ease-in-out infinite}
+body.comModo .op-j{flex-shrink:1;min-width:176px}
+/* porta e quadro do Chefão */
+.bChefe{display:flex;align-items:center;gap:10px;padding:5px 18px 5px 6px;border-radius:14px;background:linear-gradient(180deg,#c9432a,#7c1409);color:#fff3c4;border:2px solid #ffdf82;box-shadow:0 0 0 2px var(--nan),0 0 22px rgba(255,120,40,.65),0 5px 12px rgba(0,0,0,.6);text-align:left}
+.bChefe:hover:not(:disabled){background:linear-gradient(180deg,#dc5236,#8e1c0e)}
+.bChefe>i{flex:none;width:62px;height:44px;border-radius:9px;background:#201008 center 30%/cover;box-shadow:0 0 0 2px var(--nan)}
+.bChefe span{display:flex;flex-direction:column;line-height:1.15}.bChefe b{font:400 18px var(--tit);text-shadow:0 2px 0 var(--nan);white-space:nowrap}
+.portas2{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:18px 26px}.portas2 .bChefe{flex-direction:column;align-items:center;text-align:center;padding:8px 16px 10px;gap:7px}.portas2 .bChefe>i{width:min(24vh,210px);height:min(17vh,150px);border-radius:12px}.portas2 .bChefe span{align-items:center}.bChefe small{font:600 12.5px var(--txtf);opacity:.9}
+.portao.chefao .pGrande{box-shadow:0 0 0 3px var(--nan),0 0 0 6px #ffcf5a,0 0 0 9px var(--nan),0 0 40px rgba(255,150,40,.8)}
+.quadro.chefao{box-shadow:0 0 0 3px var(--nan),0 0 0 6px #ffcf5a,0 0 0 9px var(--nan),0 0 46px rgba(255,170,40,.75)}
+.carta.chefao{--borda:#6a4400;--faixa:#a87608}
+.cenaG.doChefao .cNome small{color:#ffd76a}
+.tag.masmJoga{color:#ffb38a;font-weight:700;animation:pulsaOp 1.2s ease-in-out infinite}
+.lanceQ.masm{color:#ffab8a}
+/* escolha do modo: tela inicial e sala online */
+.modos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+.modos button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 9px;white-space:normal;line-height:1.15;min-width:0}
+.modos span{font-size:24px;line-height:1.1}.modos b{font:400 17px var(--tit)}.modos small{font:500 12px/1.2 var(--txtf);opacity:.88}
+.modos button:not(.pri){opacity:.82}
+.mo-opc{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;align-items:center;margin:2px 0 8px;font-size:14px}.mo-opc label{display:flex;gap:6px;align-items:center}
+.mo-modo{text-align:center;margin:8px 0;font-size:16px}.mo-modo small{color:var(--sub);font-size:13px}
+/* Chefão: a turma inteira no quadro dos heróis */
+.cmb.doChefao .ringue>.lado.her{flex-grow:1.35}
+@media (min-width:701px){.cmb.doChefao{grid-template-columns:minmax(0,1.3fr) clamp(236px,27%,360px) minmax(0,1fr)}}
+body.lutaChefe .op-j .selo{display:none}body.mesaCheia .mleque{width:26px}body.mesaCheia .mleque i{display:none}
+.herois.n3 .heroi .fig{height:min(calc(98cqh - 34px),48cqw)}
+.herois.n4,.herois.n5,.herois.n6{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.herois.n5,.herois.n6{grid-template-columns:1fr 1fr 1fr}
+.herois.n4 .heroi,.herois.n5 .heroi,.herois.n6 .heroi{height:auto;min-height:0;min-width:0}
+.herois.n4 .heroi .fig{bottom:24px;height:min(calc(54cqh - 30px),44cqw)}.herois.n5 .heroi .fig,.herois.n6 .heroi .fig{bottom:24px;height:min(calc(54cqh - 30px),37cqw)}
+.herois.n4 .hinfo,.herois.n5 .hinfo,.herois.n6 .hinfo{margin-bottom:3px}
+.herois.n3 .heq,.herois.n4 .heq,.herois.n5 .heq,.herois.n6 .heq{display:none}
+.herois.n3 .hinfo{font-size:15px;padding:1px 8px}.herois.n4 .hinfo,.herois.n5 .hinfo,.herois.n6 .hinfo{font-size:12.5px;padding:1px 5px}
+.herois.n3 .fz{font-size:18px}.herois.n4 .fz,.herois.n5 .fz,.herois.n6 .fz{font-size:15px}
+@media (max-width:700px){
+  .modoP{padding:4px 8px;gap:3px}.mpV{font-size:15px}.mpL{font-size:12.5px;gap:8px}.mpT{font-size:14px}.mpT small{font-size:10.5px}
+  .modos{gap:5px}.modos button{padding:6px 3px 7px}.modos span{font-size:20px}.modos b{font-size:14.5px}.modos small{font-size:10.5px}
+  .bChefe b{font-size:15.5px}.bChefe i{width:50px;height:36px}.tmE{font-size:9.5px}.op-j .tmE{font-size:8.5px;letter-spacing:0;gap:3px;max-width:100%;overflow:hidden}.op-j .tmE i{width:7px;height:7px}
+  body.comModo .op-j{flex-shrink:0;min-width:0}
+}
+@keyframes pulsaOp{50%{opacity:.35}}
+@media (min-width:1100px) and (max-width:1700px){body.mesaCheia .op-j{padding-left:62px}body.mesaCheia .op-fig{width:68px}body.mesaCheia .op-nome b{font-size:14.5px}}

@@ -43,6 +43,8 @@ const CENAS = {
   'Carnaval de Salvador': ['cresce', 'notas', '#ff7ad0'], 'São João de Campina Grande': ['cresce', 'fogo', '#ff9a3a'], 'Lençóis Maranhenses': ['cresce', 'poeira', '#f0e0b0'], 'Floresta Amazônica': ['cresce', 'esporos', '#8af07a'],
   'Pizzaria de Brasília': ['cresce', 'fumaca', '#ffc070'], 'Feira de Caruaru': ['cresce', 'moedas', '#ffd45a'], 'Geada de São Joaquim': ['cresce', 'esporos', '#d8f0ff'], 'Churrascada Gaúcha': ['cresce', 'fumaca', '#ff9a5a'],
 };
+// chefões do Todos Juntos
+Object.assign(CENAS, { 'Golem do Cartório': ['cai', 'papeis', '#e8c880'], 'Sogra Ancestral': ['assombra', 'raios', '#9ff0ff'], 'Dragão do Pedágio': ['investe', 'moedas', '#ffb02a'], 'Rei do Engarrafamento': ['cai', 'fumaca', '#ff8a3a'] });
 const cenaDe = c => CENAS[c.nome] || (c.tipo === 'maldicao' ? ['assombra', 'fumaca', '#a04af0'] : c.tipo === 'monstro' ? ['investe', 'poeira', '#ffb060'] : ['cresce', 'faiscas', '#ffd45a']);
 // como a figura entra: começa fora do lugar e termina parada
 const MOVE = {
@@ -73,11 +75,11 @@ const urlsDe = c => [Arte.pinturaGrande && Arte.pinturaGrande(c), Arte.pintura &
 // quadro grande com a pintura e os dados por cima (luta e última porta)
 function quadroHTML(c, o = {}) {
   const mo = moldura(c.tipo), mon = c.tipo === 'monstro', [mv, fx, cor] = cenaDe(c), bg = urlsDe(c), fr = mon ? Sabor.frase(c.nome) : '';
-  const tags = mon ? [`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`, `⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`, c.mv ? '💀 morto-vivo' : ''] : [TIPO[c.tipo] || '', c.valor ? `${c.valor} 🪙` : ''];
-  return `<div class="quadro t-${c.tipo} ${mon && c.nivel >= 14 ? 'chefe' : ''} ${o.cls || ''}" data-cid="${c.id}" style="--borda:${mo.borda};--faixa:${mo.faixa};--cor:${cor}" ${o.extra || ''}>
+  const tags = c.chefe ? ['👑 Chefão', typeof E !== 'undefined' && E && E.chefeFases > 1 ? '📜 cai 2 vezes' : ''] : mon ? [`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`, `⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`, c.mv ? '💀 morto-vivo' : ''] : [TIPO[c.tipo] || '', c.valor ? `${c.valor} 🪙` : ''];
+  return `<div class="quadro t-${c.tipo} ${mon && c.nivel >= 14 ? 'chefe' : ''} ${c.chefe ? 'chefao' : ''} ${o.cls || ''}" data-cid="${c.id}" style="--borda:${mo.borda};--faixa:${mo.faixa};--cor:${cor}" ${o.extra || ''}>
     <div class="qf" style="background-image:${bg}"></div>${mon ? `<div class="qm j-${JEITO[mv] || 'respira'}" style="background-image:${bg}"></div><div class="qfx">${'<i></i>'.repeat(7)}</div>` : ''}
     <div class="qi"><div class="qn">${mon ? `<b class="qnv" title="Nível do monstro">${c.nivel}</b>` : c.bonus ? `<b class="qnv">${c.bonus > 0 ? '+' : ''}${c.bonus}</b>` : ''}<b class="qnome">${esc(c.nome)}</b><span class="qtags">${tags.filter(Boolean).map(t => `<span>${t}</span>`).join('')}</span></div>
-      ${c.esp ? `<div class="qesp">${esc(c.esp)}</div>` : ''}<div class="qtx">${mon ? '<b>Coisa ruim:</b> ' : ''}${esc(c.txt || '')}</div>${fr && o.frase ? `<div class="qfr">“${esc(fr)}”</div>` : ''}${o.baixo || ''}</div></div>`;
+      ${c.esp ? `<div class="qesp">${esc(c.esp)}</div>` : ''}<div class="qtx">${mon && !c.chefe ? '<b>Coisa ruim:</b> ' : ''}${esc(c.txt || '')}</div>${fr && o.frase ? `<div class="qfr">“${esc(fr)}”</div>` : ''}${o.baixo || ''}</div></div>`;
 }
 
 // ===== Partículas da entrada =====
@@ -117,14 +119,14 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
   if (cenaAtual) cenaAtual();
   const r = { left: 0, top: 0, width: innerWidth, height: innerHeight }, W = r.width, H = r.height, f = t.f, chefe = mon && c.nivel >= 14;
   const [mv, fx, cor] = cenaDe(c), bg = urlsDe(c), bw = Math.min(H * 1.7, W * 2.05), bh = bw / 1.4906, el = document.createElement('div'), T = [], ui = PintUI.ui;
-  el.className = `cenaG ${mon ? 'temM' : ruim ? 'temR' : 'temB'}`;
+  el.className = `cenaG ${mon ? 'temM' : ruim ? 'temR' : 'temB'} ${c.chefe ? 'doChefao' : ''}`;
   Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: W + 'px', height: H + 'px' }); el.style.setProperty('--cor', cor); el.style.setProperty('--e', Math.min(1, Math.max(.42, Math.min(W / 900, H / 620))));
   el.innerHTML = `<div class="cFundo"></div>
     ${porta ? `<div class="cCam" style="width:${bw}px;height:${bh}px;left:${(W - bw) / 2}px;top:${(H - bh) / 2}px"><div class="cVao"><div class="cDentro" style="background-image:${bg}"></div><div class="cLuz"></div></div>
       <div class="cFolha e"><img src="${ui('folha-e')}" alt=""></div><div class="cFolha d"><img src="${ui('folha-d')}" alt=""></div><div class="cFresta"></div><img class="cMold" src="${ui('moldura')}" alt=""><i class="cFogo e"></i><i class="cFogo d"></i></div>` : ''}
     <div class="cRaios"></div>
     <div class="cRev"><div class="qf" style="background-image:${bg}"></div><div class="qm" style="background-image:${bg}"></div><div class="cPart"></div><div class="cClarao"></div></div>
-    <div class="cNome"><small>${mon ? (chefe ? 'Chefão · nível ' : 'Nível ') + c.nivel : TIPO[c.tipo] || ''}</small><b>${esc(c.nome)}</b>${c.tipo === 'masmorra' ? `<span>${esc(c.txt)}</span>` : Sabor.frase(c.nome) ? `<span>“${esc(Sabor.frase(c.nome))}”</span>` : ''}</div>`;
+    <div class="cNome"><small>${mon ? (c.chefe ? '👑 Chefão da Masmorra · força ' : chefe ? 'Chefão · nível ' : 'Nível ') + c.nivel : TIPO[c.tipo] || ''}</small><b>${esc(c.nome)}</b>${c.tipo === 'masmorra' ? `<span>${esc(c.txt)}</span>` : Sabor.frase(c.nome) ? `<span>“${esc(Sabor.frase(c.nome))}”</span>` : ''}</div>`;
   document.body.appendChild(el);
   const $e = s => el.querySelector(s), em = (ms, fn) => T.push(setTimeout(() => el.isConnected && fn(), ms)), an = (s, q, ms, o = {}) => { const n = $e(s); return n && n.animate(q, { duration: ms, fill: 'both', easing: 'ease-out', ...o }); };
   let saiu = false;

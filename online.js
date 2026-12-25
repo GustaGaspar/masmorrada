@@ -1,4 +1,5 @@
 // ===== Online (Firebase do projeto hexastra) =====
+// opc = { modo: '' | 'duplas' | 'coop', dif, curta } e times = { UID ou b0..b5: nº da dupla }, os dois escritos só pelo anfitrião
 // masmorrada/COD = { host, nome, pub, rapida, esperam, bots, t, at, ini, lugares/UID {nome,sexo,t,on}, estado, acoes, chat, res/UID, pago/UID }
 // masmorradaSalas (lista pública), masmorradaFila (partida rápida)
 // o anfitrião roda as regras e os bots; os outros mandam ações para masmorrada/COD/acoes
@@ -242,7 +243,7 @@ function abrirSala(cod) {
     else if (era && ON.jogo) aviso('Sem conexão. Tentando voltar…');
   });
   const campo = k => s => { if (!ON) return; ON.sala[k] = s.val(); mudouSala(); };
-  ['nome', 'pub', 'rapida', 'esperam', 'bots', 'ini'].forEach(k => ouvir(k, campo(k)));
+  ['nome', 'pub', 'rapida', 'esperam', 'bots', 'ini', 'opc', 'times'].forEach(k => ouvir(k, campo(k)));
   ouvir('host', s => {
     if (!ON) return;
     const antes = ON.hostUid; ON.hostUid = s.val(); const era = ON.host; ON.host = ON.hostUid === eu.uid;
@@ -270,6 +271,12 @@ function desligarSala() {
 }
 // só o anfitrião aplica as ações que chegam
 function acaoChegou(sn) {
+  if (ON && ON.host && !E && !ON.jogo) {
+    const a = sn.val(); if (!a || a.t !== 'time' || ON.feitos.has(sn.key)) return;
+    ON.feitos.add(sn.key); sn.ref.remove().catch(() => { });
+    if ((ON.sala.lugares || {})[a.uid]) moverTime(a.uid);
+    return;
+  }
   if (!ON || !ON.host || !E || ON.feitos.has(sn.key)) return;
   ON.feitos.add(sn.key);
   const a = sn.val(); sn.ref.remove().catch(() => { });
@@ -334,12 +341,44 @@ async function salvarNomeSala(u = eu.uid) {
     if (ON && !ON.jogo) desenharSala();
   } catch (e) { erroOn(e); }
 }
+// ===== Modo da sala: o anfitrião escolhe; nas duplas cada um troca de time =====
+const opcSala = () => { const o = (ON && ON.sala.opc) || {}; return { modo: !ON.sala.rapida && MODOS[o.modo] ? o.modo : '', dif: DIF_NOME[o.dif] ? o.dif : 'normal', curta: !!o.curta }; };
+function mudarOpc(k, v) { if (!ON || !ON.host || ON.jogo) return; ON.ref.child('opc').set({ ...opcSala(), [k]: v }).catch(erroOn); }
+function modoSala(k) { mudarOpc('modo', k); }
+// lugares na ordem da mesa: gente ligada e depois os bots (b0, b1…)
+function chavesSala() {
+  const s = ON.sala, lug = Object.entries(s.lugares || {}).filter(([, l]) => l.on !== false).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
+  return [...lug.map(([u]) => u), ...Array.from({ length: s.bots || 0 }, (_, i) => 'b' + i)];
+}
+// a dupla de cada lugar: vale o que foi escolhido; quem sobra completa as duplas
+function timesSala(ch) {
+  const nt = Math.max(2, Math.ceil(ch.length / 2)), T = Array.from({ length: nt }, () => []), pref = ON.sala.times || {}, sem = [], r = {};
+  ch.forEach(k => { const t = pref[k]; if (t != null && t >= 0 && t < nt && T[t].length < 2) { T[t].push(k); r[k] = t; } else sem.push(k); });
+  T.forEach((L, t) => { while (L.length < 2 && sem.length) { const k = sem.shift(); L.push(k); r[k] = t; } });
+  return r;
+}
+// passa o lugar para a próxima dupla, trocando com alguém de lá (de preferência um bot)
+function moverTime(k) {
+  if (!ON || !ON.host || ON.jogo) return;
+  const ch = chavesSala(), at = timesSala(ch), nt = Math.max(2, Math.ceil(ch.length / 2)); if (at[k] == null) return;
+  const de = at[k], para = (de + 1) % nt, la = ch.filter(x => at[x] === para), troca = la.find(x => x.length < 4) || la[la.length - 1];
+  at[k] = para; if (troca && la.length >= 2) at[troca] = de;
+  ON.ref.child('times').set(at).catch(erroOn);
+}
+function trocarTime(k) {
+  if (!ON || ON.jogo) return;
+  if (ON.host) moverTime(k);
+  else if (k === eu.uid) ON.ref.child('acoes').push({ t: 'time', uid: eu.uid }).catch(erroOn);
+}
 function desenharSala() {
   ON.viu = true;
   const s = ON.sala, lug = Object.entries(s.lugares || {}).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)), bots = s.bots || 0;
   const on = lug.filter(([, l]) => l.on !== false).length;
+  const opc = opcSala(), chs = chavesSala(), tms = opc.modo === 'duplas' ? timesSala(chs) : {};
+  // nas duplas, a etiqueta do lugar troca de dupla (a sua, ou qualquer uma se você é o anfitrião)
+  const fita = k => tms[k] == null ? '' : `<button class="mini tmE tm${tms[k]}" ${k === eu.uid || ON.host ? `onclick="trocarTime('${esc(k)}')" title="Trocar de dupla"` : 'disabled'}><i></i>${TIMES[tms[k]][0]}</button>`;
   const vaga = (ic, nome, tag, cls, bt) => `<div class="mo-lugar ${cls || ''}"><span class="mo-av">${ic}</span><b>${nome}</b><small>${tag || ''}</small>${bt || ''}</div>`;
-  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(nomeSala(u)), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : ''), (u === eu.uid || ON.host) && !s.rapida ? `<button class="mini mo-lapis" onclick="trocarNome('${esc(u)}')" title="Trocar nome">✏️ Trocar nome</button>` : ''));
+  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(nomeSala(u)), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : ''), fita(u) + ((u === eu.uid || ON.host) && !s.rapida ? `<button class="mini mo-lapis" onclick="trocarNome('${esc(u)}')" title="Trocar nome">✏️ Trocar nome</button>` : '')));
   if (s.rapida) {
     const total = 1 + (s.esperam || 0);
     abrir(`<div id="lobby"><h3>⚡ Partida rápida</h3><p class="sub"><span class="mo-gira">⚔️</span> Preparando a mesa… ${on} de ${total}</p>
@@ -347,13 +386,18 @@ function desenharSala() {
     <div class="op"><button onclick="sairOnline()">Cancelar</button></div></div>`);
     return;
   }
-  const link = location.origin + location.pathname + '?sala=' + ON.cod, cheio = lug.length + bots >= 6;
+  const link = location.origin + location.pathname + '?sala=' + ON.cod, cheio = lug.length + bots >= 6, mesa = on + bots, M = MODOS[opc.modo];
+  const falta = mesa < 2 ? 'Precisa de pelo menos 2 na mesa (ponha um bot ou chame alguém).' : opc.modo === 'duplas' && mesa !== 4 && mesa !== 6 ? `Duplas precisa de 4 ou 6 na mesa (tem ${mesa}): ponha ou tire um bot.` : '';
+  // o anfitrião escolhe o modo; os outros só veem
+  const escolha = ON.host ? `${botoesModo(opc.modo, 'modoSala')}<div class="mo-opc">${opc.modo === 'coop' ? `<label>Dificuldade <select onchange="mudarOpc('dif',this.value)">${Object.entries(DIF_NOME).map(([k, v]) => `<option value="${k}" ${k === opc.dif ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}<label class="chk"><input type="checkbox" ${opc.curta ? 'checked' : ''} onchange="mudarOpc('curta',this.checked)"> Partida curta (${txtCurta(opc.modo)})</label></div>`
+    : `<p class="mo-modo"><b>${M[0]} ${M[1]}</b>${opc.modo === 'coop' ? ' · ' + DIF_NOME[opc.dif] : ''}${opc.curta ? ' · partida curta' : ''}<br><small>${M[2]}${opc.modo === 'duplas' ? ' Toque na sua etiqueta para trocar de dupla.' : ''}</small></p>`;
   abrir(`<div id="lobby"><h3>${esc(s.nome || 'Sala ' + ON.cod)}</h3>
   <div class="mo-convite"><div><small>${s.pub ? '🌍 sala pública' : '🔒 sala privada'} · código</small><b class="mo-codigo">${ON.cod}</b></div>
   <button onclick="copiarLink('${esc(link)}',this)">📋 Copiar convite</button></div>
-  <div class="mo-mesa">${pessoas.join('')}${Array.from({ length: bots }, (_, i) => vaga('🤖', 'Bot', ON.host ? `<button class="mini" onclick="ON.ref.child('bots').set(${bots - 1})">tirar</button>` : '', 'bot')).join('')}
+  ${escolha}
+  <div class="mo-mesa">${pessoas.join('')}${Array.from({ length: bots }, (_, i) => vaga('🤖', 'Bot', fita('b' + i) + (ON.host ? `<button class="mini" onclick="ON.ref.child('bots').set(${bots - 1})">tirar</button>` : ''), 'bot')).join('')}
   ${cheio ? '' : ON.host ? `<button class="mo-lugar vazio mo-add" onclick="ON.ref.child('bots').set(${bots + 1})"><span class="mo-av">+</span><b>Pôr bot</b><small>vaga livre</small></button>` + vaga('', 'vaga livre', '', 'vazio').repeat(Math.max(0, 5 - lug.length - bots)) : vaga('', 'vaga livre', '', 'vazio').repeat(6 - lug.length - bots)}</div>
-  ${ON.host ? `<div class="op"><button class="pri grande" ${on + bots >= 2 ? '' : 'disabled'} onclick="iniciarOnline()">⚔️ Iniciar partida</button></div>${on + bots < 2 ? '<p class="sub">Precisa de pelo menos 2 na mesa (ponha um bot ou chame alguém).</p>' : ''}` : '<p class="sub"><span class="mo-gira">⏳</span> Esperando o anfitrião iniciar…</p>'}
+  ${ON.host ? `<div class="op"><button class="pri grande" ${falta ? 'disabled' : ''} onclick="iniciarOnline()">⚔️ Iniciar partida</button></div>${falta ? `<p class="sub">${falta}</p>` : ''}` : '<p class="sub"><span class="mo-gira">⏳</span> Esperando o anfitrião iniciar…</p>'}
   <div class="op"><button onclick="telaMenu()">⚙️ Configurações</button><button onclick="sairOnline()">Sair da sala</button></div></div>`);
 }
 function copiarLink(t, b) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.innerHTML = ic('✔ Copiado!'); setTimeout(() => { if (b.isConnected) b.innerHTML = ic('📋 Copiar convite'); }, 1800); }, () => prompt('Copie o link:', t)); }
@@ -362,7 +406,9 @@ function iniciarOnline() {
   const s = ON.sala, lug = Object.entries(s.lugares || {}).filter(([, l]) => l.on !== false).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
   const nb = [...NOMES_BOT].sort(() => Math.random() - .5), nBots = s.rapida ? Math.max(0, 4 - lug.length) : (s.bots || 0);
   const cfg = lug.map(([u, l]) => ({ nome: nomeSala(u), sexo: l.sexo, bot: false, uid: u })).concat(Array.from({ length: nBots }, (_, i) => ({ nome: nb[i % nb.length] + ' 🤖', bot: true })));
-  E = s.rapida ? R.novoEstado(cfg, { meta: 8 }) : R.novoEstado(cfg);
+  const opc = opcSala();
+  if (opc.modo === 'duplas') { if (cfg.length !== 4 && cfg.length !== 6) return; const ch = chavesSala(), at = timesSala(ch); cfg.forEach((c, i) => { c.time = at[ch[i]]; }); }
+  E = s.rapida ? R.novoEstado(cfg, { meta: 8 }) : opc.modo === 'coop' ? R.novoEstado(cfg, { modo: 'coop', dif: opc.dif, curta: opc.curta }) : opc.modo === 'duplas' ? R.novoEstado(cfg, { modo: 'duplas', alvo: opc.curta ? 14 : 18 }) : R.novoEstado(cfg, opc.curta ? { meta: 8 } : undefined);
   ON.jogo = true;
   ON.ref.update({ ini: TS(), at: TS() }).catch(() => { });
   if (s.pub) db.ref('masmorradaSalas/' + ON.cod).remove().catch(() => { });

@@ -62,7 +62,7 @@ function atualizarSala() {
   $('placaSala').classList.toggle('lugar', !!E.masm);
   set($('placaSala'), E.masm ? `<button onclick="verMasm()" title="${esc(E.masm.txt)}"><b>${esc(E.masm.nome)}</b> <span>${Object.entries(E.masm.regra).map(([k, v]) => CURTO_MASM[k](v)).join(' · ')}</span></button>` : `<b>${S.nome}</b> · ${a}º andar`);
   // música conforme a situação
-  const c = E.combate, chefe = c && c.monstros.some(x => x.carta.nivel >= 14), quase = E.jog.some(p => p.nivel >= meta() - 1);
+  const c = E.combate, chefe = c && c.monstros.some(x => x.carta.nivel >= 14), quase = E.modo === 'coop' ? E.vidas <= 2 || R.chefeLivre(E) : E.jog.some((p, i) => R.quaseVence(E, i));
   if (typeof Som !== 'undefined' && Som.clima) Som.clima(E.fim ? 'explora' : chefe ? 'chefe' : c ? 'luta' : quase ? 'tensao' : 'explora');
 }
 
@@ -102,11 +102,11 @@ function cenaFumaca(j, mon, nome, atraso) {
 function acharMaldicoes(linhas) {
   const L = [];
   linhas.forEach((l, n) => {
-    const porta = l.match(/ abriu a porta e caiu numa maldição: (.+)\.$/), jogou = !porta && / jogou .+ em .+!$/.test(l);
+    const porta = l.match(/ abriu a porta e caiu numa maldição: (.+)\.$/), jogou = !porta && / jogou .+ em .+!$/.test(l), masm = jogou && l.includes(' A Masmorra jogou ');
     if (!porta && !jogou) return;
-    const alvo = E.jog.findIndex(p => porta ? l.includes(` ${p.nome} abriu a porta`) : l.endsWith(` em ${p.nome}!`)), de = porta ? -1 : E.jog.findIndex(p => l.includes(` ${p.nome} jogou `));
-    if (alvo < 0 || (!porta && de < 0)) return;
-    const nome = porta ? porta[1] : l.slice(l.indexOf(' jogou ') + 7, l.length - (` em ${E.jog[alvo].nome}!`).length), k = E.descPorta.find(c => c.tipo === 'maldicao' && c.nome === nome); if (!k) return;
+    const alvo = E.jog.findIndex(p => porta ? l.includes(` ${p.nome} abriu a porta`) : l.endsWith(` em ${p.nome}!`)), de = porta ? -1 : masm ? -2 : E.jog.findIndex(p => l.includes(` ${p.nome} jogou `));
+    if (alvo < 0 || (!porta && !masm && de < 0)) return;
+    const nome = porta ? porta[1] : l.slice(l.indexOf(' jogou ') + 7, l.length - (` em ${E.jog[alvo].nome}!`).length), k = [...E.descPorta, ...(E.descMald || [])].find(c => c.tipo === 'maldicao' && c.nome === nome); if (!k) return;
     const res = []; for (const x of linhas.slice(n + 1)) { if (!x.includes(E.jog[alvo].nome) || / jogou | abriu a porta|^Vez de/.test(x) || res.length > 2) break; res.push(x); }
     L.push({ de, alvo, k, res });
   });
@@ -116,7 +116,7 @@ function acharMaldicoes(linhas) {
 const malPend = new Set();
 function cenaMaldicao(x, atraso) {
   const T = 5600 * Math.max(.75, Math.min(1.5, fator())), m = meu(), p = E.jog[x.alvo], nm = i => i === m ? 'você' : esc(E.jog[i].nome), mai = t => t[0].toUpperCase() + t.slice(1);
-  const quem = x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e caiu numa maldição` : x.de === x.alvo ? `${mai(nm(x.de))} jogou a maldição em si` : `${mai(nm(x.de))} amaldiçoou ${nm(x.alvo)}`;
+  const quem = x.de === -2 ? `A Masmorra amaldiçoou ${nm(x.alvo)}` : x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e caiu numa maldição` : x.de === x.alvo ? `${mai(nm(x.de))} jogou a maldição em si` : `${mai(nm(x.de))} amaldiçoou ${nm(x.alvo)}`;
   const html = `<div class="malQ">${cartaHTML(x.k, 'g')}<div class="malT"><small>🔮 Maldição!</small><b>${quem}</b><p><i>O que ela faz</i>${esc(x.k.txt)}</p><p class="malR"><i>O que aconteceu</i>${x.res.map(l => esc(l.replace(/^[^\p{L}\p{N}]+/u, ''))).join('<br>') || 'Nada mudou.'}</p></div>${figHTML(p, x.alvo, 'malF')}</div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
   const pend = { quando: Date.now() + atraso, fn: () => {
     malPend.delete(pend); if (!E) return; som('maldicao', 'ruim'); if (x.alvo === m) { tremor(); vibrar([120, 60, 120, 60, 260]); }
@@ -147,7 +147,7 @@ function perseguicao(j, mon, ok) {
   setTimeout(() => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => el.remove(), 2500);
 }
 function acharMonstro(nome) {
-  const L = [E.descPorta, E.combate ? E.combate.monstros.map(x => x.carta) : [], ...E.jog.map(p => p.mao)];
+  const L = [E.chefe ? [E.chefe] : [], E.descPorta, E.combate ? E.combate.monstros.map(x => x.carta) : [], ...E.jog.map(p => p.mao)];
   for (const l of L) { const k = l.find(x => x.nome === nome && x.tipo === 'monstro'); if (k) return k; }
   return { nome, tipo: 'monstro', nivel: 1, e: '👹' };
 }
@@ -196,7 +196,8 @@ function clima(ev, m) {
     else if ((x = l.match(/^🔮 .+ voou e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); reagir(i, 'foge'); if (i === m) conquista('fugas', 1); }
     else if ((x = l.match(/^🫡 .+ deixou .+ no lugar e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); if (i === m) conquista('fugas', 1); }
     else if (/💀 .+ morreu!/.test(l) && i >= 0) { c_(i).morreu++; diz('morte', { p: N }, 8); setTimeout(() => reagir(i, 'fantasma'), ruimEm >= 0 ? 2700 : 300); }
-    else if (/punhalada|soltou um monstro errante|a favor do monstro/.test(l) && i >= 0) trair(i);
+    else if ((x = l.match(/ A Masmorra jogou .+ em (.+)!$/))) { const alvo = E.jog.findIndex(p => p.nome === x[1]); if (alvo >= 0) { c_(alvo).mal++; setTimeout(() => reagir(alvo, 'dor'), 900); } }
+    else if (/punhalada nas costas|soltou um monstro errante|a favor do monstro/.test(l) && i >= 0) trair(i);
     else if ((x = l.match(/ jogou (.+) em (.+)[!.]$/)) && i >= 0) {
       const alvo = E.jog.findIndex(p => p.nome === x[2]);
       if (alvo >= 0) { if (alvo !== i) { c_(alvo).mal++; trair(i); setTimeout(() => reagir(alvo, 'dor'), 900); } }
@@ -209,7 +210,7 @@ function clima(ev, m) {
     else if (/vai ajudar |aceitou a ajuda de/.test(l)) { const a = E.jog.findIndex((p, k) => k !== i && l.includes(p.nome)); falaBot(/vai ajudar/.test(l) ? i : a, 'ajudou', 500); }
   }
   function trair(i) { c_(i).traiu++; diz('traicao', { p: nm(i) }, 4); falaBot(i, 'traiu', 2000); if (i === m) conquista('traicoes', 1); }
-  ev.niv.forEach(([i, d]) => { if (d > 0) setTimeout(() => reagir(i, 'feliz'), 200); else if (ruimEm < 0) reagir(i, 'dor'); if (d > 0 && E.jog[i].nivel === meta() - 1) diz('quase', { p: nm(i) }, 7); });
+  ev.niv.forEach(([i, d]) => { if (d > 0) setTimeout(() => reagir(i, 'feliz'), 200); else if (ruimEm < 0) reagir(i, 'dor'); if (d > 0 && !E.modo && E.jog[i].nivel === meta() - 1) diz('quase', { p: nm(i) }, 7); });
   if (ruimEm >= 0) { const l = ev.linhas.find(t => t.startsWith(mal.nome + ': ')); cenaRuim(ruimEm, mal, l ? l.slice(mal.nome.length + 2) : mal.txt || '', ev.dado ? 700 : 200); }
   if (fum) cenaFumaca(fum.i, fum.mon, fum.nome, 150);
   if (ev.dano && ruimEm < 0) vibrar(120);

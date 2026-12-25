@@ -44,8 +44,10 @@ const CARTAS = ${JSON.stringify(cartas, null, 1)};
 const SALAS = ${JSON.stringify(lista('salas'))};
 const GRANDES = new Set(${JSON.stringify(lista('grandes'))});
 const A = G.Arte, antes = A.ilustracao;
-A.pintura = c => c && CARTAS[c.nome] ? BASE + 'img/cartas/' + CARTAS[c.nome] + '.webp?v=' + V : '';
-A.pinturaGrande = c => c && GRANDES.has(CARTAS[c.nome]) ? BASE + (G.LEVE ? 'img/medias/' : 'img/grandes/') + CARTAS[c.nome] + '.webp?v=' + V : A.pintura(c);
+// carta sem pintura própria pode usar a de outra (c.arte)
+const slug = c => c && CARTAS[c.arte || c.nome];
+A.pintura = c => slug(c) ? BASE + 'img/cartas/' + slug(c) + '.webp?v=' + V : '';
+A.pinturaGrande = c => GRANDES.has(slug(c)) ? BASE + (G.LEVE ? 'img/medias/' : 'img/grandes/') + slug(c) + '.webp?v=' + V : A.pintura(c);
 A.salaPintada = t => SALAS.includes(t) ? BASE + (G.LEVE ? 'img/salas-m/' : 'img/salas/') + t + '.webp?v=' + V : '';
 A.ilustracao = c => A.pintura(c) || antes(c);
 // baixa as imagens aos poucos, para a carta não aparecer vazia no meio da partida

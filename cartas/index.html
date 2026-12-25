@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Skranji:wght@400;700&display=swap">
 <link rel="stylesheet" href="../estilo.css?v=19">
-<link rel="stylesheet" href="../pintado.css?v=13">
+<link rel="stylesheet" href="../pintado.css?v=14">
 <style>
 html,body{height:auto;overflow:visible}
 html{scroll-behavior:smooth;background:#0c0805}
@@ -74,7 +74,7 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 <footer>Ilustrações feitas para o Masmorrada. Alguns ícones de apoio vêm de game-icons.net (CC BY 3.0) — <a href="../arte/LICENCAS.txt">créditos</a>.</footer>
 <dialog id="zoom" aria-label="Carta ampliada"><div id="zoomC"></div><button id="zoomX" type="button">Fechar</button></dialog>
 
-<script src="../regras.js?v=30"></script>
+<script src="../regras.js?v=31"></script>
 <script src="../arte.js?v=8"></script>
 <script src="../pincel.js?v=1"></script>
 <script src="../desenhos/exemplos.js?v=1"></script>
@@ -87,10 +87,10 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 <script src="../desenhos/uso.js?v=2"></script>
 <script src="../desenhos/maldicoes.js?v=1"></script>
 <script src="../desenhos/diversos.js?v=1"></script>
-<script src="../pinturas.js?v=9"></script>
+<script src="../pinturas.js?v=10"></script>
 <script src="../pintui.js?v=3"></script>
-<script src="../cena.js?v=6"></script>
-<script src="../sabor.js?v=3"></script>
+<script src="../cena.js?v=7"></script>
+<script src="../sabor.js?v=4"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -100,7 +100,10 @@ const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowe
 // a lista vem do próprio baralho do jogo: mudou no jogo, mudou aqui
 const B = R.baralhos(), juntas = new Map();
 for (const c of [...B.portas, ...B.tes]) { const k = c.tipo + '|' + c.nome, g = juntas.get(k); if (g) g.qt++; else juntas.set(k, Object.assign({ qt: 1 }, c)); }
-const CARTAS = [...juntas.values()];
+const CARTAS = [...juntas.values()], N_BARALHO = CARTAS.length;
+// cartas que só existem no modo Todos Juntos
+for (const x of R.CHEFES) CARTAS.push({ qt: 1, tipo: 'monstro', chefe: true, nome: x[0], nivel: x[1], e: x[2], esp: x[4], arte: x[5], txt: 'Se a turma recuar, perde 2 vidas e ele volta depois de uma volta da mesa.' });
+CARTAS.push({ qt: 1, tipo: 'cochilo', nome: 'Cochilo da Masmorra', e: '😴', txt: 'A Masmorra dormiu no ponto: nada de maldade nesta luta.' });
 const GRUPOS = [
   ['monstro', 'Monstros', 'Saem das portas. Quem vence sobe de nível e pega tesouros; quem perde e não foge sofre a coisa ruim.'],
   ['maldicao', 'Maldições', 'Azar de porta: cai em quem abre, ou sai da mão direto para cima de outro jogador.'],
@@ -112,8 +115,9 @@ const GRUPOS = [
   ['item', 'Itens', 'Equipamento: soma força enquanto estiver vestido. Também pode ser vendido para subir de nível.'],
   ['uso', 'Uso único', 'Poções, bombas e truques: jogou, descartou.'],
   ['nivel', 'Suba de nível', 'Jogue a qualquer hora para subir 1 nível.'],
+  ['juntos', 'Todos Juntos', 'Só no modo Todos Juntos: um destes Chefões espera a turma no fim, e a Masmorra joga contra todos (às vezes ela cochila).'],
 ];
-const grupoDe = c => c.tipo === 'errante' ? 'especial' : c.tipo;
+const grupoDe = c => c.chefe || c.tipo === 'cochilo' ? 'juntos' : c.tipo === 'errante' ? 'especial' : c.tipo;
 const ORD_SLOT = { cabeca: 0, armadura: 1, pes: 2, mao: 3, montaria: 4, capanga: 5 };
 const ordem = {
   monstro: (a, b) => a.nivel - b.nivel,
@@ -121,20 +125,20 @@ const ordem = {
   uso: (a, b) => !!a.ef - !!b.ef || a.bonus - b.bonus,
   reforco: (a, b) => b.bonus - a.bonus,
 };
-const TIPO = { monstro: 'Monstro', maldicao: 'Maldição', classe: 'Classe', raca: 'Raça', reforco: 'Reforço', errante: 'Porta', especial: 'Porta', item: 'Item', uso: 'Uso único', nivel: 'Nível', masmorra: 'Masmorra' };
+const TIPO = { monstro: 'Monstro', maldicao: 'Maldição', classe: 'Classe', raca: 'Raça', reforco: 'Reforço', errante: 'Porta', especial: 'Porta', item: 'Item', uso: 'Uso único', nivel: 'Nível', masmorra: 'Masmorra', cochilo: 'Masmorra' };
 
 function cartaHTML(c, i, cls = '') {
   const m = Arte.moldura(c.tipo), mon = c.tipo === 'monstro', g = cls === 'g';
   let selo = '';
-  if (mon) selo = `<b class="cb mon" title="Nível do monstro">${c.nivel}</b>`;
+  if (mon) selo = `<b class="cb mon" title="${c.chefe ? 'Força por herói na mesa' : 'Nível do monstro'}">${c.nivel}</b>`;
   else if (c.tipo === 'nivel') selo = '<b class="cb nv">+1</b>';
   else if (c.bonus) selo = `<b class="cb ${c.tipo === 'reforco' ? 'mon' : ''}">${c.bonus > 0 ? '+' : '−'}${Math.abs(c.bonus)}</b>`;
-  const info = mon ? [`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`, `⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`, c.mv ? '💀 morto-vivo' : ''] : [c.fugaB ? `🏃 ${c.fugaB > 0 ? '+' : '−'}${Math.abs(c.fugaB)} na fuga` : '', c.valor ? `🪙 ${c.valor}` : ''];
+  const info = c.chefe ? ['👑 Chefão', `💪 ${c.nivel} de força por herói`] : mon ? [`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`, `⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`, c.mv ? '💀 morto-vivo' : ''] : [c.fugaB ? `🏃 ${c.fugaB > 0 ? '+' : '−'}${Math.abs(c.fugaB)} na fuga` : '', c.valor ? `🪙 ${c.valor}` : ''];
   const frase = Sabor.frase(c.nome), uf = Sabor.estado(c.nome); if (uf) info.push('📍 ' + uf);
   const txt = mon ? `${c.esp ? `<b>${esc(c.esp)}</b> ` : ''}<i>Coisa ruim:</i> ${esc(c.txt)}` : esc(c.txt || '');
   const corpo = g ? `<div class="ct"><div class="ci">${info.filter(Boolean).map(t => `<span>${t}</span>`).join('')}</div>${txt}${frase ? `<em class="cfr">“${esc(frase)}”</em>` : ''}</div>` : `<div class="cs">${txt}</div>`;
   return ic(`<div class="carta t-${c.tipo} ${cls}" data-i="${i}" style="--borda:${m.borda};--faixa:${m.faixa}" ${g ? '' : `role="button" tabindex="0" aria-label="${esc(c.nome)}, ${esc(TIPO[c.tipo])}. Ampliar."`}>
-    <div class="cimg" data-i="${i}"></div>${selo}<div class="ctp">${TIPO[c.tipo]}</div>${c.qt > 1 ? `<span class="qt" title="Cópias no baralho">×${c.qt}</span>` : ''}
+    <div class="cimg" data-i="${i}"></div>${selo}<div class="ctp">${c.chefe ? 'Chefão' : TIPO[c.tipo]}</div>${c.qt > 1 ? `<span class="qt" title="Cópias no baralho">×${c.qt}</span>` : ''}
     <div class="cp"><div class="cn">${esc(c.nome)}</div>${corpo}</div></div>`);
 }
 
@@ -144,7 +148,7 @@ lista.innerHTML = GRUPOS.map(([g, titulo, dica]) => {
   const cs = CARTAS.filter(c => grupoDe(c) === g); if (ordem[g]) cs.sort(ordem[g]);
   return `<section data-g="${g}"><h2>${titulo}<span>${cs.length} ${cs.length > 1 ? 'cartas' : 'carta'}</span></h2><p class="nota">${dica}</p><div class="grade">${cs.map(c => `<div class="cel">${cartaHTML(c, CARTAS.indexOf(c))}</div>`).join('')}</div></section>`;
 }).join('');
-$('resumo').textContent = `${CARTAS.length} cartas diferentes · ${B.portas.length + B.tes.length} no baralho (${B.portas.length} de porta, ${B.tes.length} de tesouro)`;
+$('resumo').textContent = `${N_BARALHO} cartas diferentes · ${B.portas.length + B.tes.length} no baralho (${B.portas.length} de porta, ${B.tes.length} de tesouro)`;
 
 // desenha a ilustração só quando a carta chega perto da tela, poucas por quadro
 const fila = [];

@@ -457,5 +457,121 @@ for (const [d, segura] of [[.99, true], [0, false]]) {
   ok(F.masm && F.masm.nome === 'Carnaval de Salvador' && F.fase === 'porta2', 'masmorra aberta na porta');
 }
 
+// ===== Duplas =====
+{
+  const nomes = ['A', 'B', 'C', 'D'], E = R.novoEstado(nomes.map((nome, i) => ({ nome, sexo: 'm', time: i < 2 ? 0 : 1 })), { modo: 'duplas' });
+  ok(E.modo === 'duplas' && E.alvo === 18 && E.meta === 10, 'duplas: soma 18 e nível máximo 10');
+  ok(E.jog.map(p => p.nome).join('') === 'ACBD' && E.jog.map(p => p.time).join('') === '0101', 'duplas: parceiros sentam alternados');
+  ok(R.aliados(E, 0, 2) && !R.aliados(E, 0, 1) && !R.aliados(E, 0, 0), 'duplas: quem é aliado');
+  ok(!R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }], { modo: 'duplas' }).modo, 'duplas com 3 jogadores vira clássico');
+  for (const p of E.jog) { for (const k of p.mao.filter(k => k.ef === 'anel')) { p.mao.splice(p.mao.indexOf(k), 1); E.descTes.push(k); } }
+  E.vez = 0; E.fase = 'inicio';
+  // teto: o último nível da dupla só vem de monstro
+  E.jog[0].nivel = 9; E.jog[2].nivel = 8;
+  ok(R.teto(E, 0, false) === 9 && R.teto(E, 0, true) === 10 && R.teto(E, 2, true) === 9, 'duplas: teto pela soma');
+  ok(R.quaseVence(E, 0) && R.quaseVence(E, 2) && !R.quaseVence(E, 1), 'duplas: quase vence pela soma');
+  const nv = pegar(E, k => k.tipo === 'nivel'); E.jog[0].mao.push(nv);
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: nv.id }, 0) !== '' && E.jog[0].nivel === 9, 'duplas: carta de nível não dá o último nível');
+  // maldição e punhalada: não no parceiro
+  const mal = pegar(E, k => k.tipo === 'maldicao'); E.jog[0].mao.push(mal);
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: mal.id, alvo: 2 }, 0) !== '', 'duplas: não amaldiçoa o parceiro');
+  // presente para o parceiro entra na hora; para adversário vira proposta
+  const it = pegar(E, k => k.nome === 'Espada de Isopor'), it2 = pegar(E, k => k.nome === 'Capacete de Panela'); E.jog[0].mao.push(it, it2);
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 2, dou: [it.id], quero: [], presente: true }, 0) === '' && E.jog[2].mao.includes(it) && !(E.trocas || []).length, 'duplas: presente para o parceiro é na hora');
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [it2.id], quero: [], presente: true }, 0) === '' && E.trocas.length === 1 && E.jog[0].mao.includes(it2), 'duplas: presente para adversário espera resposta');
+  E.trocas = [];
+  // caridade: só o parceiro recebe
+  E.jog[2].mao.splice(0).forEach(k => (k.tipo === 'item' || k.tipo === 'uso' || k.tipo === 'nivel' ? E.descTes : E.descPorta).push(k));
+  ok(R.alvoCaridade(E, 0) === 2, 'duplas: caridade vai para o parceiro');
+  E.jog[2].mao = Array.from({ length: 5 }, () => pegar(E, k => k.tipo === 'uso')); ok(R.alvoCaridade(E, 0) == null, 'duplas: parceiro sem espaço = descarte');
+  E.jog[2].mao = [];
+  // luta: adversário não ajuda; parceiro entra direto e a divisão é livre
+  E.jog[0].nivel = 2; E.jog[2].nivel = 3; E.jog[0].equip = []; E.jog[2].equip = [];
+  E.portas.unshift(pegar(E, k => k.nome === 'Goblin Estagiário'));
+  ok(R.aplicar(E, { t: 'porta', j: 0 }, 0) === '' && !!E.combate, 'duplas: abriu a porta');
+  ok(R.faltaVotar(E).join() === '2', 'duplas: só o parceiro responde se ajuda');
+  ok(R.aplicar(E, { t: 'ajuda', j: 1, pede: 0 }, 0) !== '', 'duplas: adversário não ajuda');
+  ok(R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' && E.combate.ajudantes.join() === '2', 'duplas: parceiro entra direto');
+  ok(R.podeInterferir(E, 2) === false, 'duplas: aliado não segura a última chance');
+  ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '', 'duplas: lutar');
+  E.combate.janela.ate = 0; R.tique(E, 1);
+  ok(!E.combate && E.partilha && E.partilha.livre && E.partilha.de === 0 && E.partilha.para === 2 && E.jog[0].nivel === 3, 'duplas: venceu e divide livre');
+  const dar = E.partilha.cartas.map(k => k.id), n0 = E.jog[2].mao.length;
+  ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: dar }, 0) === '' && !E.partilha && E.jog[2].mao.length === n0 + dar.length, 'duplas: pode dar tudo ao parceiro');
+  // vitória: a soma chegou a 18 derrotando monstro
+  E.vez = 0; E.fase = 'inicio'; E.jog[0].nivel = 9; E.jog[2].nivel = 8;
+  E.portas.unshift(pegar(E, k => k.nome === 'Goblin Estagiário'));
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); ok(R.lutaDecisiva(E), 'duplas: luta decisiva pela soma');
+  R.aplicar(E, { t: 'lutar', j: 0 }, 0); E.combate.janela.ate = 0; R.tique(E, 1);
+  ok(E.fim && E.vencedores.join() === '0,2' && E.jog[0].nivel === 10, 'duplas: a dupla vence junta');
+}
+// ===== Todos Juntos =====
+{
+  const novo = (n, op) => { const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'H' + i, sexo: 'm' })), { modo: 'coop', ...op }); E.vez = 0; E.fase = 'inicio'; for (const p of E.jog) { for (const k of p.mao.filter(k => k.ef === 'anel' || k.ef === 'dado' || k.ef === 'fumaca')) { p.mao.splice(p.mao.indexOf(k), 1); E.descTes.push(k); } } return E; };
+  const E = novo(3, { chefe: 'Golem do Cartório' });
+  ok(E.modo === 'coop' && E.vidas === 5 && E.chefeAlvo === 21 && E.chefe.nome === 'Golem do Cartório' && E.chefe.nivel === 51, 'coop: vidas, alvo e chefão');
+  ok(!E.portas.some(R.hostil) && !E.jog.some(p => p.mao.some(R.hostil)) && E.maldades.length === 34 + R.DIFS.normal.cochilos, 'coop: cartas ruins viram o baralho da Masmorra');
+  ok(R.aliados(E, 0, 2) && R.teto(E, 0, false) === 10 && !R.quaseVence(E, 0), 'coop: todos aliados, nível máximo 10');
+  // a Masmorra joga antes de a luta andar
+  const poe = nome => { const i = E.maldades.findIndex(k => k.nome === nome); E.maldades.unshift(E.maldades.splice(i, 1)[0]); };
+  E.jog[0].nivel = 6; E.jog[0].equip = []; poe('Monstro Bravo');
+  E.portas.unshift(pegar(E, k => k.nome === 'Goblin Estagiário'));
+  ok(R.aplicar(E, { t: 'porta', j: 0 }, 0) === '' && E.combate.maldades === 1, 'coop: luta começa com maldade pendente');
+  ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) !== '' && R.aplicar(E, { t: 'fugir', j: 0 }, 0) !== '', 'coop: espera a Masmorra jogar');
+  ok(R.botAgir(E, 0).t === 'maldade' && R.aplicar(E, { t: 'maldade', j: 0 }, 0) === '' && E.combate.maldades === 0, 'coop: a Masmorra jogou');
+  ok(R.forcaMonstros(E) === 3 + 5 && E.combate.monstros[0].ref[0].nome === 'Monstro Bravo', 'coop: reforço da Masmorra no monstro');
+  E.furia = 3; ok(R.forcaMonstros(E) === 3 + 5 + 3 && R.detalheMonstro(E, 0).reduce((s, x) => s + x.valor, 0) === 11, 'coop: Fúria soma no monstro');
+  E.furia = 0;
+  // perdeu a fuga: a turma perde uma vida
+  E.jog[0].nivel = 1; dados([0]);
+  R.aplicar(E, { t: 'fugir', j: 0 }, 0); Math.random = rnd;
+  if (E.combate && E.combate.fuga && E.combate.fuga.pend) R.aplicar(E, { t: 'fugaAceita', j: 0 }, 0);
+  ok(!E.combate && E.vidas === 4, 'coop: monstro pegou = −1 vida');
+  ok(E.descMald.some(k => k.nome === 'Monstro Bravo') && !E.descPorta.some(R.hostil), 'coop: carta da Masmorra volta para o descarte dela');
+  // maldição da Masmorra cai em quem luta
+  E.vez = 0; E.fase = 'inicio'; E.jog[0].nivel = 5; poe('Sono Profundo');
+  E.portas.unshift(pegar(E, k => k.nome === 'Lesma de Meia Usada')); R.aplicar(E, { t: 'porta', j: 0 }, 0); R.aplicar(E, { t: 'maldade', j: 0 }, 0);
+  ok(E.jog[0].nivel === 4 && E.log.some(l => l.includes('A Masmorra jogou Sono Profundo em H0!')), 'coop: maldição em quem luta');
+  // aliado entra de graça e a luta fecha sem esperar ninguém
+  ok(R.aplicar(E, { t: 'ajuda', j: 1 }, 0) === '' && E.combate.ajudantes.join() === '1', 'coop: aliado entra direto');
+  ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '' && R.tique(E, 1) && !E.combate && E.partilha && E.partilha.livre, 'coop: venceu na hora e divide livre');
+  R.aplicar(E, { t: 'partilhar', j: 0, ids: [] }, 0);
+  // porta do Chefão: abre com a soma, e quem está na vez escolhe
+  ok(R.aplicar(E, { t: 'porta', j: 0, chefe: true }, 0) !== '', 'coop: porta do Chefão fechada antes da soma');
+  E.jog.forEach(p => { p.nivel = 7; }); E.fase = 'depois'; R.aplicar(E, { t: 'fimTurno', j: 0 }, 0);
+  while (E.fase === 'caridade') R.aplicar(E, { t: 'dar', j: 0, id: E.jog[0].mao[0].id }, 0);
+  ok(E.chefeAberto && R.chefeLivre(E) && E.vez === 1, 'coop: a porta do Chefão abriu');
+  poe('Cochilo da Masmorra');
+  ok(R.aplicar(E, { t: 'porta', j: 1, chefe: true }, 0) === '' && E.combate.chefe && R.participantes(E.combate).length === 3, 'coop: todos entram na luta do Chefão');
+  R.aplicar(E, { t: 'maldade', j: 1 }, 0);
+  ok(R.aplicar(E, { t: 'fugir', j: 0 }, 0) !== '', 'coop: só quem abriu manda recuar');
+  const v0 = E.vidas; ok(R.aplicar(E, { t: 'fugir', j: 1 }, 0) === '' && !E.combate && E.vidas === v0 - 2 && !R.chefeLivre(E), 'coop: recuar custa 2 vidas e o Chefão some por uma volta');
+  // Dragão: duas vitórias
+  E.turnos = E.chefeEm; E.vez = 0; E.fase = 'inicio'; E.jog.forEach(p => { p.nivel = 10; p.equip = [{ id: 'x' + p.nome, tipo: 'item', nome: 'Teste', bonus: 20, valor: 0, fugaB: 0 }]; });
+  poe('Cochilo da Masmorra'); R.aplicar(E, { t: 'porta', j: 0, chefe: true }, 0); R.aplicar(E, { t: 'maldade', j: 0 }, 0);
+  ok(R.vence(E) && R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '' && R.tique(E, 1) && !E.fim && E.chefeFases === 1 && E.chefeJa, 'coop: Dragão pede a segunda vitória');
+  R.aplicar(E, { t: 'fimTurno', j: 0 }, 0); while (E.fase === 'caridade') R.aplicar(E, { t: 'dar', j: 0, id: E.jog[0].mao[0].id }, 0);
+  poe('Cochilo da Masmorra'); ok(R.aplicar(E, { t: 'porta', j: 1 }, 0) === '' && E.combate && E.combate.chefe, 'coop: a segunda luta do Dragão é obrigatória');
+  R.aplicar(E, { t: 'maldade', j: 1 }, 0); R.aplicar(E, { t: 'lutar', j: 1 }, 0); R.tique(E, 1);
+  ok(E.fim && !E.derrota && E.vencedores.length === 3, 'coop: a turma inteira vence');
+  E.jog.forEach(p => { p.equip = []; });
+  // derrota: sem vidas
+  const F = novo(2, { chefe: 'Dragão do Pedágio', dif: 'dificil' }); ok(F.vidas === 4, 'coop difícil: 4 vidas');
+  F.vidas = 1; F.jog[0].nivel = 3; const i = F.maldades.findIndex(k => k.tipo === 'cochilo'); F.maldades.unshift(F.maldades.splice(i, 1)[0]);
+  F.portas.unshift(pegar(F, k => k.nome === 'Troll do Comentário')); R.aplicar(F, { t: 'porta', j: 0 }, 0); R.aplicar(F, { t: 'maldade', j: 0 }, 0);
+  dados([0]); R.aplicar(F, { t: 'fugir', j: 0 }, 0); Math.random = rnd; if (F.combate && F.combate.fuga && F.combate.fuga.pend) R.aplicar(F, { t: 'fugaAceita', j: 0 }, 0);
+  ok(F.fim && F.derrota && F.vidas === 0 && !F.combate && F.fase === 'fim' && !F.vencedores.length, 'coop: sem vidas, a Masmorra vence');
+  // Síndico: o melhor item não conta; Sogra: herói sem classe e sem raça
+  const S = novo(2, { chefe: 'Dragão do Pedágio' }); S.chefeAberto = true; S.jog[0].equip = [{ id: 'a', tipo: 'item', nome: 'A', bonus: 4 }, { id: 'b', tipo: 'item', nome: 'B', bonus: 2 }];
+  const f0 = R.forcaJog(S, 0); R.aplicar(S, { t: 'porta', j: 0, chefe: true }, 0);
+  ok(R.forcaJog(S, 0) === f0 - 4 && R.detalheForca(S, 0).reduce((s, x) => s + x.valor, 0) === f0 - 4 && R.forcaTurma(S) === R.forcaJog(S, 0) + R.forcaJog(S, 1), 'coop: taxa do Síndico');
+  const G = novo(2, { chefe: 'Sogra Ancestral' }); G.jog.forEach(p => { p.classes = []; p.racas = []; });
+  ok(R.forcaChefe(G) === G.chefe.nivel + 8, 'coop: Sogra +2 por classe e raça que falta');
+  // Ladrão: a punhalada acerta o monstro
+  const L = novo(2); virar(L, 1, 'classe', 'ladino'); L.jog[0].nivel = 9; const z = L.maldades.findIndex(k => k.tipo === 'cochilo'); L.maldades.unshift(L.maldades.splice(z, 1)[0]);
+  L.portas.unshift(pegar(L, k => k.nome === 'Troll do Comentário')); R.aplicar(L, { t: 'porta', j: 0 }, 0); R.aplicar(L, { t: 'maldade', j: 0 }, 0);
+  const m0 = R.forcaMonstros(L); ok(R.aplicar(L, { t: 'punhalada', j: 1, id: L.jog[1].mao[0].id }, 0) === '' && R.forcaMonstros(L) === m0 - 2 && R.aplicar(L, { t: 'punhalada', j: 1, id: L.jog[1].mao[0].id }, 0) !== '', 'coop: punhalada no monstro, uma vez por luta');
+}
+
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);
