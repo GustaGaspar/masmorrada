@@ -1453,8 +1453,8 @@ function telaMenu() {
   <h4>Velocidade</h4><div class="cfgVel">${Object.entries(VEL).map(([k, v]) => `<button class="${k === va ? 'pri' : ''}" ${conv ? 'disabled' : ''} onclick="mudarVel('${k}');telaMenu()">${v[2]}</button>`).join('')}</div>
   <p class="sub">${conv ? 'Na sala online vale a velocidade do anfitrião.' : on ? 'Você é o anfitrião: vale para todos da sala.' : 'Tempo dos bots, das cenas e dos avisos.'}</p>
   <h4>Som</h4>${barra('musica', '🎵 Música', Som.mudo || Som.musicaOff)}${barra('efeitos', '🎺 Efeitos', Som.mudo)}
-  <div class="op"><button onclick="alternarMusica()">${Som.musicaOff ? 'Ligar música' : 'Desligar música'}</button><button onclick="alternarSom()">${Som.mudo ? 'Ligar todo o som' : 'Silenciar tudo'}</button></div>
-  ${E ? `<h4>Partida</h4><div class="op"><button onclick="alternarLog();fechar()">📜 ${log ? 'Esconder registro' : 'Mostrar registro'}</button><button onclick="mostrarRegras()">📖 Regras</button></div>` : ''}
+  <div class="op"><button onclick="alternarMusica()">${Som.musicaOff ? 'Ligar música' : 'Desligar música'}</button><button onclick="alternarSom()">${Som.mudo ? 'Ligar todo o som' : 'Silenciar tudo'}</button>${Celular.botoes()}</div>
+    ${E ? `<h4>Partida</h4><div class="op"><button onclick="alternarLog();fechar()">📜 ${log ? 'Esconder registro' : 'Mostrar registro'}</button><button onclick="mostrarRegras()">📖 Regras</button></div>` : ''}
   <div class="op cfgFim"><button class="pri" onclick="voltarDoMenu()">${E ? 'Voltar ao jogo' : 'Voltar'}</button>${E || on ? `<button class="perigo" onclick="confirmarSaida()">${on ? 'Sair da sala' : 'Sair da partida'}</button>` : ''}</div></div>`);
 }
 function voltarDoMenu() { if (E) fechar(); else if (typeof ON !== 'undefined' && ON) desenharSala(); else telaInicio(); }
@@ -1470,14 +1470,14 @@ addEventListener('resize', () => { clearTimeout(arrumarLeque.t); arrumarLeque.t 
 function telaInicio() {
   E = null; fimMostrado = false; ultimoN = -1; desenhar(); $('msg').textContent = '';
   const nome = localStorage.getItem('masmorrada.nome') || 'Você', sx = localStorage.getItem('masmorrada.sexo') || 'm', curta = localStorage.getItem('masmorrada.curta') === '1';
-  abrir(`<h2 class="logo">MASMORRADA</h2><p class="sub">Uma masmorra cheia de monstros ridículos. Arrume equipamento, encare o que sair de cada porta, fuja quando precisar e seja o primeiro a chegar ao nível máximo.</p>
+  abrir(`<div class="inicio"><h2 class="logo">MASMORRADA</h2><p class="sub">Uma masmorra cheia de monstros ridículos. Arrume equipamento, encare o que sair de cada porta, fuja quando precisar e seja o primeiro a chegar ao nível máximo.</p>
   <div class="form"><label>Seu nome <input id="nNome" value="${esc(nome)}" maxlength="14" size="12"></label>
   <label>Herói <select id="nSexo"><option value="m" ${sx === 'm' ? 'selected' : ''}>♂ Homem</option><option value="f" ${sx === 'f' ? 'selected' : ''}>♀ Mulher</option></select></label>
   <label>Adversários <select id="nBots">${[1, 2, 3, 4, 5].map(i => `<option ${i === 3 ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
   <label>Velocidade <select id="nVel" onchange="mudarVel(this.value)">${Object.entries(VEL).map(([k, v]) => `<option value="${k}" ${k === vel ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="nCurta" ${curta ? 'checked' : ''}> Partida curta (vence no nível 8)</label>
   <label class="chk"><input type="checkbox" id="nTuto" ${tutoVistos.pular ? '' : 'checked'}> Dicas de tutorial</label></div>
-  <div class="op"><button class="pri grande" onclick="iniciar()">⚔️ Jogar contra bots</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a></div>`);
+  ${Celular.dica()}<div class="op"><button class="pri grande" onclick="iniciar()">⚔️ Jogar contra bots</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a>${Celular.botoes()}</div></div>`);
 }
 const NOMES_BOT = ['Brutus', 'Dona Zica', 'Tobias', 'Maga Lu', 'Seu Juca', 'Pipoca'];
 function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }
@@ -1521,7 +1521,7 @@ function mostrarRegras(voltar) {
 // ----- começo -----
 $('topo').innerHTML = ic($('topo').innerHTML); document.querySelector('.logT').innerHTML = ic(document.querySelector('.logT').innerHTML);
 try { const l = localStorage.getItem('masmorrada.log'); document.body.classList.add(l === '0' ? 'log-fechado' : 'log-aberto'); } catch (e) { document.body.classList.add('log-aberto'); }
-if (innerWidth <= 700) { document.body.classList.remove('log-aberto'); document.body.classList.add('log-fechado'); }
+if (innerWidth <= 700 || Celular.celular) { document.body.classList.remove('log-aberto'); document.body.classList.add('log-fechado'); }
 const p0 = new URLSearchParams(location.search).get('sala') || localStorage.getItem('masmorrada.sala');
 if (p0 && /^[A-Z0-9]{1,8}$/.test(p0)) { telaInicio(); if (localStorage.getItem('masmorrada.sala') === p0) voltarSozinho(p0); else perguntarSala(p0); }
 else telaInicio();

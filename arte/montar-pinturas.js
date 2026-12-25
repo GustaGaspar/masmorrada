@@ -1,4 +1,5 @@
 // Prepara as pinturas: corta em 4:3, reduz para webp e refaz a lista pinturas.js
+// img/medias e img/salas-m são as versões de celular: img/grandes, img/salas e a capa reduzidas para 1320 de largura (ffmpeg, webp 78)
 // Uso: node arte/montar-pinturas.js <pasta com cartas/*.png e salas/*.png>
 // As versões grandes (cena, carta ampliada, salas) saem do arte/ampliar.js, que roda antes deste.
 // O nome do arquivo é o nome da carta sem acento (ex.: vampiro-vegano.png). PLAYWRIGHT: caminho do pacote.
@@ -44,8 +45,8 @@ const SALAS = ${JSON.stringify(lista('salas'))};
 const GRANDES = new Set(${JSON.stringify(lista('grandes'))});
 const A = G.Arte, antes = A.ilustracao;
 A.pintura = c => c && CARTAS[c.nome] ? BASE + 'img/cartas/' + CARTAS[c.nome] + '.webp?v=' + V : '';
-A.pinturaGrande = c => c && GRANDES.has(CARTAS[c.nome]) ? BASE + 'img/grandes/' + CARTAS[c.nome] + '.webp?v=' + V : A.pintura(c);
-A.salaPintada = t => SALAS.includes(t) ? BASE + 'img/salas/' + t + '.webp?v=' + V : '';
+A.pinturaGrande = c => c && GRANDES.has(CARTAS[c.nome]) ? BASE + (G.LEVE ? 'img/medias/' : 'img/grandes/') + CARTAS[c.nome] + '.webp?v=' + V : A.pintura(c);
+A.salaPintada = t => SALAS.includes(t) ? BASE + (G.LEVE ? 'img/salas-m/' : 'img/salas/') + t + '.webp?v=' + V : '';
 A.ilustracao = c => A.pintura(c) || antes(c);
 // baixa as imagens aos poucos, para a carta não aparecer vazia no meio da partida
 A.baixarPinturas = () => {

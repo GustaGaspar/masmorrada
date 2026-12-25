@@ -1,6 +1,6 @@
 // Sons do jogo: arquivos CC0 em sons/ (ver sons/LICENCAS.txt), com bipes sintéticos de reserva
 const Som = (() => {
-  const PASTA = 'sons/';
+  const PASTA = 'sons/', EXT = (() => { try { return new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? '.ogg' : '.m4a'; } catch (e) { return '.ogg'; } })(); // iPhone antigo não toca ogg
   // nome lógico -> variações (arquivos .ogg)
   const LISTA = {
     carta: ['carta1', 'carta2', 'carta3', 'carta4'],
@@ -32,7 +32,7 @@ const Som = (() => {
   function precarregar() {
     if (location.protocol === 'file:') return;
     Object.values(LISTA).flat().forEach(n => {
-      brutos[n] = fetch(PASTA + n + '.ogg').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+      brutos[n] = fetch(PASTA + n + EXT).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
     });
   }
   function decodificar() {
@@ -178,7 +178,7 @@ const Som = (() => {
   function tocarMusica() {
     if (!liberado || mudo || musicaOff || location.protocol === 'file:' || document.hidden) return;
     if (!faixa) {
-      faixa = new Audio(PASTA + MUSICAS[idxMusica] + '.ogg');
+      faixa = new Audio(PASTA + MUSICAS[idxMusica] + EXT);
       faixa.preload = 'auto'; faixa.volume = 0;
       faixa.addEventListener('ended', proximaFaixa);
       faixa.addEventListener('error', () => { faixa = null; });

@@ -1,0 +1,121 @@
+/* Celular: menos efeitos pesados e mesa própria para a tela deitada (html.deitado tem sempre 430 de altura) */
+html{overscroll-behavior:none;touch-action:manipulation}
+[hidden]{display:none!important}
+.passos{text-align:left;font-size:18px;line-height:1.5;margin:10px auto;max-width:460px}
+.vire{display:none}
+@media (orientation:portrait){.leve .vire{display:block}}
+.leve body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.leve #cenario .nevoa.n2,.leve #cenario .po i:nth-child(n+7),.leve .quadro .qfx i:nth-child(n+4){display:none}
+.leve #cenario .nevoa,.leve #cenario .luzT,.leve .corda::after{animation:none}
+.leve .fig,.leve .fantasma{will-change:auto}
+.leve .op-fig .fig,.leve .palcoH .fig{filter:none}
+.leve #capa{background-image:url(img/salas-m/capa.webp?v=1)}
+
+/* ===== Deitado ===== */
+html.deitado{--cw:76px}
+.deitado,.deitado body{font-size:16px}
+.deitado #topo{position:absolute;top:0;right:env(safe-area-inset-right);z-index:7;width:58px;height:54px;padding:0;background:none;border:0;box-shadow:none;justify-content:center}
+.deitado #topo h1,.deitado #msg,.deitado #topo .rot,.deitado #placaSala,.deitado .btReac,.deitado .dicaMao,.deitado .rotEq,.deitado #euFicha .conta{display:none}
+.deitado #topo button{width:46px;height:44px;padding:0;font-size:19px}
+.deitado #narrador{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:54px;height:23px;min-height:0;padding:0 12px;font-size:14px;z-index:5;white-space:nowrap;overflow:hidden;justify-content:center}
+/* adversários em uma linha */
+.deitado #outros{height:54px;padding:5px 60px 3px 8px;gap:7px;overflow:visible}
+.deitado .op-j{flex:1 1 0;min-width:0;max-width:260px;min-height:0;height:45px;padding:2px 7px 2px 46px;display:flex;align-items:center}
+.deitado .op-top{flex:1;min-width:0;gap:5px}
+.deitado .op-fig{width:46px}.deitado .op-j .op-id,.deitado .op-eq,.deitado .selo{display:none}
+.deitado .op-j .nvg{font-size:24px;min-width:25px}.deitado .op-j .nvg small{display:none}
+.deitado .op-nome{line-height:1.02}.deitado .op-nome b{font-size:14.5px}.deitado .op-j .forca{font-size:14.5px}
+.deitado .mleque{width:34px;height:32px}
+/* mesa */
+.deitado #meio{margin:24px 8px 4px;padding:5px 8px;gap:8px;border-width:4px;border-radius:14px}
+.deitado #arena,.deitado #arena:has(.cmb){padding:3px}
+.deitado #montes{width:96px;gap:11px}.deitado .monte{width:48px;height:67px}
+.deitado .em-luta #montes{display:none}
+.deitado .mesa{gap:8px;padding:2px;max-height:100%}
+.deitado .portao{width:200px}.deitado .portao span{font-size:18px;padding:4px 24px;bottom:-4px}
+.deitado .dica.grande{font-size:14.5px;padding:4px 12px}.deitado .portao.clic~.dica.grande{display:none}
+.deitado .aberta{width:min(430px,70vw)}.deitado .aberta .quadro{height:150px}.deitado .aberta small{display:none}
+.deitado #log{position:fixed;left:auto;right:calc(8px + env(safe-area-inset-right));top:56px;bottom:8px;height:auto;width:330px;z-index:25}
+.deitado .log-fechado #log{width:330px;margin:0;transform:translateX(16px)}
+.deitado .logT button{min-width:44px;min-height:40px}
+/* minha área: ficha, boneco vestido, mão e ações na ponta direita */
+.deitado #eu{height:122px;padding:4px 10px;gap:8px}
+.deitado #euFicha{position:static;width:128px;padding:1px 0 0;gap:4px;justify-content:flex-start}
+.deitado #euFicha .av.g{display:none}.deitado .em-luta #euFicha .av.g{display:block;width:38px;height:38px}
+.deitado .em-luta #euFicha{width:172px}
+.deitado .nvg.grande{font-size:33px;min-width:34px}.deitado .fic-top{gap:6px}
+.deitado .fic-nome{min-width:0}.deitado .fic-nome b{font-size:15.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deitado #euFicha .forca{font-size:16px}.deitado #euFicha .forca small{font-size:12px;white-space:nowrap}
+.deitado #euFicha .op-id{margin:0;padding:0;flex-wrap:wrap;max-height:50px;overflow:auto;gap:3px;scrollbar-width:none}.deitado #euFicha .op-id>*{font-size:12.5px;padding:0 5px 0 3px;min-height:23px}
+.deitado #acoes{position:absolute;right:calc(10px + env(safe-area-inset-right));top:5px;bottom:5px;width:126px;margin:0;display:flex;flex-flow:column nowrap;justify-content:center;gap:5px}
+.deitado #acoes button{flex:0 1 44px;min-height:33px;width:100%;padding:0 3px;font-size:14px;line-height:1.05;white-space:nowrap}
+.deitado #acoes .tag{font-size:12px;line-height:1.1}
+.deitado #eu:has(#acoes>*) #euMao{margin-right:132px}
+.deitado #euEquip{display:flex}.deitado .em-luta #euEquip{display:none}
+.deitado .boneco{grid-template-columns:74px repeat(3,37px) auto;grid-template-rows:repeat(2,52px);gap:3px;padding:3px 5px}
+.deitado .palcoH .fig{height:102px;max-width:80px;scale:1.08}
+.deitado .slot,.deitado .extras .slot{width:37px;height:52px}.deitado .slot>span{font-size:9px}.deitado .slot .carta.mini{--w:37px}
+.deitado .extras{max-width:37px;grid-column:4;overflow:auto}
+.deitado #maoRot{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:4px;margin:0;font-size:12px;line-height:14px;white-space:nowrap}.deitado #maoRot b{font-size:13.5px}
+.deitado #leque{min-height:0}.deitado #leque .carta{bottom:1px}
+.deitado #leque .carta.t-item .cs{display:none}
+.deitado .trocasV{position:fixed;left:8px;bottom:128px;max-height:270px}
+/* luta */
+.deitado .cmb,.deitado .cmb.varios{gap:4px 14px;padding:3px 4px;max-width:none;grid-template-columns:minmax(0,1fr) clamp(236px,31%,330px) minmax(0,1fr)}
+.deitado .cmb.varios{grid-template-columns:minmax(0,.75fr) clamp(236px,29%,310px) minmax(0,1.6fr)}
+.deitado .cmb>.cabo{--h:42px}
+.deitado .cmb-lut{gap:3px;height:100%}.deitado .cmb-acoes{gap:5px;padding:2px;border:0;overscroll-behavior:contain}
+.deitado .cmb-acoes .barra button.grande,.deitado .cmb-acoes .barra>button,.deitado .cmb-acoes .ultima button{min-height:40px;font-size:15px;padding:4px 12px}
+.deitado .cmb-acoes .oferta .mini,.deitado .cmb-acoes .barra .oferta button,.deitado .cmb-acoes .oferta select,.deitado .cmb-acoes .barra .oferta select{min-height:36px;font-size:14px;padding:2px 9px}
+.deitado .cmb-acoes .oferta.destaque{flex-wrap:wrap;justify-content:center;gap:4px 6px;width:100%;box-sizing:border-box}.deitado .cmb-acoes .oferta.destaque .av{display:none}
+.deitado .cmb-acoes .oferta.destaque>span:not(.contra){flex:1 1 100%;text-align:center;font-size:13.5px;line-height:1.15}
+.deitado .cmb-acoes .estado{font-size:14px;padding:1px 10px}
+.deitado .cmb-acoes .ultima{flex-wrap:wrap;justify-content:center;gap:4px 8px;padding:4px 8px;width:100%;box-sizing:border-box}
+.deitado .cmb .qf,.deitado .cmb .qm{bottom:58px}.deitado .cmb .qi{font-size:13px;padding:18px 8px 5px}.deitado .cmb .qnome{font-size:18px}.deitado .cmb .qtags{font-size:13px;gap:0 8px}.deitado .cmb .qnv{min-width:28px;height:28px;font-size:16px}
+.deitado .cmb .qesp,.deitado .cmb .qtx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12.5px;line-height:1.12}
+.deitado .cmb.varios .qtx{display:none}
+.deitado .hinfo{font-size:14.5px;margin-bottom:4px;padding:0 10px 1px}.deitado .heq{top:6px;gap:3px}.deitado .heq .mi{width:21px;height:21px}
+/* partilha */
+.deitado .mesa.partilha .carta{--w:86px}.deitado .mesa.partilha .pverso{width:60px;height:84px}
+/* janelas: usam a largura e deixam os botões finais sempre à vista */
+.deitado #fundo{padding:6px 10px}
+.deitado #caixa{max-height:418px;max-width:min(760px,100%);padding:12px 18px;border-radius:14px;overscroll-behavior:contain}
+.deitado #caixa.larga{max-width:100%}
+.deitado #caixa h2,.deitado #caixa h3{font-size:22px;margin:0 0 6px}
+.deitado #caixa button,.deitado #caixa a.botao,.deitado #caixa select,.deitado #caixa input:not([type=checkbox]):not([type=range]){min-height:40px;box-sizing:border-box}
+.deitado #caixa>.op:last-child,.deitado .cfg>.op:last-child{position:sticky;bottom:-1px;z-index:6;margin:6px -12px -6px;padding:7px 12px 5px;border-radius:8px;background:linear-gradient(180deg,rgba(26,14,6,0),rgba(26,14,6,.94) 26%)}
+.deitado .cfg h4{margin:6px 0 4px;font-size:16px}.deitado .cfg{min-width:min(620px,86vw)}.deitado .cfgVol{min-height:36px}.deitado .cfgFim{margin-top:6px}.deitado .cfg .sub{display:none}.deitado .cfg .op{gap:8px;margin:5px 0}.deitado .cfg h3{display:none!important}
+.deitado .logo{font-size:38px!important}
+.deitado .inicio>.sub{display:none}
+.deitado .inicio .form{display:grid;max-width:none;grid-template-columns:repeat(4,auto);justify-content:center;gap:12px 14px;margin:14px 0}.deitado .inicio .chk{grid-column:span 2!important}
+.deitado .inicio .op{gap:8px}
+.deitado .carta.g{--w:min(250px,34vw)}
+.deitado .fig.gg{height:270px}
+.deitado #tuto{font-size:14.5px;padding:8px 10px}
+.deitado #narra{top:-31px;white-space:nowrap;font-size:14.5px;padding:3px 14px 3px 5px}
+.deitado .perfilJ .fig{height:120px}.deitado #caixa .grade .carta:not(.mini){--w:96px}.deitado #caixa .grade{gap:8px;margin:6px 0}
+.deitado #euFicha .forca{white-space:nowrap}.deitado #euFicha .forca small{font-size:11.5px}.deitado .fic-top{min-height:0}
+.deitado #euFicha .op-id{max-height:46px;gap:2px}.deitado #euFicha .op-id>*{font-size:12px;line-height:19px;min-height:21px;padding:0 5px 0 2px}
+.deitado #acoes .pri .ico{display:none}
+.deitado .cmb-acoes .estado{font-size:12.5px;letter-spacing:0;padding:1px 6px 2px}
+/* tempo para atrapalhar ou ajudar: tudo à vista */
+.deitado .cmb-acoes .ultima{gap:3px 8px;padding:3px 6px}.deitado .ultima .utxt{min-width:0;flex:1 1 0;line-height:1.05}.deitado .ultima .utxt b{font-size:14px}.deitado .ultima .utxt small,.deitado .ultima .uesp{display:none}
+.deitado .ucont{font-size:22px}
+.deitado .cmb-acoes .barra .oferta{gap:3px 6px;padding:3px 5px;font-size:13px}
+.deitado .cmb-acoes .barra:has(.oferta)>button{min-height:36px}
+.deitado .ultima .utxt>span{display:none}
+.deitado .ultima .ubot{flex:1 1 100%;display:flex;flex-wrap:nowrap;justify-content:center;gap:6px;margin:0}.deitado .cmb-acoes .ultima .ubot button{white-space:nowrap;padding:3px 9px;font-size:14px;min-height:38px}
+.deitado .cmb:has(.oferta),.deitado .cmb:has(.ultima){grid-template-columns:minmax(0,.8fr) minmax(300px,41%) minmax(0,1fr)}
+.deitado .cmb.varios:has(.oferta),.deitado .cmb.varios:has(.ultima){grid-template-columns:minmax(0,.55fr) minmax(290px,36%) minmax(0,1.5fr)}
+.deitado .cmb:has(.oferta)>.cabo,.deitado .cmb:has(.ultima)>.cabo{--h:34px}
+.deitado .cmb:has(.oferta) .cmb-lut,.deitado .cmb:has(.ultima) .cmb-lut,.deitado .cmb:has(.oferta) .cmb-acoes,.deitado .cmb:has(.ultima) .cmb-acoes{gap:3px}
+.deitado .cmb-acoes .barra .oferta .chk{min-height:24px}
+.deitado .cmb-acoes .oferta.destaque{gap:3px 6px;padding:3px 5px}
+.deitado #montes{gap:8px;padding-top:4px}.deitado .monte{width:42px;height:58px}.deitado .descs{padding:3px 4px 13px}.deitado .desc{width:36px;height:50px}.deitado .desc .carta.mini{--w:36px}
+.deitado .cmb:has(.oferta),.deitado .cmb:has(.ultima){gap:3px 10px}
+.deitado .cmb-acoes .ultima{position:relative;flex-wrap:nowrap;padding:4px 6px 8px}.deitado .ultima .ubot{flex:1 1 auto}
+.deitado .ultima:has(.ubot) .utxt b{display:none}.deitado .ultima:has(.ubot) .utxt{position:absolute;left:8px;right:8px;bottom:2px;flex:none}.deitado .ultima .relogio{height:4px}
+.deitado .cmb-acoes:has(.pergunta) .estado{display:none}
+.deitado .cmb-acoes .oferta .mini,.deitado .cmb-acoes .barra .oferta button,.deitado .cmb-acoes .oferta select,.deitado .cmb-acoes .barra .oferta select{min-height:35px;padding:2px 7px;font-size:13.5px}
+.deitado .cmb-acoes .oferta.destaque{gap:3px 4px}.deitado .cmb-acoes .oferta.destaque .contra{display:flex;align-items:center;gap:4px;margin:0}
+.deitado .ultima .ucont{font-size:19px;min-width:0}.deitado .cmb-acoes .ultima{gap:5px}.deitado .cmb-acoes .ultima .ubot button{padding:3px 6px;font-size:13.5px}
