@@ -1561,11 +1561,15 @@ function menuIdentidade(qual, id) {
 let vendaSel = new Set();
 function telaVenda(pre) {
   const p = E.jog[meu()]; vendaSel = new Set();
-  const itens = [...p.mao, ...p.equip].filter(k => k.valor > 0);
+  // separa o que está na mão do que está vestido
+  const item = (k, eq) => `<div class="vItem${eq ? ' eq' : ''}" data-id="${k.id}" onclick="marcarVenda(this)">${cartaHTML(k, 'p')}${eq ? '<span class="vEq">Equipado</span>' : ''}<div class="vPreco">${ic(`🪙 <b>${k.valor}</b>`)}</div></div>`;
+  const grupo = (tit, L, eq) => { const v = L.filter(k => k.valor > 0); return v.length ? `<section class="vCol" style="flex-grow:${Math.max(2, Math.min(v.length, 6))}"><h4 class="vGr${eq ? ' eq' : ''}">${tit} <small>(${v.length})</small></h4>${v.map(k => item(k, eq)).join('')}</section>` : ''; };
+  const itens = grupo('🎒 Na mão', p.mao, false) + grupo('🛡️ Equipados em você', p.equip, true);
   abrir(`<h3>💰 Vender itens</h3><p class="sub">Cada 1000 de ouro = 1 nível${coop() ? '' : duplas() ? ' (menos o último da dupla)' : ` (não leva ao nível ${meta()})`}.${R.temRa(p, 'gnomo') && !p.vendeu ? ' Halfling: o item mais caro vale o dobro.' : ''}${p.feira ? ` ${esc(E.masm.nome)}: +${p.feira} de ouro nesta venda.` : ''}</p>
-  <div class="venda">${itens.map(k => `<div class="vItem" data-id="${k.id}" onclick="marcarVenda(this)">${cartaHTML(k, 'p')}<div class="vPreco">${ic(`🪙 <b>${k.valor}</b>`)}</div></div>`).join('') || '<p>Nenhum item com valor.</p>'}</div>
+  <div class="venda">${itens || '<p>Nenhum item com valor.</p>'}</div>
   <p id="vTotal" class="sub">Total: 0 de ouro</p><div class="op"><button class="pri" id="bVend" disabled onclick="executar({t:'vender',ids:[...vendaSel]})">Vender</button><button onclick="fechar()">Cancelar</button></div>`);
-  if (pre) { const el = document.querySelector(`.venda [data-id="${pre}"]`); if (el) marcarVenda(el); }
+  $('caixa').classList.add('larga');
+  if (pre) { const el = document.querySelector(`.venda [data-id="${pre}"]`); if (el) { marcarVenda(el); el.scrollIntoView({ block: 'nearest' }); } }
 }
 function marcarVenda(el) {
   const id = el.dataset.id; vendaSel.has(id) ? vendaSel.delete(id) : vendaSel.add(id); el.classList.toggle('marc');
