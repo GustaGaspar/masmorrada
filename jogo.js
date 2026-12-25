@@ -973,10 +973,10 @@ function depoisDeTrocar(ev, m) {
   else if (ev.dano) som('ruim');
   if (duplas() && !E.fim) new Set(ev.niv.filter(([i, d]) => d > 0 && R.somaTime(E, i) === E.alvo - 1).map(([i]) => E.jog[i].time)).forEach(t => { const minha = m >= 0 && E.jog[m].time === t; som('alerta'); anunciar(minha ? '⚠️ Falta 1 nível para a sua dupla!' : `⚠️ Dupla ${TIMES[t][0]} quase vence!`, minha ? 'O último só vem derrotando um monstro.' : 'Falta 1 nível. Atrapalhe!', 'alerta'); });
   if (!E.modo) ev.niv.forEach(([i, d]) => { if (d > 0 && E.jog[i].nivel === mt - 1 && !E.fim) { som('alerta'); anunciar(i === m ? '⚠️ Você está no nível ' + (mt - 1) + '!' : `⚠️ ${esc(E.jog[i].nome)} chegou ao nível ${mt - 1}!`, i === m ? 'Falta 1: só derrotando um monstro.' : 'Falta 1 nível para vencer. Atrapalhe!', 'alerta'); } });
-  // oferta de ajuda: só o som; ela já aparece na barra da luta
+  // oferta de ajuda e contraproposta: só o som; elas já aparecem na barra da luta
   if (ev.ofertaNova != null) som('alerta', 'vez');
   if (ev.trocaNova) { som('alerta', 'vez'); const id = ev.trocaNova.id; setTimeout(() => { if (E && !$('fundo').classList.contains('on')) { calarNarra(); verTroca(id); } }, 400); }
-  if (ev.contraNova != null) { som('alerta', 'vez'); anunciar('🤝 Contraproposta', `${esc(E.jog[E.combate.quem].nome)} quer sua ajuda por ${ev.contraNova} 💰${(E.combate.contraEsc || {})[meu()] ? ' e escolhe primeiro' : ''}`, 'ajuda'); }
+  if (ev.contraNova != null) som('alerta', 'vez');
   if (ev.vez && E.vez === m && !E.fim) setTimeout(() => som('vez'), 350);
   if (ev.fim) {
     const V_ = vencedores(), emp = V_.length > 1;
@@ -1044,9 +1044,12 @@ function destinoCarta(id, i, linhas, m) {
   }
   return { sel: k && ehTes(k) ? '#descTes' : '#descPorta' };
 }
+// conversa de ajuda: fica só na barra da luta e no registro, sem faixa nem balão
+const FALA_AJUDA = / ofereceu ajuda( |\.)| entrou na luta para ajudar | aceitou a ajuda de | dispensou a ajuda de | não vai ajudar\.$| propôs a .+: ajuda por | topou a proposta e vai ajudar | recusou a proposta de |^⌛ A luta mudou: /;
+const ACAO_AJUDA = ['ajuda', 'semAjuda', 'aceitar', 'recusar', 'contra', 'aceitarContra', 'recusarContra'];
 // mostra o que aconteceu: painel aceso, faixa no centro, balão e carta jogada em destaque
 function apresentar(ev, m, d) {
-  const i = ev.ator, linhas = ev.linhas.filter(l => !/^Vez de/.test(l));
+  const i = ev.ator, linhas = ev.linhas.filter(l => !/^Vez de/.test(l) && !FALA_AJUDA.test(l));
   if (i >= 0 && i !== m && linhas.length) {
     acender(i, d);
     // a cena da carta já conta tudo: sem faixa nem balão por cima
@@ -1064,6 +1067,7 @@ function apresentar(ev, m, d) {
 }
 // antes de o bot agir: diz o que ele vai fazer
 function anteciparBot(a) {
+  if (ACAO_AJUDA.includes(a.t)) { preBot = null; return acender(a.j, 600 * fator() + 1900); }
   const t = textoAcao(a); if (!t) return;
   const nome = E.jog[a.j].nome, d = 600 * fator() + 400;
   const k = a.id ? [...E.jog[a.j].mao, ...E.jog[a.j].equip].find(x => x.id === a.id) : null;

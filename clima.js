@@ -205,11 +205,10 @@ function clima(ev, m) {
       if (alvo >= 0) { if (alvo !== i) { c_(alvo).mal++; trair(i); setTimeout(() => reagir(alvo, 'dor'), 900); } }
       else if (E.combate && E.combate.quem !== i && !/Filhote|Baiano|Mineiro/.test(x[1])) trair(i);
     }
-    else if (/não vai ajudar\.$/.test(l) && i >= 0) { c_(i).recusou++; if (Math.random() < .3) diz('recusa', { p: N }, 1); falaBot(i, 'recusou', 300); }
+    else if (/não vai ajudar\.$/.test(l) && i >= 0) { c_(i).recusou++; }
     else if (/^💰 .+ vendeu/.test(l) && i >= 0) { c_(i).vendeu++; diz('venda', { p: N }, 2); reagir(i, 'feliz'); }
     else if (/saqueou a sala/.test(l) && i >= 0) { if (Math.random() < .4) diz('saque', { p: N }, 1); }
     else if (/ e roubou .+ de /.test(l) && i >= 0) { c_(i).roubou++; diz('roubo', { p: N }, 5); }
-    else if (/vai ajudar |aceitou a ajuda de/.test(l)) { const a = E.jog.findIndex((p, k) => k !== i && l.includes(p.nome)); falaBot(/vai ajudar/.test(l) ? i : a, 'ajudou', 500); }
   }
   function trair(i) { c_(i).traiu++; diz('traicao', { p: nm(i) }, 4); falaBot(i, 'traiu', 2000); if (i === m) conquista('traicoes', 1); }
   ev.niv.forEach(([i, d]) => { if (d > 0) setTimeout(() => reagir(i, 'feliz'), 200); else if (ruimEm < 0) reagir(i, 'dor'); if (d > 0 && !E.modo && E.jog[i].nivel === meta() - 1) diz('quase', { p: nm(i) }, 7); });
