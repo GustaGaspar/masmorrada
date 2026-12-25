@@ -397,7 +397,7 @@ Arte.desenhos({
   },
 
   // mão puxando uma seta "+1" do bolso de outra pessoa; no bolso fica o bilhete "devolvo"
-  'Pegar Emprestado um Nível': k => {
+  'Companheiro Carioca': k => {
     const jeans = '#4a6ab8', esc = '#3a5598', pele = '#f0c4a0', vd = '#4ac85a', x = k.x;
     k.caixa(62, 96, 130, 92, 18, jeans);
     k.caixa(62, 96, 130, 14, 5, '#6a3a1e', { lw: 3.5 });

@@ -362,7 +362,7 @@ const CARTAS = {
   'Espelho Clonador': { i: 'two-shadows', c: '#8ac8ff' },
   'Anel do Desejo': { i: 'big-diamond-ring', c: '#ffd84a', x: 'sparkles', xc: '#fff6a0' },
   'Dado Viciado': { i: 'dice-six-faces-six', c: '#f4f0e8' },
-  'Pegar Emprestado um Nível': { i: 'grab', c: '#f0c8a8', x: 'level-two', xc: '#ffd84a' },
+  'Companheiro Carioca': { i: 'grab', c: '#f0c8a8', x: 'level-two', xc: '#ffd84a' },
   'Baú Escondido': { i: 'open-treasure-chest', c: '#d09a4a' },
   'Torta na Cara': { i: 'pie-slice', c: '#f0d08a' },
   'Bomba de Fedor': { i: 'bottle-vapors', c: '#9ad04a' },

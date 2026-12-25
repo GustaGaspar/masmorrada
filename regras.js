@@ -186,7 +186,7 @@ const USOS = [
   ['Chimarrão da Amizade', 0, 200, '🧉', 'amizade'], ['Lâmpada do Gênio', 0, 500, '🪔', 'lampada'],
   ['Poção de Virar Pato', 0, 300, '🦆', 'polimorfo'], ['Espelho Clonador', 0, 0, '👯', 'duplicador'],
   ['Anel do Desejo', 0, 500, '💫', 'anel'], ['Dado Viciado', 0, 300, '🎲', 'dado'],
-  ['Pegar Emprestado um Nível', 0, 0, '🫴', 'roubaNivel'], ['Baú Escondido', 0, 0, '🧰', 'bau'],
+  ['Companheiro Carioca', 0, 0, '🫴', 'roubaNivel'], ['Baú Escondido', 0, 0, '🧰', 'bau'],
   ['Torta na Cara', 2, 100, '🥧'], ['Bomba de Fedor', 4, 300, '🦨'], ['Moqueca Capixaba', 3, 200, '🍲'], ['Caldinho de Sururu', 3, 200, '🥃'],
   ['Tereré Gelado', 2, 100, '🧉'], ['Rapadura Cearense', 4, 300, '🟫'],
   ['Apito do Juiz', 0, 200, '📯', 'amizade'], ['Rojão de Festa Junina', 0, 200, '🧨', 'fumaca'], ['Varinha de Sapo', 0, 300, '🐸', 'polimorfo'],

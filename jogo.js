@@ -116,7 +116,7 @@ function cartaHTML(c, cls = '', extra = '', estilo = '') {
   const gr = il && (cls === 'g' || cls === 'palcoC') && Arte.pinturaGrande && Arte.pinturaGrande(c);
   const img = gr ? `<div class="cimg" style="background-image:url('${gr}'),url('${il}')"></div>` : il ? imgArte(il, 'cimg') : `<div class="cimg emo"><span>${c.e}</span></div>`;
   return `<div class="carta ${ehTes(c) ? 'tes' : 'porta'} t-${c.tipo} ${cls}" data-cid="${c.id}" style="${st}" ${extra} title="${esc(c.nome)}">${img}${badge}${c.jeitinho ? '<div class="cjt" title="Com Jeitinho">🤞</div>' : ''}<div class="ctp">${TIPO[c.tipo] || ''}</div>
-    <div class="cp"><div class="cn">${esc(c.nome)}</div><div class="cs">${curto(c)}</div><div class="ct">${chips ? `<div class="ci">${chips}</div>` : ''}${txt}</div></div></div>`;
+    <div class="cp"><div class="cn${/\S{11}/.test(c.nome) ? ' lg' : ''}">${esc(c.nome)}</div><div class="cs">${curto(c)}</div><div class="ct">${chips ? `<div class="ci">${chips}</div>` : ''}${txt}</div></div></div>`;
 }
 function versoHTML(q, cls = '') {
   return `<div class="verso ${q} img ${cls}"></div>`;

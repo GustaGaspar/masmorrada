@@ -59,6 +59,7 @@ const Sabor = (() => {
     'Monstro Mineiro': ['Minas Gerais', 'Uai, brigar pra quê? Ficou quietinho, comendo pelas beiradas.'],
     'Monstro Gaúcho': ['Rio Grande do Sul', 'Bah, tchê! Tomou o chimarrão fervendo e agora ninguém segura.'],
     'Monstro Carioca': ['Rio de Janeiro', 'Disse “já tô chegando” e, pela primeira vez na vida, chegou.'],
+    'Companheiro Carioca': ['Rio de Janeiro', '“Me empresta um nível aí, meu parceiro? Semana que vem eu devolvo, valeu?” Nunca mais foi visto.'],
     'Monstro Paulista': ['São Paulo', 'Meu, tem outra reunião às duas. Vai te derrotar em 15 minutos, tá?'],
     'Monstro Goiano': ['Goiás', 'Comeu pequi com caroço e tudo. Agora nada mais dói nele, sô.'],
     'Calor de Cuiabá': ['Mato Grosso', 'Quarenta graus na sombra. E não tem sombra.'],
