@@ -1557,13 +1557,16 @@ function telaVenda(pre) {
   const p = E.jog[meu()]; vendaSel = new Set();
   const itens = [...p.mao, ...p.equip].filter(k => k.valor > 0);
   abrir(`<h3>💰 Vender itens</h3><p class="sub">Cada 1000 de ouro = 1 nível${coop() ? '' : duplas() ? ' (menos o último da dupla)' : ` (não leva ao nível ${meta()})`}.${R.temRa(p, 'gnomo') && !p.vendeu ? ' Halfling: o item mais caro vale o dobro.' : ''}${p.feira ? ` ${esc(E.masm.nome)}: +${p.feira} de ouro nesta venda.` : ''}</p>
-  <div class="venda">${itens.map(k => cartaHTML(k, 'p', `data-id="${k.id}" onclick="marcarVenda(this)"`)).join('') || '<p>Nenhum item com valor.</p>'}</div>
+  <div class="venda">${itens.map(k => `<div class="vItem" data-id="${k.id}" onclick="marcarVenda(this)">${cartaHTML(k, 'p')}<div class="vPreco">${ic(`🪙 <b>${k.valor}</b>`)}</div></div>`).join('') || '<p>Nenhum item com valor.</p>'}</div>
   <p id="vTotal" class="sub">Total: 0 de ouro</p><div class="op"><button class="pri" id="bVend" disabled onclick="executar({t:'vender',ids:[...vendaSel]})">Vender</button><button onclick="fechar()">Cancelar</button></div>`);
   if (pre) { const el = document.querySelector(`.venda [data-id="${pre}"]`); if (el) marcarVenda(el); }
 }
 function marcarVenda(el) {
   const id = el.dataset.id; vendaSel.has(id) ? vendaSel.delete(id) : vendaSel.add(id); el.classList.toggle('marc');
   const p = E.jog[meu()], cartas = [...p.mao, ...p.equip].filter(k => vendaSel.has(k.id)), t = R.totalVenda(p, cartas);
+  // Halfling: a carta que vai valer o dobro mostra o preço dobrado
+  const dob = R.temRa(p, 'gnomo') && !p.vendeu && cartas.length ? cartas.reduce((a, b) => b.valor > a.valor ? b : a) : null;
+  document.querySelectorAll('.vItem').forEach(x => { const k = [...p.mao, ...p.equip].find(y => y.id === x.dataset.id), d = k === dob; x.classList.toggle('dobro', d); x.querySelector('.vPreco b').textContent = d ? `${k.valor * 2} (×2)` : k.valor; });
   $('vTotal').textContent = `Total: ${t} de ouro = ${Math.floor(t / 1000)} ${Math.floor(t / 1000) === 1 ? 'nível' : 'níveis'}`; $('bVend').disabled = t < 1000;
 }
 

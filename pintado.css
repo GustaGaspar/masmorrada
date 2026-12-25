@@ -485,3 +485,10 @@ body.lutaChefe .op-j .selo{display:none}body.mesaCheia .mleque{width:26px}body.m
 .herois.n3 .hinfo,.herois.n4 .hinfo,.herois.n5 .hinfo,.herois.n6 .hinfo{display:flex;align-items:baseline;gap:4px;max-width:calc(100% - 4px);box-sizing:border-box}
 .herois.n3 .hinfo b,.herois.n4 .hinfo b,.herois.n5 .hinfo b,.herois.n6 .hinfo b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:700px){.cmb.lotada .ringue>.lado.her{flex-grow:1.35}.herois.n3{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.herois.n3 .heroi{height:auto;min-height:0;min-width:0}.herois.n3 .heroi .fig{bottom:24px;height:min(calc(54cqh - 30px),44cqw)}.herois.n3 .hinfo{font-size:12.5px;padding:1px 5px;margin-bottom:3px}.herois.n3 .fz{font-size:15px}.herois.n5,.herois.n6{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr}.herois.n5 .heroi .fig,.herois.n6 .heroi .fig{height:min(calc(36cqh - 30px),56cqw)}}
+
+/* venda: preço de cada carta numa placa de ouro */
+.venda{gap:12px 10px;padding:12px 8px 8px}.vItem{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
+.vPreco{display:flex;align-items:center;justify-content:center;gap:5px;min-width:84px;padding:3px 10px;box-sizing:border-box;border-radius:9px;border:2px solid #8a5a10;background:linear-gradient(#ffe48a,#e9a92c);color:#3a2205;font-size:20px;line-height:1.15;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.vPreco b{font-weight:800}
+.vItem.marc .carta{box-shadow:0 0 0 4px #5fbf5f,0 0 16px #5fbf5f;transform:translateY(-4px)}.vItem.marc .vPreco{border-color:#2f8a3a;box-shadow:0 0 0 2px #5fbf5f}
+#vTotal{font-size:20px;font-weight:700;color:#ffd76a}
