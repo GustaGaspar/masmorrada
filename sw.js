@@ -1,7 +1,12 @@
 // Guarda o jogo no aparelho: abre rápido, gasta menos internet e funciona sem rede contra os bots
 const NOME = 'masmorrada-1', BASE = new URL('./', self.location).href;
 const FORA = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://www.gstatic.com'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NOME).then(c => c.add(new Request('./', { cache: 'reload' })))); });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NOME).then(async c => {
+  await c.add(new Request('./', { cache: 'reload' }));
+  // já guarda também o código da página, para abrir sem rede logo depois da primeira visita
+  const pag = await (await c.match('./')).text(), L = [...pag.matchAll(/(?:src|href)="([^":]+\.(?:js|css)\?v=\d+)"/g)].map(x => x[1]);
+  await Promise.all(L.map(u => c.add(u).catch(() => {})));
+})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(L => Promise.all(L.filter(n => n.startsWith('masmorrada-') && n !== NOME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 
 // guarda e apaga a versão antiga do mesmo arquivo (?v=)

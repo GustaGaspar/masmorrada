@@ -54,7 +54,7 @@ html.deitado{--cw:76px}
 .deitado #euEquip{display:flex}.deitado .em-luta #euEquip{display:none}
 .deitado .boneco{grid-template-columns:74px repeat(3,37px) auto;grid-template-rows:repeat(2,52px);gap:3px;padding:3px 5px}
 .deitado .palcoH .fig{height:102px;max-width:80px;scale:1.08}
-.deitado .slot,.deitado .extras .slot{width:37px;height:52px}.deitado .slot>span{font-size:9px}.deitado .slot .carta.mini{--w:37px}
+.deitado .slot,.deitado .extras .slot{width:37px;height:52px}.deitado .slot>span{font-size:8.2px;letter-spacing:-.2px}.deitado .slot.s-arm>span{font-size:7.6px}.deitado .slot .carta.mini{--w:37px}
 .deitado .extras{max-width:37px;grid-column:4;overflow:auto}
 .deitado #maoRot{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:4px;margin:0;font-size:12px;line-height:14px;white-space:nowrap}.deitado #maoRot b{font-size:13.5px}
 .deitado #leque{min-height:0}.deitado #leque .carta{bottom:1px}
@@ -126,3 +126,24 @@ html.deitado{--cw:76px}
 .deitado .mpV{font-size:14.5px}.deitado .mpL{font-size:12.5px;gap:8px}.deitado .mpT{font-size:14.5px;gap:4px}.deitado .mpT small,.deitado .mpT.eu::after,.deitado .op-j .tmE{display:none}
 .deitado .modos{margin:6px 0 2px}.deitado .modos button{flex-direction:row;justify-content:center;gap:6px;padding:5px 6px}.deitado .modos small{display:none}.deitado .modos span{font-size:18px}
 .deitado .bChefe{padding:3px 12px 3px 4px}.deitado .bChefe i{width:44px;height:32px}.deitado .bChefe b{font-size:15px}.deitado .bChefe small{font-size:11.5px}
+
+/* ações em grade: Vender e Trocar (e Abrir com Chefão) dividem a linha */
+.deitado #acoes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(33px,44px);align-content:center}
+.deitado #acoes>*{grid-column:span 2;min-width:0}.deitado #acoes button{height:100%}
+.deitado #acoes #bVender:has(~.bTroca),.deitado #acoes #bVender~.bTroca,.deitado #acoes .bPorta:has(~.bChefeA),.deitado #acoes .bPorta~.bChefeA{grid-column:span 1;font-size:13px;padding:0 1px}
+.deitado #bVender:has(~.bTroca) .ico,.deitado #bVender~.bTroca .ico,.deitado #acoes .longo{display:none}
+.deitado #acoes .bPorta:not(:has(~.bChefeA)) .longo{display:inline}
+.deitado .bPorta:has(~.bChefeA){order:-2}.deitado .bPorta~.bChefeA{order:-1}
+/* partilha: aviso e botão de um lado, cartas inteiras do outro */
+.deitado .mesa.partilha{display:grid;grid-template-columns:minmax(190px,32%) minmax(0,1fr);gap:8px 12px;align-items:center;width:100%;box-sizing:border-box}
+.deitado .mesa.partilha>.dica{align-self:end}.deitado .mesa.partilha>.dica:nth-last-child(2){grid-row:1/3;align-self:center}
+.deitado .mesa.partilha>button{align-self:start;justify-self:center}
+.deitado .mesa.partilha>.grade{grid-column:2;grid-row:1/3;max-height:100%;overflow-y:auto;gap:4px;padding:2px 0}
+.deitado .mesa.partilha{overflow:hidden;height:100%;grid-template-rows:minmax(0,1.2fr) minmax(0,1fr)}.deitado .mesa.partilha .ptopo{flex-direction:column;gap:1px}.deitado .mesa.partilha .ptopo small{line-height:13px}.deitado .mesa.partilha .itemSlot{padding:1px}
+/* botões da luta nunca sobem no aviso; Lutar e Fugir lado a lado */
+.deitado .cmb-acoes .barra{position:static}
+.deitado .cmb .cmb-acoes .barra:not(:has(.oferta))>button{padding:3px 8px;font-size:14px;min-height:36px;white-space:nowrap}.deitado .cmb .cmb-acoes .barra:not(:has(.oferta)){gap:5px}
+.deitado .cmb-acoes .barra>button small{font-size:11.5px}.deitado .cmb-acoes .barra>.tag{font-size:13px;line-height:1.1;padding:2px 9px}
+.deitado .cmb.varios .cmb-acoes .estado{font-size:12px;white-space:nowrap;padding:1px 4px 2px}.deitado .cmb.varios .cmb-acoes .barra>.tag{font-size:12px;padding:1px 8px}
+.deitado .cmb-acoes:has(.ultima) .oferta{padding:1px 8px!important;gap:1px 6px;margin:0}.deitado .cmb-acoes:has(.ultima) .oferta :is(button,select){min-height:29px;height:29px;padding-top:0;padding-bottom:0}
+.deitado .cmb-acoes:has(.ultima){gap:3px}

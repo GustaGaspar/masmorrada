@@ -899,8 +899,8 @@ function desenharEu(m) {
   $('euFicha').dataset.solta = 'jog:' + m;
   let ac = '';
   if (p.parado && !E.fim) ac += `<span class="tag">🤖 Você ficou parado e um bot está jogando por você.</span><button class="pri" onclick="voltarAJogar()">Voltar a jogar</button>`;
-  else if (minhaVez && !E.combate) {
-    if (E.fase === 'inicio') ac += `<button class="pri" onclick="executar({t:'porta'})">🚪 Abrir a porta</button>` + (R.temCl(E.jog[m], 'clerigo') ? `<button class="${E.descPorta.length && E.jog[m].mao.length ? '' : 'apagado'}" onclick="telaRessus()">✨ Ressuscitar do descarte</button>` : '') + (coop() && R.chefeLivre(E) && !E.chefeJa ? '<button class="pri" onclick="abrirChefe()">👑 Chefão</button>' : '');
+  else if (minhaVez && !E.combate && !E.partilha) { // com tesouros a dividir, nada disto vale
+    if (E.fase === 'inicio') ac += `<button class="pri bPorta" onclick="executar({t:'porta'})">🚪 Abrir<span class="longo"> a porta</span></button>` + (R.temCl(E.jog[m], 'clerigo') ? `<button class="bRessus ${E.descPorta.length && E.jog[m].mao.length ? '' : 'apagado'}" onclick="telaRessus()">✨ Ressuscitar<span class="longo"> do descarte</span></button>` : '') + (coop() && R.chefeLivre(E) && !E.chefeJa ? '<button class="pri bChefeA" onclick="abrirChefe()">👑 Chefão</button>' : '');
     if (E.fase === 'porta2') ac += `<button class="pri" onclick="executar({t:'saquear'})">🔍 Saquear a sala</button>`;
     if (E.fase === 'depois') ac += `<button class="pri" onclick="executar({t:'fimTurno'})">✔ Encerrar turno</button>`;
     if (['inicio', 'porta2', 'depois'].includes(E.fase) && !R.naoSobe(E, m, '')) ac += `<button id="bVender" data-solta="vender" onclick="telaVenda()">💰 Vender</button>`;
@@ -910,7 +910,7 @@ function desenharEu(m) {
     <div class="fic-nome"><b>${esc(p.nome)}</b>${timeHTML(m)}<div class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)} <small>· fuga ${R.bonusFuga(E, m) < 0 ? '−' : '+'}${Math.abs(R.bonusFuga(E, m))}</small></div></div></div>
     <div class="conta" title="Como sua força é calculada">${esc(contaForca(m))}</div>
     <div class="op-id">${duplaHTML(p)}${minhas.map(([q, k]) => `<span class="clic" onclick="menuIdentidade('${q}','${k.id}')">${mini(k)} ${esc(k.nome)}</span>`).join('') || (p.super || p.mestico ? '' : '<span class="vazio">sem classe nem raça</span>')}${marcasHTML(p)}</div>
-    <div class="acoes" id="acoes">${ac}${!E.fim && !E.combate && !E.partilha ? '<button onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 Trocar</button>' : ''}</div><div class="trocasV">${htmlTrocas(m)}</div>`);
+    <div class="acoes" id="acoes">${ac}${!E.fim && !E.combate && !E.partilha ? '<button class="bTroca" onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 Trocar</button>' : ''}</div><div class="trocasV">${htmlTrocas(m)}</div>`);
   set($('euEquip'), htmlBoneco(p));
   const lim = R.limiteMao(p);
   set($('maoRot'), `<b>Mão ${p.mao.length}/${lim}</b>${p.mao.length > lim ? ' <span class="mal">cartas demais</span>' : ''} <span class="dicaMao">arraste até onde quer jogar</span>`);
@@ -1873,7 +1873,7 @@ function telaInicio() {
   ${Celular.dica()}<div class="op"><button class="pri grande" onclick="iniciar()">${modo === 'coop' ? '👑 Jogar com bots' : modo === 'duplas' ? '🤝 Jogar em dupla com um bot' : modo === 'trio' ? '🛡️ Jogar em trio com dois bots' : '⚔️ Jogar contra bots'}</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a>${Celular.botoes()}</div></div>`);
 }
 const NOMES_BOT = ['Brutus', 'Dona Zica', 'Tobias', 'Maga Lu', 'Seu Juca', 'Pipoca'];
-function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }
+function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n === 'Você' ? '' : n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }
 function iniciar() {
   const eu_ = guardarPerfil(), n = +$('nBots').value, curta = $('nCurta').checked;
   localStorage.setItem('masmorrada.curta', curta ? '1' : '0');
