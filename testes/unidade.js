@@ -648,7 +648,7 @@ for (const caso of ['um', 'ultimo', 'escolhe', 'lampada']) {
   p.mao = [m2]; E.fase = 'porta2'; R.aplicar(E, { t: 'jogar', j: 0, id: m2.id }, 1000); const c = E.combate; if (caso === 'um') c.monstros.push({ carta: m1, ref: [] });
   c.ajudantes = [1]; c.acordo[1] = { pede: 3, escolhe: caso === 'escolhe' }; q.mao = [];
   p.mao = E.tesouros.splice(0, 3); let r;
-  if (caso === 'lampada') { const l = [...E.tesouros, ...E.descTes, ...p.mao].find(k => k.ef === 'lampada'); E.tesouros = E.tesouros.filter(k => k !== l); p.mao = [l]; r = R.aplicar(E, { t: 'jogar', j: 0, id: l.id, alvo: 0 }, 2000); }
+  if (caso === 'lampada') { const l = R.baralhos().tes.find(k => k.ef === 'lampada'); p.mao = [l]; r = R.aplicar(E, { t: 'jogar', j: 0, id: l.id, alvo: 0 }, 2000); }
   else r = R.aplicar(E, { t: 'encantar', j: 0, alvo: 0, mid: m2.id }, 2000);
   if (caso === 'um') { ok(r === '' && p.mao.length === 2 && E.combate.guarda === 2 && R.tesourosCombate(E) === 3, 'promessa: o que falta fica guardado na luta'); c.her = 50; R.aplicar(E, { t: 'lutar', j: 0 }, 3000); for (let i = 1; i < 9 && E.combate; i++) R.tique(E, 3000 + i * 60000); }
   else ok(r === '' && !E.combate, 'promessa: a luta acabou (' + caso + ')');
