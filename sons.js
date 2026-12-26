@@ -15,8 +15,18 @@ const Som = (() => {
     corte: seq('corte', 3), pancada: seq('pancada', 3), flecha: seq('flecha', 2), magia: seq('magia', 2), golpefinal: ['golpefinal'], peso: ['peso'], vulto: ['vulto'],
     // vestir
     eq_espada: seq('eq_espada', 2), eq_armadura: seq('eq_armadura', 2), eq_pano: ['eq_pano1'], eq_bota: ['eq_bota1'], eq_elmo: ['eq_elmo1'], eq_madeira: ['eq_madeira1'], eq_metal: ['eq_metal1'], eq_magico: ['eq_magico1'], eq_montaria: ['eq_montaria1'],
-    ...Object.fromEntries('fogo gelo raio agua vento veneno explosao confete bebida comida sagrado cura magia pedra torta escorrega clone furia'.split(' ').map(n => ['c_' + n, ['c_' + n]])),
+    ...Object.fromEntries('fogo gelo raio agua vento veneno explosao confete bebida comida sagrado cura magia pedra torta escorrega clone furia apito ronco'.split(' ').map(n => ['c_' + n, ['c_' + n]])),
     reforco: ['reforco'], traicao: ['traicao'], vit_luta: ['vit_luta'], derrota_luta: ['derrota_luta'], vit_jogo: ['vit_jogo'],
+  };
+  // arquivo regravado ganha versão nova aqui: o aparelho guarda os sons pelo endereço
+  const VER = { musica_explora: 2 };
+  const url = (n, v = VER[n]) => PASTA + n + EXT + (v ? '?v=' + v : '');
+  // sem internet, serve a cópia antiga que já estava guardada
+  const baixar = n => fetch(url(n)).catch(e => VER[n] ? fetch(url(n, 0)) : Promise.reject(e)).then(r => r.ok ? r.arrayBuffer() : Promise.reject());
+  // acerto medido por arquivo: [volume em dB, segundos de silêncio pulados no começo]
+  const ACERTO = {
+    carta1: [0, .05], carta2: [4.5, .09], carta3: [4.5, .34], carta4: [0, .03], embaralhar1: [4, .1], embaralhar2: [-1, .05], moedas1: [1, .07], trinco: [3, .02], golpe3: [3, .03],
+    dado1: [5, .02], dado2: [5, 0], dado3: [2, .02], alerta1: [3, 0], alerta2: [3, 0], nivel1: [-3, 0], ruim1: [-3, 0], morte: [-2, 0], fera2: [0, .09], c_agua: [0, .2], c_vento: [0, .15], c_apito: [-1, 0],
   };
   const vol = { efeitos: .45, musica: .6 };
   try { const v = JSON.parse(localStorage.getItem('masmorrada.vol') || '{}'); for (const k in vol) if (v[k] >= 0 && v[k] <= 1) vol[k] = v[k]; } catch (e) { /* sem armazenamento */ }
@@ -34,7 +44,7 @@ const Som = (() => {
   function precarregar() {
     if (location.protocol === 'file:') return;
     Object.values(LISTA).flat().forEach(n => {
-      brutos[n] = fetch(PASTA + n + EXT).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+      brutos[n] = baixar(n).catch(() => null);
     });
     if (ctx) decodificar();
   }
@@ -69,27 +79,30 @@ const Som = (() => {
   // celular pode barrar a música no primeiro toque: tenta de novo nos próximos
   addEventListener('click', () => { if (liberado && faixa && faixa.paused) tocarMusica(); }, true);
 
+  // com a aba escondida só toca o que chama o jogador
+  let chamando = false;
+  const chamar = f => { chamando = true; try { f(); } finally { chamando = false; } };
   function audio() {
-    if (mudo || !liberado || !ctx) return null;
+    if (mudo || !liberado || !ctx || (document.hidden && !chamando)) return null;
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
 
   // toca uma variação aleatória (sem repetir a anterior) com leve mudança de tom
-  // o: { taxa: altura, cai: termina mais grave, ate: some nesse tempo, pula: começa mais adiante }
+  // o: { taxa: altura, cai: termina mais grave, ate: some nesse tempo, pula: começa mais adiante, via: passa por esse filtro }
   function tocar(nome, vol = 1, atraso = 0, tom = .06, o = {}) {
     const a = audio(); if (!a) return true;
     const vars = (LISTA[nome] || []).filter(n => buffers[n]);
     if (!vars.length) return false;
     let n = vars[Math.random() * vars.length | 0];
     if (vars.length > 1 && n === ultimo[nome]) n = vars[(vars.indexOf(n) + 1) % vars.length];
-    ultimo[nome] = n;
-    const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + atraso, r = (o.taxa || 1) * (1 + (Math.random() * 2 - 1) * tom), v = vol * (.9 + Math.random() * .1);
+    ultimo[nome] = n; const [db, corta] = ACERTO[n] || [0, 0];
+    const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + atraso, r = (o.taxa || 1) * (1 + (Math.random() * 2 - 1) * tom), v = vol * (.9 + Math.random() * .1) * 10 ** (db / 20);
     s.buffer = buffers[n]; s.playbackRate.setValueAtTime(r, t);
     if (o.cai) s.playbackRate.exponentialRampToValueAtTime(r * .5, t + o.cai);
     g.gain.setValueAtTime(v, t);
     if (o.ate) { g.gain.setValueAtTime(v, t + o.ate * .6); g.gain.linearRampToValueAtTime(0, t + o.ate); }
-    s.connect(g); g.connect(saida); s.start(t, o.pula || 0); if (o.ate) s.stop(t + o.ate + .05);
+    s.connect(g); g.connect(o.via || saida); s.start(t, (o.pula || 0) + corta); if (o.ate) s.stop(t + o.ate + .05);
     return true;
   }
   // evita metralhadora do mesmo som quando chegam várias mensagens juntas
@@ -139,7 +152,7 @@ const Som = (() => {
       q.type = 'lowpass'; q.Q.value = 5;
       // a surdina abre e fecha: é o "uã"
       q.frequency.setValueAtTime(380, t); q.frequency.linearRampToValueAtTime(1500, t + d * (fim ? .16 : .45)); q.frequency.linearRampToValueAtTime(fim ? 320 : 480, t + d);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.34, t + .04); g.gain.setValueAtTime(.34, t + d * .6); g.gain.linearRampToValueAtTime(0, t + d);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.56, t + .04); g.gain.setValueAtTime(.56, t + d * .6); g.gain.linearRampToValueAtTime(0, t + d);
       q.connect(g); g.connect(saida);
       for (const [m, v] of [[1, 1], [1.004, .5]]) {
         const o = a.createOscillator(), k = a.createGain(); o.type = 'sawtooth'; k.gain.value = v * .5;
@@ -163,6 +176,44 @@ const Som = (() => {
   }
   // carta de fuga: um "puf" de fumaça e um apito subindo
   function fumacaS() { ruido(.9, 420, .5, .5); ruido(.5, 1500, .7, .2, .05); nota(240, .3, .1, 0, 'sine', 80); nota(420, .32, .07, .28, 'triangle', 1250); }
+  // corda de alaúde; escorrega: a nota desafina até essa fração
+  const cordas = {};
+  function corda(f, vol, atraso = 0, escorrega = 0) {
+    const a = audio(); if (!a) return; const sr = a.sampleRate;
+    if (!cordas[f]) {
+      const n = sr * 1.1 | 0, b = cordas[f] = a.createBuffer(1, n, sr), d = b.getChannelData(0), p = Math.round(sr / f - .5); let y = 0, m = 0;
+      for (let i = 0; i < p; i++) { y += .55 * (Math.random() * 2 - 1 - y); d[i] = y; m += y / p; }
+      for (let i = 0; i < p; i++) d[i] -= m;
+      for (let i = p; i < n; i++) d[i] = .498 * (d[i - p] + d[i - p + 1]);
+      m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / (sr * .15)) / m;
+    }
+    const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + atraso; s.buffer = cordas[f]; g.gain.value = vol * 1.45;
+    if (escorrega) { s.playbackRate.setValueAtTime(1, t + .12); s.playbackRate.exponentialRampToValueAtTime(escorrega, t + .75); }
+    s.connect(g); g.connect(saida); s.start(t);
+  }
+  const acorde = (L, vol, atraso, passo = .022) => L.forEach((f, i) => corda(f, vol, atraso + i * passo));
+  // serenata: floreio enquanto o dado rola; o final espera o resultado. ok: true conquistou, false falhou
+  function serenataS(ok, espera) {
+    acorde([196, 247, 294, 392], .34, 0); [494, 587, 554, 587, 659, 587, 494, 440].forEach((f, i) => corda(f, .5, .3 + i * .115));
+    if (ok) { acorde([262, 330, 392, 523], .42, espera, .03); [659, 784, 1047].forEach((f, i) => corda(f, .55, espera + .16 + i * .09)); }
+    else if (ok === false) { corda(392, .6, espera); corda(370, .6, espera + .17, .5); nota(1500, .1, .14, espera + .72, 'triangle', 260); corda(98, .7, espera + .8, .8); }
+    else acorde([220, 294, 370, 440], .4, espera, .03);
+  }
+  // sino claro, com o brilho desafinado de metal
+  function sino(f, vol, atraso) { nota(f, 1, vol, atraso); nota(f * 2.76, .45, vol * .4, atraso); nota(f * 5.4, .18, vol * .2, atraso); }
+  // Clérigo: brilho que sobe e as cartas voltando do descarte
+  function ressurreicaoS(n) {
+    tocar('c_sagrado', .5, 0, 0, { ate: 1.2 }); [587, 740, 880, 1175].forEach((f, i) => sino(f, .13, i * .09));
+    for (let i = 0; i < n; i++) tocar('carta', .6, .42 + i * .13);
+    sino(1480, .15, .42 + n * .13);
+  }
+  // rugido oco e distante, para a ilusão do Gnomo
+  let caverna = null;
+  function longe() {
+    if (caverna) return caverna; const f = caverna = ctx.createBiquadFilter(), g = ctx.createBiquadFilter(), e = ctx.createDelay(.5), r = ctx.createGain();
+    f.type = 'highpass'; f.frequency.value = 220; g.type = 'lowpass'; g.frequency.value = 1300; e.delayTime.value = .17; r.gain.value = .45;
+    f.connect(g); g.connect(saida); g.connect(e); e.connect(r); r.connect(e); r.connect(saida); return f;
+  }
   function som(nome, vol, atraso, tom) {
     if (!tocar(nome, vol, atraso, tom) && reserva[nome]) reserva[nome]();
   }
@@ -171,17 +222,17 @@ const Som = (() => {
   const LUTA = 92.0798, BORDA = .3, FL = 1.15; // tamanho do laço e sobra nas pontas do arquivo
   let faixa = null, gExp = null, gLuta = null, gTam = null, gCoro = null, gAbaixa = null, fontes = null, bLuta = null, bForte = null, carregou = false;
   let modo = 'explora', forca = 0, salaS = '', barrA = null, fontesA = [], relA = null, seguraLuta = 0, seguraExp = 0, vezLuta = 0, suspense = 0;
-  const podeFundo = () => !window.SEM_MUSICA && liberado && ctx && !mudo && !musicaOff && !document.hidden;
+  const podeFundo = () => !window.SEM_MUSICA && liberado && ctx && !mudo && !musicaOff && vol.musica > 0 && !document.hidden;
   function rampa(g, v, s, em = 0) { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); if (em > 0) g.gain.setValueAtTime(g.gain.value, t + em); g.gain.linearRampToValueAtTime(v, t + em + s); }
   function canais() {
     if (gAbaixa) return; const n = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     gAbaixa = n(1); gAbaixa.connect(saidaM); gExp = n(0); gExp.connect(gAbaixa); gLuta = n(0); gLuta.connect(gAbaixa); gTam = n(0); gTam.connect(gLuta); gCoro = n(0); gCoro.connect(gLuta);
   }
   function tocarMusica() {
-    if (window.SEM_MUSICA || !liberado || !ctx || mudo || musicaOff || location.protocol === 'file:' || document.hidden) return;
+    if (window.SEM_MUSICA || !liberado || !ctx || mudo || musicaOff || !vol.musica || location.protocol === 'file:' || document.hidden) return;
     canais();
     if (!faixa) {
-      faixa = new Audio(PASTA + 'musica_explora' + EXT); faixa.loop = true; faixa.preload = 'auto';
+      faixa = new Audio(url('musica_explora')); faixa.loop = true; faixa.preload = 'auto';
       ctx.createMediaElementSource(faixa).connect(gExp);
       faixa.addEventListener('error', () => { faixa = null; });
     }
@@ -189,8 +240,8 @@ const Som = (() => {
   }
   // a música de luta fica inteira na memória para o laço não ter emenda
   function carregarLuta() {
-    if (window.SEM_MUSICA || carregou || !ctx || mudo || musicaOff || location.protocol === 'file:') return; carregou = true;
-    const baixa = n => fetch(PASTA + n + EXT).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+    if (window.SEM_MUSICA || carregou || !ctx || mudo || musicaOff || !vol.musica || location.protocol === 'file:') return; carregou = true;
+    const baixa = n => baixar(n).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
     baixa('musica_luta').then(b => { bLuta = b; aplicar(); return baixa('musica_forte'); }).then(b => { bForte = b; }).catch(() => { if (!bLuta) carregou = false; });
   }
   function comecarLuta(em) {
@@ -310,7 +361,15 @@ const Som = (() => {
     },
     reforco() { if (pode('reforco', 500)) { abaixar(1.2, .5); if (!tocar('reforco', 1, 0, 0)) reserva.alerta(); } },
     // alaúde do Bardo
-    serenata() { if (pode('serenata', 800)) [392, 494, 587, 784, 587, 659, 784, 988].forEach((f, i) => { nota(f, .55, .075, i * .13, 'triangle'); nota(f * 2, .2, .02, i * .13, 'sine'); }); },
+    // ok: true ou false conforme o dado; espera: segundos até o resultado aparecer
+    serenata(ok, espera = 1.3) { if (pode('serenata', 800)) { abaixar(espera + 1.3, .35); serenataS(ok, espera); } },
+    // n: quantas cartas voltaram
+    ressurreicao(n = 1) { if (pode('ressurreicao', 500)) { abaixar(1.3, .45); ressurreicaoS(Math.max(1, Math.min(3, n | 0))); } },
+    // ilusão do Gnomo: magia curta e o rugido oco da família do monstro
+    ilusao(fam) {
+      if (!pode('ilusao', 500) || !audio()) return; if (!LISTA[fam] || !buffers[fam + '1']) fam = 'fera';
+      abaixar(2, .4); tocar('magia', .75, 0, .04, { taxa: 1.15, ate: .8 }); nota(740, .5, .06, .05, 'sine', 370); if (!tocar(fam, fam === 'gigante' ? 1.6 : 1.1, .4, .03, { taxa: .8, ate: 2.2, via: longe() })) reserva.monstro();
+    },
     traicao(atraso = 0) { if (pode('traicao', 500)) { abaixar(1.4, .5); tocar('traicao', .95, atraso, 0); } },
     dado() { if (pode('dado', 200)) som('dado', .85, 0, .08); },
     moedas() { if (pode('moedas', 150)) som('moedas', .7, 0, .08); },
@@ -331,12 +390,12 @@ const Som = (() => {
       tocar('queda', .8, 0, .05);
       som('morte', .75, .15, 0);
     },
-    vez() { if (pode('vez', 500)) som('vez', .5, 0, 0); },
+    vez() { if (pode('vez', 500)) chamar(() => som('vez', .5, 0, 0)); },
     vitoria() { if (pode('vitoria', 1500)) { abaixar(10, .05); som2('vit_jogo', 'vitoria', 1); } },
     derrota() { if (pode('derrota', 1500)) { abaixar(4.6, .1); som2('derrota_luta', 'ruim', .9); } },
     clique() { if (pode('clique', 40)) som('clique', .45, 0, .08); },
-    msg() { if (pode('msg', 200)) som('msg', .5, 0, .05); },
-    alerta() { if (pode('alerta', 400)) som('alerta', .55, 0, .03); },
+    msg() { if (pode('msg', 200)) chamar(() => som('msg', .5, 0, .05)); },
+    alerta() { if (pode('alerta', 400)) chamar(() => som('alerta', .55, 0, .03)); },
     alternar() {
       mudo = !mudo; try { localStorage.setItem('masmorrada.mudo', mudo ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
       tocarMusica(); carregarLuta(); aplicarJa(); return mudo;
@@ -350,6 +409,7 @@ const Som = (() => {
       if (v == null) return vol[k];
       vol[k] = Math.max(0, Math.min(1, v)); try { localStorage.setItem('masmorrada.vol', JSON.stringify(vol)); } catch (e) { /* sem armazenamento */ }
       if (ctx) { if (k === 'efeitos') saida.gain.setTargetAtTime(vol.efeitos, ctx.currentTime, .03); else saidaM.gain.setTargetAtTime(vol.musica * VM, ctx.currentTime, .03); }
+      if (k === 'musica') { tocarMusica(); carregarLuta(); aplicar(); }
       return vol[k];
     },
     clima: mudarClima, ambiente: mudarSala, fera,

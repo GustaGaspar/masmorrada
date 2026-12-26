@@ -16,11 +16,11 @@ Kenney (kenney.nl) - CC0
   Interface Sounds https://kenney.nl/assets/interface-sounds
     clique1/2 (select_001/002), msg1/2 (pluck_001/002)
   Music Jingles    https://kenney.nl/assets/music-jingles
-    nivel1 (jingles_PIZZI10), nivel2 (jingles_STEEL10), vitoria (jingles_STEEL02),
+    nivel1 (jingles_PIZZI10), nivel2 (jingles_STEEL10),
     ruim1 (jingles_PIZZI09), ruim2 (jingles_STEEL09),
     morte (jingles_STEEL01), vez (jingles_PIZZI08)
 
-Pacotes usados nas vozes, golpes, equipamentos e cartas (sons cortados, misturados e com altura mudada) - CC0
+Pacotes usados nas vozes, golpes, equipamentos e cartas (sons cortados, misturados e com altura mudada; c_ronco inclusive) - CC0
   rubberduck       "80 CC0 creature SFX"      https://opengameart.org/content/80-cc0-creature-sfx
   rubberduck       "80 CC0 creture SFX #2"    https://opengameart.org/content/80-cc0-creture-sfx-2
   rubberduck       "80 CC0 RPG SFX"           https://opengameart.org/content/80-cc0-rpg-sfx
@@ -40,4 +40,5 @@ Músicas e vinhetas - CC0
   vit_jogo         "Victory Fanfare Short"                  https://opengameart.org/content/victory-fanfare-short
   coro em ent_chefe, c_sagrado e nivel_c: "Fantasy Choir"   https://opengameart.org/content/fantasy-choir-3-orchestral-pieces
 
-Tambores, metais, reforco, traicao, tremor e as misturas foram feitos para este jogo.
+Tambores, metais, reforco, traicao, tremor, c_apito e as misturas foram feitos para este jogo.
+A serenata do Bardo, a ressurreição do Clérigo e o trombone são sintetizados na hora, em sons.js.

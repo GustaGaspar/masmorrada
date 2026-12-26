@@ -1,4 +1,5 @@
 // Testes pontuais das regras novas (Halfling, contraoferta, joelheiras, meta, detalhe de força)
+if (process.env.ESPERA) globalThis.MASM_ESPERA = true; // liga os itens que esperam pintura
 const R = require('../regras.js');
 let falhas = 0;
 const ok = (cond, msg) => { if (!cond) { falhas++; console.log('FALHOU:', msg); } };
@@ -275,7 +276,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), [A, B] = E.jog;
   const it = () => pegar(E, k => k.tipo === 'item' && !k.grande), a = it(), b = it(), mal = pegar(E, k => k.tipo === 'maldicao' && k.mal.pequeno);
-  B.racas = []; B.mao = []; B.equip = [a, b]; A.mao.push(mal); E.masm = null;
+  B.racas = []; E.portas.push(...B.mao); B.mao = []; B.equip = [a, b]; A.mao.push(mal); E.masm = null;
   ok(R.aplicar(E, { t: 'jogar', j: 0, id: mal.id, alvo: 1 }, 0) === '' && B.equip.length === 2 && E.perdas.length === 1, 'pergunta qual item pequeno');
   ok(R.aplicar(E, { t: 'porta', j: E.vez }, 0) !== '', 'o jogo espera a escolha');
   ok(R.aplicar(E, { t: 'perder', j: 0, ids: [a.id] }, 0) !== '' && R.aplicar(E, { t: 'perder', j: 1, ids: [] }, 0) !== '' && R.aplicar(E, { t: 'perder', j: 1, ids: [a.id, b.id] }, 0) !== '', 'só quem perde escolhe, e só uma');
@@ -501,7 +502,7 @@ for (const n of [0, 1]) {
   ok(E.modo === 'duplas' && E.tam === 3 && E.alvo === 27 && E.jog.map(p => p.nome).join('') === 'ADBECF', 'trio: 27 níveis e lugares alternados');
   ok(R.timeDe(E, 0).join() === '0,2,4' && !R.aliados(E, 0, 1), 'trio: times de 3');
   ok(!R.novoEstado([1, 2, 3, 4].map(n => ({ nome: 'J' + n })), { modo: 'trio' }).modo, 'trio com 4 vira clássico');
-  E.masm = null; for (const p of E.jog) { p.mao = []; p.equip = []; p.classes = []; p.racas = []; }
+  E.masm = null; for (const p of E.jog) { E.portas.push(...p.mao); p.mao = []; p.equip = []; p.classes = []; p.racas = []; }
   E.vez = 0; E.jog[0].nivel = E.jog[2].nivel = 9; E.jog[4].nivel = 8; ok(R.teto(E, 0, false) === 9 && R.quaseVence(E, 4), 'trio: o último nível só com monstro');
   E.portas.unshift(pegar(E, k => k.tipo === 'monstro' && k.nivel === 1)); R.aplicar(E, { t: 'porta', j: 0 }, 0);
   ok(R.aplicar(E, { t: 'ajuda', j: 1 }, 0) !== '' && R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' && R.aplicar(E, { t: 'ajuda', j: 4 }, 0) !== '', 'trio: um ajudante, só do trio');
@@ -658,6 +659,79 @@ for (const n of [0, 1]) {
   const n = p.nivel; ok(R.aplicar(E, { t: 'encantar', j: 0, alvo: 1 }, 2000) === '' && E.combate && E.combate.monstros.length === 1 && E.combate.monstros[0].carta.id === m1.id && p.mao.length === m2.tes && p.nivel === n, 'encantar: sai só o escolhido, fica o tesouro dele');
   p.mao = E.tesouros.splice(0, 2); ok(R.aplicar(E, { t: 'encantar', j: 0 }, 3000) !== '', 'encantar: precisa de 3 cartas');
   p.mao.push(...E.tesouros.splice(0, 1)); ok(R.aplicar(E, { t: 'encantar', j: 0 }, 3000) === '' && !E.combate && p.nivel === n, 'encantar: o último monstro acaba com a luta');
+}
+// Gnomo: ilusão com monstro da mão (sozinho, uma vez por luta) e +2 contra brasileiro
+{
+  const E = luta('Troll do Comentário'); virar(E, 0, 'raca', 'gnome'); R.aplicar(E, { t: 'porta', j: 0 }, 0); limpa(E);
+  const p = E.jog[0], c = E.combate, m1 = pegar(E, k => k.nome === 'Titã do Trânsito'), m2 = pegar(E, k => k.nome === 'Rato Contador'), it = E.tesouros.pop(), h = R.forcaHerois(E); p.mao.push(m1, m2, it);
+  ok(R.aplicar(E, { t: 'ilusao', j: 0, id: it.id }, 0) !== '' && p.mao.length === 3, 'ilusão só com monstro');
+  c.ajudantes = [1]; ok(R.aplicar(E, { t: 'ilusao', j: 0, id: m1.id }, 0) !== '', 'ilusão só sozinho'); c.ajudantes = [];
+  ok(R.aplicar(E, { t: 'ilusao', j: 0, id: m1.id }, 0) === '' && R.forcaHerois(E) === h + 20 && E.descPorta.includes(m1), 'ilusão soma o nível');
+  ok(R.aplicar(E, { t: 'ilusao', j: 0, id: m2.id }, 0) !== '' && p.mao.includes(m2), 'ilusão uma vez por luta');
+}
+for (const [nome, br] of [['Troll do Comentário', 0], ['Mula sem Cabeça', 2]]) {
+  const E = luta(nome); virar(E, 0, 'raca', 'gnome'); limpa(E); const f = R.forcaJog(E, 0); R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  ok(R.forcaJog(E, 0) === f + br && R.forcaJog(E, 1) === E.jog[1].nivel, 'gnomo contra ' + nome);
+  if (!br) { E.combate.monstros[0].ref.push(pegar(E, k => k.nome === 'Monstro Baiano')); ok(R.forcaJog(E, 0) === f + 2, 'reforço de estado deixa o monstro brasileiro'); }
+}
+{
+  const S = require('../sabor.js'), B = R.baralhos().portas.filter(k => k.tipo === 'monstro' || k.tipo === 'reforco');
+  ok(B.every(k => !!S.estado(k.nome) === R.BRASIL.has(k.nome)), 'todo monstro com estado é brasileiro: ' + B.filter(k => !!S.estado(k.nome) !== R.BRASIL.has(k.nome)).map(k => k.nome));
+}
+// ressuscitar o Milagre não deixa ele no topo do descarte, seja qual for a carta paga
+for (const paga of ['item', 'masmorra']) {
+  const E = luta('Troll do Comentário'); virar(E, 0, 'classe', 'clerigo'); const mil = pegar(E, k => k.ef === 'milagre'), x = pegar(E, k => k.tipo === paga), p = E.jog[0]; p.mao = [x];
+  E.descPorta.push(pegar(E, k => k.tipo === 'monstro'), mil);
+  ok(R.aplicar(E, { t: 'porta', j: 0, ress: true, id: x.id }, 0) === '' && p.nivel === 2 && E.descPorta[0] === mil && E.descPorta.length > 1, 'milagre vai para o fundo, pago com ' + paga);
+  p.mao = [pegar(E, k => k.tipo === 'item')]; E.vez = 0; E.fase = 'inicio'; E.descPorta = [mil];
+  ok(R.aplicar(E, { t: 'porta', j: 0, ress: true, id: p.mao[0].id }, 0) === '' && !E.descPorta.includes(mil) && E.portas[E.portas.length - 1] === mil, 'milagre sozinho no descarte volta para o monte');
+}
+// a mesma carta não vende duas vezes, e lista estragada não derruba
+{
+  const E = luta('Troll do Comentário'), x = pegar(E, k => k.valor === 700); E.jog[0].mao.push(x);
+  ok(R.aplicar(E, { t: 'vender', j: 0, ids: [x.id, x.id] }, 0) !== '' && E.jog[0].nivel === 1 && E.jog[0].mao.includes(x), 'venda repetida');
+  ok(R.aplicar(E, { t: 'vender', j: 0, ids: 5 }, 0) !== '', 'venda com lista estragada');
+}
+// alvo que não é número inteiro é recusado sem mexer em nada
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]); E.vez = 0; virar(E, 0, 'classe', 'bardo'); E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário')); R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  const id = E.jog[0].mao[0].id, foto = JSON.stringify(E);
+  for (const alvo of ['0', '1', 'length', -1, 1.5, [1], {}]) for (const a of [{ t: 'serenata', id, alvo }, { t: 'aceitar', de: alvo }, { t: 'mostrar', id, para: alvo }, { t: 'propor', alvo, dou: [id] }]) { ok(R.aplicar(E, { ...a, j: 0 }, 0) === 'alvo inválido', a.t + ' com alvo ' + JSON.stringify(alvo)); }
+  ok(JSON.stringify(E) === foto, 'alvo inválido não muda o jogo');
+}
+// o monstro escolhido vale pelo id: se a lista mudou, não pega outro
+{
+  const E = luta('Dragão de Estimação'); virar(E, 0, 'classe', 'feiticeiro'); R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  const c = E.combate, dr = c.monstros[0].carta, ls = pegar(E, k => k.nome === 'Lesma de Meia Usada'), n = E.jog[0].mao.length; c.monstros.unshift({ carta: ls, ref: [] });
+  ok(R.aplicar(E, { t: 'encantar', j: 0, alvo: 0, mid: 'saiu' }, 0) !== '' && E.jog[0].mao.length === n, 'encantar monstro que já saiu');
+  const rf = pegar(E, k => k.tipo === 'reforco' && !k.dobra), la = pegar(E, k => k.ef === 'polimorfo'); E.jog[1].mao.push(rf, la);
+  ok(R.aplicar(E, { t: 'jogar', j: 1, id: rf.id, alvo: 0, mid: dr.id }, 0) === '' && c.monstros[1].ref.includes(rf), 'reforço pelo id');
+  ok(R.aplicar(E, { t: 'jogar', j: 1, id: la.id, alvo: 0, mid: 'saiu' }, 0) !== '' && E.jog[1].mao.includes(la), 'pato em monstro que já saiu');
+  ok(R.aplicar(E, { t: 'encantar', j: 0, alvo: 0, mid: dr.id }, 0) === '' && c.monstros.length === 1 && c.monstros[0].carta === ls, 'encantar pelo id');
+}
+// fugir duas vezes do mesmo monstro não rola o dado contra outro
+{
+  const E = luta('Troll do Comentário'); R.aplicar(E, { t: 'porta', j: 0 }, 0); const c = E.combate, a = c.monstros[0].carta.id; c.monstros.push({ carta: pegar(E, k => k.nome === 'Esqueleto Dançarino'), ref: [] });
+  dados([.99]); ok(R.aplicar(E, { t: 'fugir', j: 0, mid: a }, 0) === '', 'foge do primeiro'); Math.random = rnd;
+  ok(R.aplicar(E, { t: 'fugir', j: 0, mid: a }, 0) !== '' && c.fuga.feito.length === 1, 'toque repetido na fuga');
+}
+// duplas: bot Bardo não canta para o Elfo rival que fecharia a soma, e rival encantado não gasta cartas pelo inimigo
+{
+  const E = R.novoEstado(Array.from({ length: 4 }, (_, i) => ({ nome: 'H' + i, sexo: 'm', bot: true })), { modo: 'duplas' }); E.vez = 0; virar(E, 0, 'classe', 'bardo'); virar(E, 1, 'raca', 'elfo'); const troll = pegar(E, k => k.nome === 'Troll do Comentário');
+  E.jog.forEach((p, i) => { p.nivel = [1, 9, 1, 8][i]; p.mao = i ? [] : [pegar(E, k => k.tipo === 'monstro')]; });
+  E.portas.unshift(troll); R.aplicar(E, { t: 'porta', j: 0 }, 0); let alvo;
+  for (let t = 1000; t < 60000 && alvo == null && E.combate && !E.combate.fuga; t += 1000) { const a = R.botAgir(E, t); if (!a) continue; if (a.t === 'serenata') alvo = a.alvo; else R.aplicar(E, a, t); }
+  ok(alvo === 3, 'serenata do bot em duplas: ' + alvo);
+  E.combate.ajudantes = [3]; E.combate.fuga = null; E.combate.voto = { 1: 1, 2: 1 }; E.combate.monstros[0].carta.nivel = 12; E.jog[3].mao.push(pegar(E, k => k.nome && k.tipo === 'uso' && !k.ef && k.bonus >= 3));
+  const a = R.botAgir(E, 60000); ok(!a || a.j !== 3, 'rival encantado guarda as cartas');
+}
+// itens exclusivos equilibrados: 3 por classe, 3 por raça e 2 por gênero, somando de 7 a 10 (vale com os itens em espera ligados)
+{
+  const I = R.baralhos().tes.filter(k => k.tipo === 'item' && k.req), soma = {}, n = {}; I.forEach(k => { const [t, v] = Object.entries(k.req)[0], q = t + ' ' + v; n[q] = (n[q] || 0) + 1; soma[q] = (soma[q] || 0) + k.bonus; });
+  if (process.env.ESPERA || R.LIGAR_ESPERA) {
+    for (const q of [...Object.keys(R.CLASSES).map(k => 'classe ' + k), ...Object.keys(R.RACAS).map(k => 'raca ' + k)]) { ok(n[q] === 3, `${q}: ${n[q]} itens`); if (soma[q] < 7 || soma[q] > 10) console.log('soma fora de 7 a 10:', q, soma[q]); }
+    for (const q of ['sexo m', 'sexo f']) ok(n[q] === 2, `${q}: ${n[q]} itens`);
+  }
 }
 // todo som citado existe nos dois formatos, e todo nome do mapa é de uma carta de verdade
 {

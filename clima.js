@@ -241,7 +241,15 @@ function clima(ev, m) {
       if (alvo >= 0) { if (alvo !== i) { c_(alvo).mal++; trair(i); setTimeout(() => reagir(alvo, 'dor'), 900); } }
       else if (E.combate && E.combate.quem !== i && !/Filhote|Baiano|Mineiro/.test(x[1])) trair(i);
     }
-    else if (/não vai ajudar\.$/.test(l) && i >= 0) { c_(i).recusou++; }
+    else if (/não vai ajudar\.$/.test(l) && i >= 0) {
+      c_(i).recusou++;
+      // o narrador comenta só a primeira recusa de cada luta
+      const lt = E.combate && E.combate.inicio; if (lt != null && clima.recusa !== lt) { clima.recusa = lt; diz('recusa', { p: N }, 3); }
+    }
+    else if ((x = l.match(/^🎲 (.+) tirou \d+: a serenata conquistou (.+), que vai ajudar de graça!$/))) diz('serenataSim', { p: x[1], a: x[2] }, 4);
+    else if ((x = l.match(/^🎲 (.+) tirou \d+: (.+) não ligou para a serenata\.$/))) diz('serenataNao', { p: x[1], a: x[2] }, 4);
+    else if ((x = l.match(/^✨ (.+) descartou .+ e ressuscitou .+ do descarte\.$/))) diz('ressurreicao', { p: x[1] }, 3);
+    else if ((x = l.match(/^🎭 (.+) fez uma ilusão de (.+) \(\+\d+\)!$/))) diz('ilusao', { p: x[1], m: x[2] }, 4);
     else if (/^💰 .+ vendeu/.test(l) && i >= 0) { c_(i).vendeu++; diz('venda', { p: N }, 2); reagir(i, 'feliz'); }
     else if (/saqueou a sala/.test(l) && i >= 0) { if (Math.random() < .4) diz('saque', { p: N }, 1); }
     else if (/ e roubou .+ de /.test(l) && i >= 0) { c_(i).roubou++; diz('roubo', { p: N }, 5); }

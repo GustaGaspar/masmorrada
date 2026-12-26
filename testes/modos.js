@@ -1,5 +1,6 @@
 // Simula partidas de bots nos modos Duplas e Todos Juntos: acha travas e mede o equilíbrio
 // uso: node testes/modos.js [partidas] [duplas|coop] [dificuldade] [jogadores]
+if (process.env.ESPERA) globalThis.MASM_ESPERA = true; // liga os itens que esperam pintura
 const R = require('../regras.js');
 const b0 = R.baralhos(), TOTAL = b0.portas.length + b0.tes.length;
 const N = +process.argv[2] || 200, SO = process.argv[3] || '', DIF = process.argv[4] || '', NJ = +process.argv[5] || 0;

@@ -7,6 +7,8 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const [, , de, orig] = process.argv, img = path.join(__dirname, '..', 'img'), R = require('../regras.js'), B = R.baralhos();
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const cena = new Set(B.portas.filter(c => ['monstro', 'maldicao', 'masmorra'].includes(c.tipo)).map(c => slug(c.nome)));
+// cartas do Todos Juntos: fora do baralho, mas também ocupam a tela toda
+for (const n of ['Cochilo da Masmorra', ...R.CHEFES.map(k => k[0])]) cena.add(slug(n));
 const cortes = JSON.parse(fs.readFileSync(path.join(orig, 'cortes.json'), 'utf8'));
 const L = [], pasta = d => fs.readdirSync(path.join(de, d)).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4));
 // monstros, maldições e masmorras ocupam a tela toda; as outras cartas só aparecem ampliadas

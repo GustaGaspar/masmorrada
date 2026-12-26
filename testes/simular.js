@@ -1,4 +1,5 @@
 // Simula partidas só com bots para achar travas e erros
+if (process.env.ESPERA) globalThis.MASM_ESPERA = true; // liga os itens que esperam pintura
 const R = require('../regras.js');
 const b0 = R.baralhos(), TOTAL = b0.portas.length + b0.tes.length;
 const N = +process.argv[2] || 400;

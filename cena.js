@@ -19,8 +19,11 @@ const mini = k => { const u = Arte.pintura && Arte.pintura(k); return u ? `<i cl
 const NOVATO = { 'Brutus': 3, 'Dona Zica': 2, 'Tobias': 1, 'Maga Lu': 1, 'Seu Juca': 2, 'Pipoca': 4 };
 function figNome(p) {
   const c = (p.classes || [])[0], r = (p.racas || [])[0], s = p.sexo === 'f' ? 'f' : 'm';
-  if (c) return `${c.cl}-${r ? r.ra : 'humano'}-${s}`;
-  if (r) return `novato-${r.ra}-${s}`;
+  if (c || r) {
+    const cl = c ? c.cl : 'novato', n = `${cl}-${r ? r.ra : 'humano'}-${s}`;
+    // enquanto o Gnomo não tem corpo pintado, usa o do Halfling
+    return r && r.ra === 'gnome' && !(typeof PECAS !== 'undefined' && PECAS.corpos[n]) ? `${cl}-gnomo-${s}` : n;
+  }
   let h = 0; for (const ch of p.nome) h = (h * 31 + ch.charCodeAt(0)) % 997;
   return `novato-humano${NOVATO[p.nome] || 1 + h % 4}-${s}`;
 }
@@ -115,7 +118,7 @@ function temposCena(c, porta) {
 let cenaAtual = null;
 function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
   const mon = c.tipo === 'monstro', ruim = c.tipo === 'maldicao', t = temposCena(c, porta), grau = mon ? Sabor.grau(c) : 0, temSom = typeof Som !== 'undefined' && Som.impacto,
-    rugido = () => { if (mon) { if (temSom) Som.impacto(grau, Sabor.vozDe(c)); } else if (!ruim) som(c.tipo === 'masmorra' || c.tipo === 'classe' ? 'fx:' + (Sabor.somCarta(c) || 'eq_magico') : 'nivel'); };
+    rugido = () => { if (mon) { if (temSom) Som.impacto(grau, Sabor.vozDe(c)); } else if (!ruim) som(['masmorra', 'classe', 'raca', 'especial'].includes(c.tipo) ? 'fx:' + (Sabor.somCarta(c) || 'eq_magico') : 'nivel'); };
   if (mon && temSom) Som.entrada(grau, t.total ? Math.max(0, t.entra - (porta ? 60 : 0)) : 0);
   if (!t.total) { if (porta) som('porta'); rugido(); return 0; }
   if (cenaAtual) cenaAtual();

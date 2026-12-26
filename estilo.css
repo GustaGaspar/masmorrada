@@ -322,6 +322,7 @@ body.tremor #meio,body.tremor #eu{animation:treme .45s ease-out}
 #anuncio.an-ruim b{color:#ff9b8b}#anuncio.an-mal b{color:#e0b3ff}#anuncio.an-mal{border-color:#9b59b6}
 #anuncio.an-ajuda{border-color:#4aa3df}#anuncio.an-ajuda b{color:#bfe3fb}
 #anuncio.an-alerta b{color:#ffcf5a}
+#anuncio .anPint{display:block;width:min(220px,26vh);aspect-ratio:1;object-fit:cover;margin:0 auto 8px;border-radius:10px}
 #anuncio.an-vit b{font-size:38px}
 /* dado */
 #dado{position:fixed;left:50%;top:42%;z-index:37;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;transition:opacity .3s}

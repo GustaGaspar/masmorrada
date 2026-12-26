@@ -395,6 +395,7 @@ const CHAVES = {
   elfo: { i: 'archer', c: '#6ad06a' },
   anao: { i: 'dwarf-face', c: '#d0884a' },
   gnomo: { i: 'hobbit-dwelling', c: '#8ac85a' },
+  gnome: { i: 'dwarf-face', c: '#e05a5a' },
 };
 // cartas novas sem linha no mapa: tenta pela palavra do nome
 const PALAVRAS = [

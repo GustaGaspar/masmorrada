@@ -9,8 +9,10 @@ const R = require('../regras.js'), raiz = path.join(__dirname, '..'), origem = p
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // recortes à mão: centro x, centro y (0 a 1) e zoom
 const CORTE = fs.existsSync(path.join(origem, 'cortes.json')) ? JSON.parse(fs.readFileSync(path.join(origem, 'cortes.json'), 'utf8')) : {};
+// cartas do modo Todos Juntos, que não estão no baralho
+const FORA = ['Cochilo da Masmorra', ...R.CHEFES.map(k => k[0])];
 (async () => {
-  const B = R.baralhos(), nomes = [...new Set([...B.portas, ...B.tes].map(c => c.nome))], porSlug = new Map(nomes.map(n => [slug(n), n]));
+  const B = R.baralhos(), nomes = [...new Set([...[...B.portas, ...B.tes].map(c => c.nome), ...FORA])], porSlug = new Map(nomes.map(n => [slug(n), n]));
   const b = await chromium.launch({ headless: true });
   try {
     const p = await b.newPage();
@@ -44,8 +46,8 @@ const CARTAS = ${JSON.stringify(cartas, null, 1)};
 const SALAS = ${JSON.stringify(lista('salas'))};
 const GRANDES = new Set(${JSON.stringify(lista('grandes'))});
 const A = G.Arte, antes = A.ilustracao;
-// carta sem pintura própria pode usar a de outra (c.arte)
-const slug = c => c && CARTAS[c.arte || c.nome];
+// a pintura própria vem primeiro; sem ela, usa a de outra carta (c.arte)
+const slug = c => c && (CARTAS[c.nome] || CARTAS[c.arte]);
 A.pintura = c => slug(c) ? BASE + 'img/cartas/' + slug(c) + '.webp?v=' + V : '';
 A.pinturaGrande = c => GRANDES.has(slug(c)) ? BASE + (G.LEVE ? 'img/medias/' : 'img/grandes/') + slug(c) + '.webp?v=' + V : A.pintura(c);
 A.salaPintada = t => SALAS.includes(t) ? BASE + (G.LEVE ? 'img/salas-m/' : 'img/salas/') + t + '.webp?v=' + V : '';

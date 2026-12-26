@@ -285,7 +285,9 @@ function acaoChegou(sn) {
   delete a.uid; a.j = j;
   const voltou = !!E.jog[j].ausente; if (voltou) voltouHumano(j);
   if (a.t === 'visual') { E.jog[j].visual = typeof a.v === 'string' && Arte.VISUAIS[a.v] ? a.v : ''; desenhar(); return; }
-  const erro = a.t === 'voltei' ? 'só voltou' : R.aplicar(E, a, Date.now());
+  // jogada estragada de um convidado não pode deixar a mesa pela metade
+  const antes = JSON.stringify(E); let erro = 'só voltou';
+  if (a.t !== 'voltei') try { erro = R.aplicar(E, a, agoraServ()); } catch (e) { E = JSON.parse(antes); erro = 'jogada inválida'; }
   if (!erro || voltou) { desenhar(); passo(); }
 }
 function drenarAcoes() { if (ON && ON.host && E) ON.ref.child('acoes').once('value').then(s => s.forEach(acaoChegou)).catch(() => { }); }
