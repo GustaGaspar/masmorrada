@@ -641,6 +641,20 @@ for (const n of [0, 1]) {
   ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [a], para: { [a]: 0 } }, 0) !== '', 'coop: só quem ajudou recebe');
   ok(R.aplicar(E, { t: 'partilhar', j: 0, ids: [a, b], para: { [a]: 2, [b]: 3 } }, 0) === '' && tem(2, a) && tem(3, b) && tem(0, c) && !E.partilha, 'coop: cada tesouro para quem foi escolhido');
 }
+// promessa ao ajudante vale mesmo se o Mago encantar um monstro
+for (const caso of ['um', 'ultimo', 'escolhe', 'lampada']) {
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), p = E.jog[0], q = E.jog[1], P = E.portas, tira = f => P.splice(P.findIndex(f), 1)[0];
+  E.vez = 0; p.classes = [tira(k => k.cl === 'feiticeiro')]; q.racas = []; const m1 = tira(k => k.tipo === 'monstro' && k.nivel === 1 && k.tes === 1), m2 = tira(k => k.tipo === 'monstro' && k.tes === 4);
+  p.mao = [m2]; E.fase = 'porta2'; R.aplicar(E, { t: 'jogar', j: 0, id: m2.id }, 1000); const c = E.combate; if (caso === 'um') c.monstros.push({ carta: m1, ref: [] });
+  c.ajudantes = [1]; c.acordo[1] = { pede: 3, escolhe: caso === 'escolhe' }; q.mao = [];
+  p.mao = E.tesouros.splice(0, 3); let r;
+  if (caso === 'lampada') { const l = [...E.tesouros, ...E.descTes, ...p.mao].find(k => k.ef === 'lampada'); E.tesouros = E.tesouros.filter(k => k !== l); p.mao = [l]; r = R.aplicar(E, { t: 'jogar', j: 0, id: l.id, alvo: 0 }, 2000); }
+  else r = R.aplicar(E, { t: 'encantar', j: 0, alvo: 0, mid: m2.id }, 2000);
+  if (caso === 'um') { ok(r === '' && p.mao.length === 2 && E.combate.guarda === 2 && R.tesourosCombate(E) === 3, 'promessa: o que falta fica guardado na luta'); c.her = 50; R.aplicar(E, { t: 'lutar', j: 0 }, 3000); for (let i = 1; i < 9 && E.combate; i++) R.tique(E, 3000 + i * 60000); }
+  else ok(r === '' && !E.combate, 'promessa: a luta acabou (' + caso + ')');
+  if (E.partilha) { ok(E.partilha.de === (caso === 'escolhe' ? 1 : 0) && E.partilha.n === 3, 'promessa: divide 3 (' + caso + ')'); ok(R.aplicar(E, { t: 'partilhar', j: E.partilha.de, ids: E.partilha.cartas.slice(0, 3).map(k => k.id) }, 9e5) === '', 'promessa: partilhar'); }
+  ok(q.mao.length === 3, 'promessa: o ajudante levou os 3 (' + caso + '): ' + q.mao.length);
+}
 // mostrar uma carta: todos veem, ela não sai da mão, e não dá para repetir sem parar
 {
   const E = R.novoEstado(Array.from({ length: 3 }, (_, i) => ({ nome: 'H' + i, sexo: 'm' }))), k = E.jog[1].mao[0], n = E.jog[1].mao.length, q = E.jog[2].mao[0];

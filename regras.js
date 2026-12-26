@@ -190,7 +190,7 @@ const ITENS = [
   ['Galochas de Jardineiro', 'pes', 0, 0, 2, 400, '👢', { req: { raca: 'gnome' } }],
 ];
 // itens prontos nas regras, mas ainda sem pintura: true põe todos no baralho (os testes ligam com ESPERA=1)
-const LIGAR_ESPERA = G.MASM_ESPERA || false;
+const LIGAR_ESPERA = true;
 const ITENS_ESPERA = [
   ['Meia na Cabeça', 'cabeca', 0, 0, 3, 400, '🧦', { req: { classe: 'ladino' } }],
   ['Auréola de Arame', 'cabeca', 0, 0, 3, 500, '😇', { req: { classe: 'clerigo' } }],
@@ -506,7 +506,14 @@ function vence(E) {
   return h > m || (h === m && participantes(c).some(j => temCl(E.jog[j], 'barbaro')));
 }
 const tesMonstro = m => Math.max(0, m.carta.tes + soma(m.ref, r => r.tes));
-const tesourosCombate = E => soma(E.combate.monstros, tesMonstro) + daMasm(E, 'tes');
+// guarda: tesouros de monstro encantado que ficam na luta para pagar o ajudante
+const tesourosCombate = E => soma(E.combate.monstros, tesMonstro) + daMasm(E, 'tes') + (E.combate.guarda || 0);
+const filaAjuda = c => ajudantes(c).map(i => ({ para: i, n: (c.acordo[i] || {}).pede || 0, escolhe: !!(c.acordo[i] || {}).escolhe })).filter(x => x.n > 0);
+// a luta acabou sem vitória, mas com tesouros: o combinado com o ajudante vale do mesmo jeito
+function recolher(E, t) {
+  const c = E.combate, g = []; for (let i = 0; i < t; i++) { const x = puxar(E, 'tes'); if (x) g.push(x); }
+  const n = g.length; dividir(E, c.quem, g, filaAjuda(c)); return n;
+}
 // folga e feira vêm da masmorra em jogo
 const limiteMao = p => (temRa(p, 'anao') ? 6 : 5) + (p.folga || 0);
 function trocarMasm(E, x) {
@@ -610,7 +617,7 @@ function premiar(E, n, paga) {
   const ganhos = []; for (let i = 0; i < n; i++) ganhos.push(E.descTes.pop());
   if (n) { log(E, `✨ ${p.nome} descartou ${n} ${n > 1 ? 'cartas' : 'carta'} e ressuscitou ${nomesL(ganhos.map(k => k.nome))} do descarte.`); paga.forEach(k => descartar(E, tirar(p.mao, k.id))); }
   for (let i = n; i < t; i++) { const x = puxar(E, 'tes'); if (x) ganhos.push(x); }
-  const fila = aj.map(i => ({ para: i, n: (c.acordo[i] || {}).pede || 0, escolhe: !!(c.acordo[i] || {}).escolhe })).filter(x => x.n > 0);
+  const fila = filaAjuda(c);
   // aliado que ajudou: quem lutou divide os tesouros como quiser
   const livres = aj.filter(i => (c.acordo[i] || {}).livre), livre = livres[0];
   log(E, `${p.nome} sobe ${nv} ${nv > 1 ? 'níveis' : 'nível'} e ${fila.length || livre != null ? 'revela' : 'pega'} ${ganhos.length} ${ganhos.length === 1 ? 'tesouro' : 'tesouros'}.`);
@@ -1055,10 +1062,13 @@ function aplicar0(E, a, agora) {
         if (p.mao.length < 3) return 'precisa de pelo menos 3 cartas na mão';
         const i = c.monstros.length > 1 || a.mid != null ? qualMonstro(-1) : 0, m = c.monstros[i]; if (!m) return a.mid != null ? 'esse monstro já saiu da luta' : 'escolha qual monstro encantar';
         p.mao.forEach(k => descartar(E, k)); p.mao = [];
-        const t = c.monstros.length > 1 ? tesMonstro(m) : tesourosCombate(E); log(E, `🔮 ${p.nome} encantou ${m.carta.nome} e ficou com ${t} ${t === 1 ? 'tesouro' : 'tesouros'}.`);
-        // com mais monstros, só este vai embora e a luta continua
-        if (c.monstros.length > 1) { c.monstros.splice(i, 1); c.janela = null; descartar(E, m.carta); m.ref.forEach(r => descartar(E, r)); } else fimCombate(E);
-        darTesouros(E, j, t); return '';
+        const t = c.monstros.length > 1 ? tesMonstro(m) : tesourosCombate(E), fala = n => log(E, `🔮 ${p.nome} encantou ${m.carta.nome} e ficou com ${n} ${n === 1 ? 'tesouro' : 'tesouros'}.`);
+        if (c.monstros.length < 2) { fala(Math.max(0, t - soma(filaAjuda(c), x => x.n))); recolher(E, t); fimCombate(E); return ''; }
+        // com mais monstros, só este vai embora e a luta continua; o que faltar para pagar o ajudante fica na luta
+        c.monstros.splice(i, 1); c.janela = null; descartar(E, m.carta); m.ref.forEach(r => descartar(E, r));
+        const g = Math.min(t, Math.max(0, soma(filaAjuda(c), x => x.n) - tesourosCombate(E))); c.guarda = (c.guarda || 0) + g;
+        fala(t - g); if (g) log(E, `🤝 ${g} ${g > 1 ? 'tesouros ficam guardados' : 'tesouro fica guardado'} para pagar a ajuda.`);
+        darTesouros(E, j, t - g); return '';
       }
       case 'punhalada': {
         if (E.modo === 'coop') {
@@ -1303,8 +1313,9 @@ function aplicar0(E, a, agora) {
           usar(); c.usados.push(x); c.monstros.splice(i, 1); c.janela = null; descartar(E, m.carta); m.ref.forEach(r => descartar(E, r));
           log(E, x.ef === 'lampada' ? `🪔 ${p.nome} usou ${x.nome}: o gênio sumiu com ${m.carta.nome}.` : `🦆 ${p.nome} usou ${x.nome}: ${m.carta.nome} virou ${/Sapo/.test(x.nome) ? 'sapo' : 'pato'} e foi embora.`);
           if (!c.monstros.length) {
-            const q = c.quem; fimCombate(E);
-            if (x.ef === 'lampada') { const n = darTesouros(E, q, tesMonstro(m)); log(E, `${E.jog[q].nome} ficou com ${n} ${n === 1 ? 'tesouro' : 'tesouros'}.`); }
+            const q = c.quem;
+            if (x.ef === 'lampada') { const t = tesMonstro(m) + (c.guarda || 0), n = Math.max(0, t - soma(filaAjuda(c), k => k.n)); log(E, `${E.jog[q].nome} ficou com ${n} ${n === 1 ? 'tesouro' : 'tesouros'}.`); recolher(E, t); }
+            fimCombate(E);
           }
           return '';
         }

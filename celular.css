@@ -147,3 +147,4 @@ html.deitado{--cw:76px}
 .deitado .cmb.varios .cmb-acoes .estado{font-size:12px;white-space:nowrap;padding:1px 4px 2px}.deitado .cmb.varios .cmb-acoes .barra>.tag{font-size:12px;padding:1px 8px}
 .deitado .cmb-acoes:has(.ultima) .oferta{padding:1px 8px!important;gap:1px 6px;margin:0}.deitado .cmb-acoes:has(.ultima) .oferta :is(button,select){min-height:29px;height:29px;padding-top:0;padding-bottom:0}
 .deitado .cmb-acoes:has(.ultima){gap:3px}
+.deitado .ringue .her .efeito{top:auto;bottom:40px;left:50%;right:auto;translate:-50% 0;max-width:92%;width:max-content;padding:1px 7px;font-size:11px;line-height:1.1}

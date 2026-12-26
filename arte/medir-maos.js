@@ -8,6 +8,8 @@ const PECAS = new Function(fs.readFileSync(path.join(raiz, 'pecas.js'), 'utf8') 
 const CENTRO = { 'feiticeiro-orc-m': [[-103, -158], [103, -158]], 'feiticeiro-orc-f': [[-87, -165], [86, -165]], 'ladino-elfo-f': [[-64, -164], [52, -168]] };
 // braço quase reto: altura do pulso acertada à mão (parte da altura da mão que sobe do punho)
 const PULSO = { 'feiticeiro-anao-m': .72, 'feiticeiro-anao-f': .72, 'feiticeiro-gnomo-m': .72, 'feiticeiro-gnomo-f': .72, 'novato-humano4-f': .68 };
+// Gnomo: a manga termina na diagonal, então o meio do pulso (x, y) é acertado à mão nos dois lados
+const MANGA = { barbaro: [82, -98], feiticeiro: [80, -96], ladino: [79, -100], clerigo: [81, -95], bardo: [87, -104] };
 (async () => {
   const b = await chromium.launch({ headless: true }), R = {}, F = [];
   try {
@@ -41,6 +43,8 @@ const PULSO = { 'feiticeiro-anao-m': .72, 'feiticeiro-anao-f': .72, 'feiticeiro-
         let foto = ''; if (prova) { const k = document.createElement('canvas'); k.width = 300; k.height = 170; const y = k.getContext('2d'); y.fillStyle = '#8a94a0'; y.fillRect(0, 0, 300, 170); res.forEach((q, s) => { const z = 150 / (M.h * .24), ox = (q[3] + q[4]) / 2 - M.h * .12, oy = q[1] - M.h * .08; y.save(); y.beginPath(); y.rect(s * 150, 0, 150, 150); y.clip(); y.drawImage(im, (W / 2 + ox) * e, (CH + oy) * e, M.h * .24 * e, M.h * .24 * e, s * 150, 0, 150, 150); const X = v => s * 150 + (v - ox) * z, Y = v => (v - oy) * z; y.strokeStyle = 'red'; y.lineWidth = 2; y.beginPath(); y.moveTo(X(q[0] - q[2] / 2), Y(q[1])); y.lineTo(X(q[0] + q[2] / 2), Y(q[1])); y.stroke(); y.strokeStyle = '#0ff'; y.lineWidth = 1; y.strokeRect(X(q[3]), Y(q[1]), X(q[4]) - X(q[3]), Y(q[5]) - Y(q[1])); y.restore(); y.fillStyle = q[7]; y.fillRect(s * 150 + 110, 152, 38, 16); }); y.fillStyle = '#fff'; y.font = '12px Arial'; y.fillText(n, 3, 165); foto = k.toDataURL(); }
         return [res, foto];
       }, ['data:image/webp;base64,' + fs.readFileSync(path.join(raiz, 'img/herois-g', n + '.webp')).toString('base64'), M, CENTRO[n], PECAS.L, PECAS.CHAO, n, !!prova, PULSO[n]]);
+      if (n === 'ladino-gnome-m') { const [e, d] = r[0]; r[0][1] = [-e[0], e[1], e[2], -e[4], -e[3], e[5], e[6], d[7]]; } // mão direita encostada na túnica: usa a medida da esquerda
+      const mg = /-gnome-/.test(n) && (n === 'novato-gnome-m' ? [88, -105] : MANGA[n.split('-')[0]]); if (mg) r[0].forEach((q, i) => { q[0] = (i ? 1 : -1) * mg[0]; q[1] = mg[1]; q[2] = 12; q[6] = 0; });
       R[n] = r[0]; F.push(r[1]);
     }
     if (prova) { await p.setViewportSize({ width: 1800, height: 1870 }); await p.setContent('<body style="margin:0;line-height:0;background:#333">' + F.map(f => `<img src="${f}">`).join('')); await p.screenshot({ path: prova }); }

@@ -19,10 +19,10 @@ const PECAS = new Function(fs.readFileSync(path.join(raiz, 'pecas.js'), 'utf8') 
         }
         return r;
       }, ['data:image/webp;base64,' + fs.readFileSync(path.join(raiz, 'img/herois', n + '.webp')).toString('base64'), M.h, PECAS.L, PECAS.A, PECAS.CHAO]);
-      const lar = r => r[1] - r[0];
+      const lar = r => r[1] - r[0], gn = /-gnome-/.test(n), base = gn ? 24 : 34; // o Gnomo tem o tronco mais baixo
       // axila: linha mais alta em que os dois braços aparecem soltos do tronco
-      let ax = 0; for (let k = 44; k <= 66; k++) { const l = L[k]; if (l.length === 3 && lar(l[0]) > 11 && lar(l[2]) > 11) ax = k; }
-      const t = []; for (let k = ax; k >= 34; k -= 2) { const l = L[k], m = l.length === 3 ? l[1] : l.length === 1 ? l[0] : null; if (m && (!t.length || Math.abs(lar(m) - (t[t.length - 1][2] - t[t.length - 1][1])) < 34)) t.push([k, ...m]); }
+      let ax = 0; for (let k = gn ? 28 : 44; k <= (gn ? 50 : 66); k++) { const l = L[k]; if (l.length === 3 && lar(l[0]) > 11 && lar(l[2]) > 11) ax = k; }
+      const t = []; for (let k = ax; k >= base; k -= 2) { const l = L[k], m = l.length === 3 ? l[1] : l.length === 1 ? l[0] : null; if (m && (!t.length || Math.abs(lar(m) - (t[t.length - 1][2] - t[t.length - 1][1])) < 34)) t.push([k, ...m]); }
       // pés: ponto mais baixo e largura de cada um; pernas: uma linha a cada 2%
       const pe = [0, 1].map(s => { let a = 999, z = -999, y = 0; for (let k = 1; k <= 6; k++) for (const q of L[k]) if ((q[0] + q[1] < 0) === !s) { a = Math.min(a, q[0]); z = Math.max(z, q[1]); if (!y) y = k - 1; } return [a, z, y]; });
       const pernas = []; for (let k = 6; k <= 32; k += 2) if (L[k].length === 2) pernas.push([k, ...L[k][0], ...L[k][1]]);

@@ -653,7 +653,7 @@ function confirmarEncanto(i) {
   const c = E.combate; if (!c) return;
   const nao = testar({ t: 'encantar', alvo: i || 0 }), n = E.jog[meu()].mao.length, L = i == null ? c.monstros.map((x, k) => k) : [i];
   abrir(`<h3>🔮 Encantar${L.length > 1 ? ' qual monstro' : ' ' + esc(c.monstros[L[0]].carta.nome)}?</h3>
-  ${nao ? `<p class="motivo">Agora não dá: ${esc(nao)}.</p>` : ''}<p class="sub">Você descarta a mão inteira${n ? ` (${n} ${n > 1 ? 'cartas' : 'carta'})` : ''}, o monstro vai embora e você fica com os tesouros dele, sem ganhar nível.${c.monstros.length > 1 ? ' A luta continua contra os outros.' : ''}</p>
+  ${nao ? `<p class="motivo">Agora não dá: ${esc(nao)}.</p>` : ''}<p class="sub">Você descarta a mão inteira${n ? ` (${n} ${n > 1 ? 'cartas' : 'carta'})` : ''}, o monstro vai embora e você fica com os tesouros dele, sem ganhar nível.${c.monstros.length > 1 ? ' A luta continua contra os outros.' : ''}${Object.values(c.acordo || {}).some(a => a.pede) ? ' O que você prometeu ao ajudante sai desses tesouros.' : ''}</p>
   <div class="op">${nao ? '' : L.map(k => botao(L.length > 1 ? esc(c.monstros[k].carta.nome) : 'Encantar', { t: 'encantar', alvo: k, mid: c.monstros[k].carta.id }, 'pri')).join('')}<button onclick="fechar()">${nao ? 'Fechar' : 'Cancelar'}</button></div>`);
 }
 // ===== Toque no monstro: a carta grande e tudo o que dá para fazer agora =====

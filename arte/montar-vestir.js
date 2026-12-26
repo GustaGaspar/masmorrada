@@ -12,8 +12,12 @@ const CORPOS = {
   'corpo-bardo': ['m', 'f'].flatMap(s => RACAS.map(r => `bardo-${r}-${s}`)),
   'corpo-orc': ['m', 'f'].flatMap(s => ['barbaro', 'feiticeiro', 'ladino', 'clerigo'].map(c => `${c}-orc-${s}`)),
   'corpo-orc2': ['novato-orc-m', 'novato-orc-f', 'bardo-orc-m', 'bardo-orc-f'],
+  'corpo-gnome': ['m', 'f'].flatMap(s => ['barbaro', 'feiticeiro', 'ladino', 'clerigo'].map(c => `${c}-gnome-${s}`)),
+  'corpo-gnome2': ['novato-gnome-m', 'novato-gnome-f', 'bardo-gnome-m', 'bardo-gnome-f'],
   'corpo-racas': ['m', 'f'].flatMap(s => ['elfo', 'anao', 'gnomo', null].map(r => r && `novato-${r}-${s}`)),
 };
+// o Gnomo foi pintado grande na folha: encolhe para ficar mais baixo que o Halfling
+const ESCALA = { 'corpo-gnome': .78, 'corpo-gnome2': .82 };
 // folhas de peças; * = fica só com o maior pedaço
 const PECAS = {
   cabeca: [4, 2, ['Capacete de Panela', 'Bandana do Valentão', 'Coroa de Papelão', 'Chapéu Pontudo', 'Elmo de Chifre', 'Peruca Mágica', 'Tiara de Princesa', '*Galinha']],
@@ -22,6 +26,8 @@ const PECAS = {
   mao2: [6, 1, ['Arco de Folhas', 'Machado Enorme', 'Lança Comprida', 'Taco de Golfe', 'Cajado de Vassoura', 'Marreta de Obra']],
   'pes-extras': [4, 3, ['Chinelo Veloz', 'Botas de Pisar Forte', 'Pantufa de Dragão', 'Botas de Mola', 'Joelheiras do Carisma', 'Amuleto da Sorte', 'Anel Bonitinho', 'Escada Dobrável', 'Pônei de Guerra', 'Canhão de Confete', 'Carrinho de Mão Blindado', 'Mochila']],
   'corpo-orc2': [4, 2, ['', '', '', '', 'Vaqueiro do Sertão', 'Motoboy Paulista', 'Vó Mineira', 'Segurança de Trio Elétrico']],
+  'corpo-gnome2': [4, 2, ['', '', '', '', 'Gorro de Jardim', 'Ombreira de Pneu', 'Avental de Cozinheiro', 'Violão Desafinado']],
+  'pecas-novas': [4, 3, ['Regador de Combate', 'Tacape de Osso', 'Galochas de Jardineiro', 'Colar de Dentes', 'Meia na Cabeça', 'Auréola de Arame', 'Chapéu de Sofrência', 'Sapatilha de Folha', '', '', 'Barba de Aço', 'Bigode Postiço']],
   montarias: [3, 2, ['Jegue Turbinado', 'Búfalo de Marajó', 'Boi de Parintins', 'Buggy das Dunas', 'Ema de Brasília', '']],
   estagiario: [1, 1, ['Estagiário sem Bolsa']],
 };
@@ -75,18 +81,18 @@ const grava = (rel, d) => { const f = path.join(raiz, 'img', rel); fs.mkdirSync(
     });
     const corpos = {}, pecas = {};
     for (const [f, L] of Object.entries(CORPOS)) {
-      const R = await p.evaluate(async ([u, W, H, C]) => (await separa(u, 4, 2, [])).map(([k, d]) => {
-        limpa(k); const w = k.width, h = k.height, op = (x, y) => d[(y * w + x) * 4 + 3] > 120;
+      const R = await p.evaluate(async ([u, W, H, C, es]) => (await separa(u, 4, 2, [])).map(([k, d]) => {
+        limpa(k); if (es) { const [z, y] = tela(Math.round(k.width * es), Math.round(k.height * es)); y.drawImage(k, 0, 0, z.width, z.height); k = z; d = y.getImageData(0, 0, z.width, z.height).data; } const w = k.width, h = k.height, op = (x, y) => d[(y * w + x) * 4 + 3] > 120;
         // meio do corpo pelas pernas; mãos = parte de baixo do braço, a mais de fora
         let a = w, z = 0; for (let y = h * .8 | 0; y < h; y++) for (let x = 0; x < w; x++) if (op(x, y)) { a = Math.min(a, x); z = Math.max(z, x); }
         const cx = (a + z) / 2, r = h * .047; let e = w, dd = 0; for (let y = h * .3 | 0; y < h * .7; y++) for (let x = 0; x < w; x++) if (op(x, y)) { e = Math.min(e, x); dd = Math.max(dd, x); }
-        const mao = s => { const x = Math.round(s < 0 ? e + r * .9 : dd - r * .9); let y = h * .72 | 0; while (y > h * .35 && !op(x, y)) y--; return [x - cx, y - r - h]; };
+        const mao = s => { const x = Math.round(s < 0 ? e + r * .9 : dd - r * .9); let y = h * (es ? .84 : .72) | 0; while (y > h * .35 && !op(x, y)) y--; return [x - cx, y - r - h]; };
         const [c, x] = tela(W, H); x.drawImage(k, Math.round(W / 2 - cx), C - h);
         // larguras do corpo a cada 5% da altura, de baixo para cima
         const lg = Array.from({ length: 20 }, (_, i) => { const y = Math.min(h - 1, h - 1 - Math.round(h * i / 20)); let l = cx | 0, r2 = l; if (!op(l, y)) return 0; while (l > 0 && op(l - 1, y)) l--; while (r2 < w - 1 && op(r2 + 1, y)) r2++; return r2 - l; });
-        const lado = h > 260 ? h * .34 : h * .46, [rt, q] = tela(144, 144); q.drawImage(k, cx - lado / 2, -lado * .1, lado, lado, 0, 0, 144, 144);
+        const lado = es ? h * .5 : h > 260 ? h * .34 : h * .46, [rt, q] = tela(144, 144); q.drawImage(k, cx - lado / 2, -lado * .1, lado, lado, 0, 0, 144, 144);
         return [sai(c, .9), { h, pe: z - a, e: mao(-1), d: mao(1), lg }, sai(rt, .88)];
-      }), [b64(f), LARG, ALT, CHAO]);
+      }), [b64(f), LARG, ALT, CHAO, ESCALA[f]]);
       R.forEach(([img, m, rt], i) => { if (!L[i]) return; for (const k of ['e', 'd']) m[k] = m[k].map(Math.round); corpos[L[i]] = m; grava(`herois/${L[i]}.webp`, img); grava(`herois/${L[i]}-r.webp`, rt); });
     }
     for (const [f, [nc, nl, L]] of Object.entries(PECAS)) {

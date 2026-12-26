@@ -21,9 +21,17 @@ const Vestir = (() => {
     'barbaro-orc-f': [-25, 26, 89.5, -23, 25, 75.5, 75], 'feiticeiro-orc-f': [-25, 26, 89.5, -23, 25, 75.5, 75], 'ladino-orc-f': [-25, 26, 89.5, -23, 25, 76, 75.5], 'clerigo-orc-f': [-24, 27, 89.5, -23, 26, 75.5, 75],
     'novato-orc-m': [-28, 28, 92, -28, 28, 77.5, 76], 'novato-orc-f': [-30, 30, 89.5, -26, 27, 74.5, 73], 'bardo-orc-m': [-30, 30, 92, -29, 29, 78, 78], 'bardo-orc-f': [-29, 29, 89.5, -27, 26, 74.5, 74],
   });
+  // Gnomo: cabeça grande e pernas curtas
+  Object.assign(ROSTO, {
+    'barbaro-gnome-m': [-43, 45, 83.5, -40, 42, 58, 57], 'feiticeiro-gnome-m': [-43, 45, 83.5, -40, 42, 58, 57], 'ladino-gnome-m': [-43, 45, 83.5, -40, 42, 57, 58], 'clerigo-gnome-m': [-41, 42, 88, -42, 43, 62.5, 62], 'novato-gnome-m': [-43, 43, 88.5, -42, 42, 62, 61], 'bardo-gnome-m': [-43, 44, 88.5, -42, 42, 62, 61.5],
+    'barbaro-gnome-f': [-49, 50, 83.5, -44, 46, 58, 57], 'feiticeiro-gnome-f': [-49, 50, 83.5, -44, 46, 58, 57], 'ladino-gnome-f': [-49, 50, 83.5, -44, 46, 57.5, 58], 'clerigo-gnome-f': [-49, 50, 83.5, -44, 46, 58, 57], 'novato-gnome-f': [-52, 52, 87, -44, 45, 62.5, 61], 'bardo-gnome-f': [-51, 53, 87, -44, 45, 62.5, 62],
+  });
   // altura do cinto, para a barra das roupas curtas
   const CINTO = { barbaro: [52, 54, 45, 46, 54, 57, 47, 48], feiticeiro: [51, 54, 44, 46, 54, 57, 43, 46], ladino: [47, 52, 41, 43, 53, 55, 43, 46], clerigo: [44, 53, 45, 45, 53, 57, 45, 47], novato: [44, 52, 42, 43, 50, 56, 45, 44], bardo: [48, 54, 43, 45, 53, 56, 45, 46] };
   const CINTO_ORC = { barbaro: [50, 50], feiticeiro: [51, 52], ladino: [51, 51], clerigo: [51, 52], novato: [47, 49], bardo: [48, 50] };
+  const CINTO_GNOME = { barbaro: [33, 36], feiticeiro: [35, 36], ladino: [35, 36], clerigo: [36, 36], novato: [37, 40], bardo: [40, 38] };
+  const BARBA_GNOME = { barbaro: [[45, 72], [46, 63], [38, 56], [22, 51], [0, 48.5]], novato: [[52, 78], [51, 66], [42, 58], [24, 53], [0, 50]], bardo: [[51, 76], [50, 66], [38, 61], [18, 58.5], [0, 57.5]] };
+  BARBA_GNOME.feiticeiro = BARBA_GNOME.barbaro;
   const BARBA = [[40, 84], [46, 76], [43, 69.5], [29, 65], [10, 62.5], [5, 56]];
   // chapéus: aba (esq, dir), linha que encosta na testa, folga, giro, sobe (parte do espaço até o topo), fechado, buraco onde entra a cabeça
   const CABECA = {
@@ -32,6 +40,8 @@ const Vestir = (() => {
     'Coroa de Papelão': { a: .045, b: .88, y: .77, k: .98, g: -4, sobe: .34, furo: [[.05, .8], [.12, .755], [.3, .755], [.5, .775], [.7, .83], [.86, .915], [.86, 1], [.04, 1]] },
     'Chapéu Pontudo': { a: .27, b: .73, y: .86, k: 1.05, max: 1.5, g: -2, fecha: 1, furo: [[.24, .875], [.35, .855], [.5, .85], [.65, .865], [.76, .89], [.76, 1], [.24, 1]] },
     'Elmo de Chifre': { a: .175, b: .795, y: .88, k: 1.12, g: 0, fecha: 1 },
+    'Gorro de Jardim': { a: .2, b: .785, y: .79, k: 1.1, g: 0, fecha: 1, furo: [[.07, .92], [.13, .86], [.2, .83], [.25, .81], [.37, .78], [.49, .772], [.62, .78], [.74, .81], [.8, .83], [.87, .86], [.93, .92], [.93, 1.01], [.07, 1.01]] },
+    'Chapéu de Sofrência': { a: .21, b: .73, y: .87, k: 1.16, g: 0, fecha: 1 },
     'Tiara de Princesa': { a: .03, b: .96, y: .76, k: 1, g: 0, sobe: .3 },
   };
   // roupas: linhas [altura na peça, lado esq, lado dir] em gola, axila, cintura e barra; furo = parte de dentro, que fica atrás do corpo
@@ -44,12 +54,19 @@ const Vestir = (() => {
     'Túnica Sagrada': { l: [[.085, .22, .78], [.26, .23, .77], [.44, .24, .77], [.97, .08, .92]], longo: 14, saia: 1.45, furo: [[.38, -.01], [.62, -.01], [.62, .055], [.52, .1], [.5, .115], [.47, .1], [.38, .055]] },
     'Colete de Couro Velho': { l: [[.1, .06, .94], [.42, .09, .93], [.62, .1, .92], [.95, .05, .95]], furo: [[.3, -.01], [.7, -.01], [.69, .09], [.6, .16], [.57, .26], [.52, .3], [.49, .24], [.42, .15], [.32, .09]] },
   };
+  // reto = a altura da peça não estica: cada linha cai na proporção certa entre a gola e a barra
+  Object.assign(TRONCO, {
+    'Avental de Cozinheiro': { l: [[.05, .13, .84], [.3, .13, .84], [.55, .06, .94], [.97, .03, .97]], longo: 20, reto: 1 },
+    'Ombreira de Pneu': { l: [[.16, .09, .74], [.5, .09, .76], [.6, .01, .9], [.98, .03, .88]], reto: 1, furo: [[.19, .66], [.22, .6], [.45, .575], [.7, .6], [.73, .66], [.62, .715], [.45, .73], [.28, .715]] },
+  });
   const CAPA = [[.5, .05], [.36, .11], [.32, .19], [.38, .235], [.44, .28], [.45, .45], [.42, 1.02], [.58, 1.02], [.55, .45], [.56, .28], [.62, .235], [.68, .19], [.64, .11]];
   const PERUCA = [[.3, .42], [.5, .425], [.69, .42], [.7, .55], [.69, .68], [.66, .8], [.68, 1.01], [.32, 1.01], [.34, .8], [.3, .68], [.29, .55]];
   // calçados: linhas do pé esquerdo (o direito é espelhado), altura do cano e por onde a perna entra
   const PES = {
     'Botas de Pisar Forte': { l: [[.06, .18, .48], [.5, .22, .48], [.74, .02, .48], [.97, .01, .48]], alt: 1.45, folga: 5, furo: [[.19, .1], [.19, -.01], [.475, -.01], [.47, .09], [.34, .13]] },
     'Pantufa de Dragão': { l: [[.12, .16, .46], [.45, .02, .48], [.97, .03, .46]], alt: 1.12, folga: 6, cano: 9, furo: [[.19, .33], [.18, .2], [.2, -.01], [.42, -.01], [.43, .2], [.42, .32], [.31, .35]] },
+    'Galochas de Jardineiro': { l: [[.05, .165, .465], [.5, .19, .455], [.75, .03, .455], [.97, .01, .45]], alt: 1.45, folga: 5, furo: [[.17, .09], [.17, -.01], [.47, -.01], [.46, .08], [.32, .12]] },
+    'Sapatilha de Folha': { l: [[.05, .2, .46], [.4, .1, .47], [.7, .01, .46], [.97, .05, .38]], alt: .8, folga: 4, cano: 3, furo: [[.17, .42], [.2, .15], [.3, .03], [.42, .05], [.43, .25], [.39, .42], [.28, .46]] },
     'Botas de Mola': { l: [[.06, .16, .46], [.4, .2, .46], [.6, .01, .465], [.73, .01, .465]], alt: 1.3, folga: 5, mola: 1, furo: [[.17, .11], [.17, -.01], [.46, -.01], [.455, .1], [.32, .14]] },
   };
   // itens de mão: altura, onde a mão pega (x, y na peça), jeito de segurar, giro extra, engrossa
@@ -58,6 +75,7 @@ const Vestir = (() => {
     'Espada de Isopor': [195, .5, .87, 'cabo'], 'Frigideira de Combate': [175, .5, .8, 'cabo'], 'Escudo de Tampa de Lixo': [155, .425, .5, 'braco'], 'Varinha Rachada': [180, .56, .8, 'cabo'], 'Adaga Sorrateira': [165, .53, .8, 'cabo'], 'Martelo de Forja': [180, .5, .78, 'cabo'],
     'Estilingue de Bolso': [125, .48, .8, 'cabo'], 'Vela Abençoada': [135, .9, .72, 'asa'], 'Bengala do Cavalheiro': [0, .5, .3, 'vara', 3, 1.25], 'Rolo de Macarrão': [180, .5, .91, 'cabo'], 'Guarda-Chuva Pontudo': [200, .53, .83, 'cabo'], 'Bumerangue': [130, .72, .82, 'cabo', -24],
     'Arco de Folhas': [290, .47, .5, 'vara'], 'Machado Enorme': [345, .5, .64, 'cabo'], 'Lança Comprida': [385, .15, .58, 'vara', 3], 'Taco de Golfe': [0, .8, .9, 'taco', 0, 1.7], 'Cajado de Vassoura': [345, .52, .6, 'vara', 4], 'Marreta de Obra': [330, .5, .66, 'cabo'],
+    'Tacape de Osso': [215, .48, .84, 'cabo'], 'Regador de Combate': [150, .6, .05, 'asa'], 'Violão Desafinado': [265, .5, .27, 'vara'],
   };
   // mãos pintadas: escala pela largura da mão, pulso (x, y), por onde passa o cabo (x, y), ângulo do cabo, parte que fica na frente e dedo do anel (x, y, giro)
   const PEGADA = {
@@ -109,7 +127,7 @@ const Vestir = (() => {
     const S = 130, LT = PECAS.L + S * 2, AT = PECAS.A + S, cx = LT / 2, chao = PECAS.CHAO + S, tam = Math.pow(h / 330, .6);
     const tem = n => eq.some(k => k.nome === n) && P[n], de = s => eq.filter(k => k.slot === s && P[k.nome]).map(k => k.nome), prop = n => P[n].height / P[n].width;
     const pes = de('pes'), larPe = Math.max(md.pe[0][1] - md.pe[0][0], md.pe[1][1] - md.pe[1][0]), mola = pes.includes('Botas de Mola'), altMola = larPe * 1.3 / .67, sobe = mola ? altMola * .25 : 0;
-    const Y = f => chao - sobe - h * f / 100, X = v => cx + v, meio = (cabE + cabD) / 2, cinto = raca === 'orc' ? CINTO_ORC[cl][sx === 'f' ? 1 : 0] : CINTO[cl][(sx === 'f' ? 4 : 0) + ['humano', 'elfo', 'anao', 'gnomo'].indexOf(raca)];
+    const Y = f => chao - sobe - h * f / 100, X = v => cx + v, meio = (cabE + cabD) / 2, cinto = raca === 'orc' ? CINTO_ORC[cl][sx === 'f' ? 1 : 0] : raca === 'gnome' ? CINTO_GNOME[cl][sx === 'f' ? 1 : 0] : CINTO[cl][(sx === 'f' ? 4 : 0) + ['humano', 'elfo', 'anao', 'gnomo'].indexOf(raca)];
     // lados do tronco numa altura qualquer
     const T = md.t.length ? md.t : [[50, -42, 34], [42, -52, 42], [35, -53, 50]], lados = f => { if (f >= T[0][0]) return [T[0][1], T[0][2]]; for (let i = 1; i < T.length; i++) if (f >= T[i][0]) { const a = T[i - 1], b = T[i], t = (a[0] - f) / (a[0] - b[0]); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; } const z = T[T.length - 1]; return [z[1], z[2]]; };
     const pernas = f => md.pernas.reduce((a, b) => !a || Math.abs(b[0] - f) < Math.abs(a[0] - f) ? b : a, null), axila = Math.max(T[0][0], gola - 21), chapeus = de('cabeca'), fecha = chapeus.some(n => CABECA[n] && CABECA[n].fecha), capa = tem('Capa da Sombra');
@@ -119,6 +137,36 @@ const Vestir = (() => {
     xc.drawImage(corpo0, S, S - sobe, PECAS.L, PECAS.A); xc.restore();
     const [B, b] = tela(LT, AT, E), atras = f => { b.globalCompositeOperation = 'destination-over'; f(); b.globalCompositeOperation = 'source-over'; };
     b.drawImage(corpo, 0, 0, LT, AT);
+    // meia: cobre a cabeça inteira e deixa ver o rosto por baixo do tecido; a cabeça é acertada antes das roupas e o tecido vem depois delas
+    let panoMeia, fundoMeia, topoMeia;
+    if (tem('Meia na Cabeça')) {
+      const n = 'Meia na Cabeça', mR = (rosE + rosD) / 2;
+      const larg = (rosD - rosE) * .5 * 1.32, topo = Y(99.5), base = Y(queixo - 2.5), L = [[.27, .06, .94, topo, X(mR - larg), X(mR + larg)], [.95, .16, .84, base, X(mR - larg * .82), X(mR + larg * .82)]], [k, xk] = tela(LT, AT, E); moldar(xk, P[n], L);
+      const I = xk.getImageData(0, 0, k.width, k.height), D = I.data, [mk, xm] = tela(LT, AT, E); xm.drawImage(k, 0, 0, LT, AT);
+      for (let o = 0; o < D.length; o += 4) if (D[o + 3]) { const luz = D[o] + D[o + 1] + D[o + 2], no = (o / 4 / k.width) / E < topo + 2; if (!no && luz > 200) D[o + 3] *= .62; } xk.putImageData(I, 0, 0);
+      // cabelo e orelhas somem para dentro da meia
+      const [c, xc2] = tela(LT, AT, E); xc2.drawImage(B, 0, 0, LT, AT); xc2.globalCompositeOperation = 'destination-in'; xc2.drawImage(mk, 0, 0, LT, AT);
+      // o capuz verde do Ladrão fica; o que é cabelo, orelha ou pele fora da meia sai
+      const ate = Math.round((raca === 'anao' && sx === 'm' ? base - 3 : Y(cl === 'ladino' ? queixo + (gola - 7 - queixo) * (raca === 'orc' ? .05 : .45) : queixo + (testa - queixo) * .12)) * E), G = b.getImageData(0, 0, LT * E, ate), H = G.data, larG = LT * E, verde = new Uint8Array(larG * ate);
+      if (cl === 'ladino') {
+        const vd = q => { const o = q * 4, r = H[o], g = H[o + 1], t = r + g + H[o + 2]; return H[o + 3] > 150 && g > r * 1.12 && t < 300 && t > 45; };
+        for (let q = raca === 'orc' ? Math.round(Y(queixo + 5) * E) * larG : 0; q < verde.length; q++) if (vd(q)) { let z = 0; for (let v = -3; v <= 3; v += 3) for (let u = -3; u <= 3; u += 3) z += vd(q + v * larG + u); if (z > 5) for (let v = -5; v <= 5; v++) for (let u = -5; u <= 5; u++) { const t = q + v * larG + u; if (t >= 0 && t < verde.length) verde[t] = 1; } }
+      }
+      // pontinhos soltos, que não encostam no capuz, também saem
+      const fila = [], liga = q => { if (verde[q] === 1 && H[q * 4 + 3] > 20) { verde[q] = 2; fila.push(q); } };
+      for (let q = verde.length - larG; q < verde.length; q++) liga(q);
+      while (fila.length) { const q = fila.pop(); liga(q - 1); liga(q + 1); liga(q - larG); liga(q + larG); }
+      // buraco entre os dois lados do capuz vira a sombra de dentro dele
+      for (let y = 0; y < ate; y++) { let e = -1, d = -1; const l = y * larG; for (let x = 0; x < larG; x++) if (verde[l + x] === 2) { if (e < 0) e = x; d = x; } const c = X(mR) * E, dentro = e >= 0 && e < c && d > c; for (let x = 0; x < larG; x++) if (verde[l + x] !== 2) { const o = (l + x) * 4; if (dentro && x > e && x < d) { H[o] = 18; H[o + 1] = 34; H[o + 2] = 24; H[o + 3] = 255; } else H[o + 3] = 0; } }
+      b.putImageData(G, 0, 0); b.drawImage(c, 0, 0, LT, AT);
+      panoMeia = k; fundoMeia = mk; topoMeia = topo - (base - topo) * .3;
+      // o rabo de cavalo da Orc desce atrás do ombro: sai o que estiver para fora do verde
+      if (raca === 'orc' && sx === 'f') {
+        const A = Math.round(h * .16 * E), G = b.getImageData(0, ate, larG, A), H = G.data, vd = o => H[o + 3] > 150 && H[o + 1] > H[o] * 1.12 && H[o] + H[o + 1] + H[o + 2] > 60;
+        for (let y = 0; y < A; y++) { const l = y * larG; let e = 0; while (e < larG && !(vd((l + e) * 4) && vd((l + e + 3) * 4) && vd((l + e + 6) * 4))) e++; for (let x = 0; x < e - 5; x++) H[(l + x) * 4 + 3] = 0; }
+        b.putImageData(G, 0, ate);
+      }
+    }
     // apaga de um retângulo só o que é cor de pele, com a linha preta em volta
     const apagaPele = (x, y, w, a, cor, topo, raio, luz = .3, dif = .16) => {
       const x0 = Math.round(x * E), y0 = Math.round(y * E), W = Math.round(w * E), A = Math.round(a * E), I = b.getImageData(x0, y0, W, A), D = I.data, c = [1, 3, 5].map(j => parseInt(cor.slice(j, j + 2), 16)), sc = c[0] + c[1] + c[2];
@@ -126,8 +174,19 @@ const Vestir = (() => {
       const [mk, xm] = tela(W, A); xm.putImageData(I, 0, 0); b.save(); b.beginPath(); b.rect(x - 10, topo, w + 20, a + 14); b.clip(); b.globalCompositeOperation = 'destination-out';
       for (let r = 0; r <= raio; r += 2) for (let j = 0; j < 12; j++) b.drawImage(mk, x0 / E + r * Math.cos(j * Math.PI / 6), y0 / E + r * Math.sin(j * Math.PI / 6), W / E, A / E); b.restore();
     };
+    // manga em diagonal (Gnomo): em cada coluna sobe pela pele da mão até a linha preta, e a barra da manga fica inteira
+    const soltaManga = (x, w, y, a, cor) => {
+      const x0 = Math.round(x * E), y0 = Math.round(y * E), W = Math.round(w * E), A = Math.round(a * E), I = b.getImageData(x0, y0, W, A), D = I.data, sc = [1, 3, 5].reduce((t, j) => t + parseInt(cor.slice(j, j + 2), 16), 0), f = 10 * E, ini = [];
+      const pele = o => { const s = D[o] + D[o + 1] + D[o + 2], r = (D[o] - D[o + 1]) / s; return D[o + 3] > 200 && s > sc * .5 && r > .085 && r < .25; };
+      for (let u = 0; u < W; u++) { ini[u] = -1; let v = A - 1; while (v >= 0 && !pele((v * W + u) * 4) && (v > A - 14 * E || D[(v * W + u) * 4 + 3] < 200 || D[(v * W + u) * 4] + D[(v * W + u) * 4 + 1] + D[(v * W + u) * 4 + 2] < 130)) v--; while (v >= 0 && pele((v * W + u) * 4)) ini[u] = v--; }
+      for (let u = 0; u < W; u++) { let v = ini[u]; for (let t = 1; v < 0 && t <= f; t++) v = Math.max(ini[u - t] || -1, ini[u + t] || -1); if (v < 0) continue;
+        // linha preta com o vazio em cima é contorno da mão antiga, não barra da manga
+        for (let z = v; z >= 0 && z > v - 12 * E; z--) { const o = (z * W + u) * 4; if (D[o + 3] < 60) { v = z; break; } if (D[o + 3] > 200 && D[o] + D[o + 1] + D[o + 2] > 130) break; }
+        for (; v < A; v++) D[(v * W + u) * 4 + 3] = 0; }
+      b.putImageData(I, x0, y0);
+    };
     // calçados: um para cada pé
-    const manto = /(feiticeiro|clerigo)-orc/.test(nome);
+    const manto = /(feiticeiro|clerigo)-orc/.test(nome), saiote = /(feiticeiro|clerigo)-gnome/.test(nome); // saiote: a túnica cobre o cano da bota
     for (const n of pes) for (const s of [0, 1]) {
       const [e, d, yb] = md.pe[s], lar = larPe, bx = s ? 1 : -1, q = PES[n], chaoPe = Y(yb) + 2;
       if (!q) { // chinelo: pé descalço na cor da pele, com a barra da calça por cima do tornozelo
@@ -149,22 +208,29 @@ const Vestir = (() => {
       const lado = im => { const [c, x] = tela(im.width, im.height); x.beginPath(); x.rect(s ? im.width * .49 : 0, 0, im.width * (s ? .51 : .49), im.height); x.clip(); x.drawImage(im, 0, 0); return c; };
       const furo = q.furo && (s ? q.furo.map(([u, v]) => [1 - u, v]) : q.furo), fr = lado(frente(n + s, P[n], furo));
       // o sapato antigo some embaixo do novo
-      b.save(); b.globalCompositeOperation = 'destination-out'; b.beginPath(); b.rect(s ? cx : 0, chaoPe - alt * .62, cx, alt); b.fill(); b.restore();
+      b.save(); b.globalCompositeOperation = 'destination-out'; b.beginPath(); b.rect(s ? cx : 0, chaoPe - (saiote ? h * .055 : alt * .62), cx, alt); b.fill(); b.restore();
+      if (saiote) { atras(() => { b.save(); b.beginPath(); b.rect(0, Y(9), LT, AT); b.clip(); moldar(b, lado(P[n]), L); b.restore(); }); continue; }
       atras(() => moldar(b, lado(P[n]), L)); moldar(b, fr, L);
     }
-    const joelho = () => { const n = 'Joelheiras do Carisma'; if (!tem(n)) return; let m; const im = P[n], lg = de('armadura').some(k => TRONCO[k].longo) ? null : pernas(26), ok = lg && lg[0] >= 14, _m = Math.max(...pes.map(k => PES[k] ? 22 : 0), ok ? lg[0] : 26), ult = md.pernas[md.pernas.length - 1][0], barraM = pes.some(k => PES[k]) || manto || de('armadura').some(k => TRONCO[k].longo) ? 0 : cl === 'feiticeiro' ? ult : cl === 'clerigo' && raca !== 'gnomo' ? 22 : 0, [volta, xv] = tela(LT, AT, E); m = _m; if (barraM) { m = barraM - 5; xv.drawImage(B, 0, 0, LT, AT); } for (const s of [0, 1]) { const [e, d] = ok ? (s ? [lg[3], lg[4]] : [lg[1], lg[2]]) : (s ? [md.pe[1][0] - 4, md.pe[1][0] + 34] : [md.pe[0][1] - 34, md.pe[0][1] + 4]), w = Math.min(d - e + 8, h * .125), a = w * 1.25; b.drawImage(im, s ? im.width * .53 : 0, 0, im.width * .47, im.height, X((e + d) / 2) - w / 2, Y(m) - a / 2, w, a); } if (barraM) { b.save(); b.beginPath(); b.rect(0, 0, LT, Y(barraM + 1.2)); b.clip(); b.drawImage(volta, 0, 0, LT, AT); b.restore(); } };
+    const joelho = () => { const n = 'Joelheiras do Carisma'; if (!tem(n)) return; let m; const im = P[n], lg = de('armadura').some(k => (TRONCO[k] || {}).longo) ? null : pernas(26), ok = lg && lg[0] >= 14, _m = Math.max(...pes.map(k => PES[k] ? 22 : 0), ok ? lg[0] : 26), ult = md.pernas[md.pernas.length - 1][0], barraM = pes.some(k => PES[k]) || manto || de('armadura').some(k => (TRONCO[k] || {}).longo) ? 0 : cl === 'feiticeiro' ? ult : cl === 'clerigo' && raca !== 'gnomo' ? 22 : 0, [volta, xv] = tela(LT, AT, E); m = _m; if (barraM) { m = barraM - 5; xv.drawImage(B, 0, 0, LT, AT); } for (const s of [0, 1]) { const [e, d] = ok ? (s ? [lg[3], lg[4]] : [lg[1], lg[2]]) : (s ? [md.pe[1][0] - 4, md.pe[1][0] + 34] : [md.pe[0][1] - 34, md.pe[0][1] + 4]), w = Math.min(d - e + 8, h * .125), a = w * 1.25; b.drawImage(im, s ? im.width * .53 : 0, 0, im.width * .47, im.height, X((e + d) / 2) - w / 2, Y(m) - a / 2, w, a); } if (barraM) { b.save(); b.beginPath(); b.rect(0, 0, LT, Y(barraM + 1.2)); b.clip(); b.drawImage(volta, 0, 0, LT, AT); b.restore(); } };
     // roupas do tronco
     for (const n of de('armadura')) {
-      const q = TRONCO[n], fr = frente(n, P[n], q.furo), barra = q.longo || cinto - 5, cint = Math.max(barra + 3, Math.min(axila - 4, cinto + 2)), g = 4, [ae, ad] = lados(axila), [ce, cd] = lados(cint), be = lados(Math.max(barra, 34)), mb = (be[0] + be[1]) / 2, lb = q.saia ? Math.max(Math.min((ad - ae) * q.saia, md.pe[1][1] - md.pe[0][0] + 26), be[1] - be[0] + 16) / 2 : 0;
-      const alvo = [[gola + (q.sobe || 0), ae - g, ad + g], [axila, ae - g, ad + g], [cint, ce - g, cd + g], [barra, ...(q.saia ? [mb - lb, mb + lb] : [be[0] - g, be[1] + g])]], L = q.l.map((l, i) => [...l, Y(alvo[i][0]), X(alvo[i][1]), X(alvo[i][2])]);
+      if (!TRONCO[n]) continue;
+      const q = TRONCO[n], fr = frente(n, P[n], q.furo), barra = q.longo || cinto - 5, cint = Math.max(barra + 3, Math.min(axila - 4, cinto + 2)), g = 4, [ae, ad] = lados(axila), [ce, cd] = lados(cint), be = lados(Math.max(barra, raca === 'gnome' ? 24 : 34)), mb = (be[0] + be[1]) / 2, lb = q.saia ? Math.max(Math.min((ad - ae) * q.saia, md.pe[1][1] - md.pe[0][0] + 26), be[1] - be[0] + 16) / 2 : 0;
+      const alvo = [[gola + (q.sobe || 0), ae - g, ad + g], [axila, ae - g, ad + g], [cint, ce - g, cd + g], [barra, ...(q.saia ? [mb - lb, mb + lb] : [be[0] - g, be[1] + g])]], L = q.l.map((l, i) => {
+        if (!q.reto) return [...l, Y(alvo[i][0]), X(alvo[i][1]), X(alvo[i][2])];
+        const f = gola + (barra - gola) * (l[0] - q.l[0][0]) / (q.l[3][0] - q.l[0][0]), [e, d] = f > axila ? [ae, ad] : lados(Math.max(f, raca === 'gnome' ? 24 : 34)); return [...l, Y(f), X(e - g), X(d + g)];
+      });
       if (q.furo) atras(() => moldar(b, P[n], L)); moldar(b, fr, L);
     }
     if (tem('Amuleto da Sorte')) { const n = 'Amuleto da Sorte', [ae, ad] = lados(axila), w = Math.max(56, (ad - ae) * .62); b.drawImage(P[n], X((ae + ad) / 2) - w / 2, Y(gola + 1), w, w * prop(n)); }
+    if (tem('Colar de Dentes')) { const n = 'Colar de Dentes', [ae, ad] = lados(axila), w = Math.max(62, (ad - ae) * .9); b.drawImage(P[n], X((ae + ad) / 2) - w / 2, Y(gola + 2), w, w * prop(n)); }
     // rosto e barba voltam para a frente da roupa
-    if (de('armadura').length || tem('Amuleto da Sorte')) {
+    if (de('armadura').length || tem('Amuleto da Sorte') || tem('Colar de Dentes')) {
       b.save(); b.beginPath(); const mR = (rosE + rosD) / 2, mj = queixo + (testa - queixo) * .36;
       b.moveTo(X(rosE), Y(testa)); b.lineTo(X(rosE), Y(mj)); b.quadraticCurveTo(X(rosE + 4), Y(queixo + 1), X(mR), Y(queixo - .6)); b.quadraticCurveTo(X(rosD - 4), Y(queixo + 1), X(rosD), Y(mj)); b.lineTo(X(rosD), Y(testa)); b.closePath();
       if (raca === 'anao' && sx === 'm') { const k = cl === 'clerigo' ? 1.1 : 1, z = cl === 'feiticeiro' ? BARBA.slice(0, 5) : BARBA; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(-u * k), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(u * k), Y(v))); b.closePath(); }
+      if (raca === 'gnome' && sx === 'm' && BARBA_GNOME[cl]) { const z = BARBA_GNOME[cl]; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(mR - u), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(mR + u), Y(v))); b.closePath(); }
       b.clip(); b.drawImage(corpo, 0, 0, LT, AT); b.restore();
     }
     if (capa) {
@@ -172,9 +238,14 @@ const Vestir = (() => {
       atras(() => moldar(b, P[n], L)); moldar(b, frente(n, P[n], CAPA), L);
     }
     joelho();
+    // barba de aço: a boca da peça fica na boca do rosto
+    const mR = (rosE + rosD) / 2, boca = queixo + (testa - queixo) * (sx === 'm' ? -.06 : .2);
+    if (tem('Barba de Aço')) { const n = 'Barba de Aço', [ae, ad] = lados(axila), w = Math.max((rosD - rosE) * 1.5, (ad - ae) * .9), a = w * prop(n); b.drawImage(P[n], X(mR) - w / 2, Y(boca) - a * .26, w, a); }
     // cabeça: peruca, chapéus e galinha
     let alto = Y(99);
     chapeus.forEach((n, i) => {
+      if (n === 'Meia na Cabeça') { b.drawImage(panoMeia, 0, 0, LT, AT); atras(() => b.drawImage(fundoMeia, 0, 0, LT, AT)); alto = Math.min(alto, topoMeia); return; }
+      if (n === 'Auréola de Arame') { const w = (cabD - cabE) * 1.2, a = w * prop(n), y = Y(99.5) - w * .24 - a * .15; atras(() => b.drawImage(P[n], X(meio) - w * .53, y, w, a)); alto = Math.min(alto, y); return; }
       if (n === 'Peruca Mágica') {
         const lar = rosD - rosE, L = [[.44, .29, .7, Y(testa - 1), X(rosE - 2), X(rosD + 2)], [.77, .29, .7, Y(queixo - 1), X(rosE - 2), X(rosD + 2)]];
         b.save(); b.globalCompositeOperation = 'destination-out'; b.fillRect(X(meio) - lar * 1.6, 0, lar * 3.2, Y(testa + 3)); b.restore();
@@ -182,10 +253,11 @@ const Vestir = (() => {
       }
       const q = CABECA[n], lar = Math.min(cabD - cabE, q.max ? 72 : 999) * (raca === 'orc' ? 1.2 : 1), w = lar * q.k / (q.b - q.a), a = w * prop(n), yb = Y(testa + (q.sobe ? (99 - testa) * q.sobe : 0) - (raca === 'orc' ? 1 : 0) + (raca === 'gnomo' && n === 'Elmo de Chifre' ? 2.5 : 0)) - i * h * .075, gi = q.g * Math.PI / 180;
       const poe = im => { b.save(); b.translate(X(meio), yb); b.rotate(gi); b.drawImage(im, -w * (q.a + q.b) / 2, -a * q.y, w, a); b.restore(); };
-      if (q.fecha && !i) { b.save(); b.globalCompositeOperation = 'destination-out'; const mw = n === 'Chapéu Pontudo' ? w : w * (q.b - q.a) / 2 - 1, my = yb - h * .012; b.beginPath(); [[-mw, my], [-mw, my - h * .035], [-mw - 26, my + h * .03], [-mw - 90, my + h * .16], [-LT, -AT], [LT, -AT], [mw + 90, my + h * .16], [mw + 26, my + h * .03], [mw, my - h * .035], [mw, my]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(meio) + u, v)); b.fill(); b.restore(); }
+      if (q.fecha && !i) { b.save(); b.globalCompositeOperation = 'destination-out'; const mw = n === 'Chapéu Pontudo' ? w : n === 'Gorro de Jardim' ? w * .2 : w * (q.b - q.a) / 2 - 1, my = yb - h * .012; b.beginPath(); [[-mw, my], [-mw, my - h * .035], [-mw - 26, my + h * .03], [-mw - 90, my + h * .16], [-LT, -AT], [LT, -AT], [mw + 90, my + h * .16], [mw + 26, my + h * .03], [mw, my - h * .035], [mw, my]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(meio) + u, v)); b.fill(); b.restore(); }
       if (q.furo) atras(() => poe(P[n])); poe(i ? P[n] : frente(n, P[n], q.furo));
       alto = Math.min(alto, yb - a * (q.y - (n === 'Chapéu Pontudo' ? .12 : n === 'Elmo de Chifre' ? .4 : n === 'Coroa de Papelão' ? .2 : .05)));
     });
+    if (tem('Bigode Postiço')) { const n = 'Bigode Postiço', w = (rosD - rosE) * 1.25, a = w * prop(n); b.save(); b.translate(X(mR), Y(queixo + (testa - queixo) * .27)); b.rotate(-5 * Math.PI / 180); b.drawImage(P[n], -w / 2, -a * .5, w, a); b.restore(); }
     if (P.Galinha) { const g = P.Galinha, w = 62 * tam, a = g.height * .72; b.drawImage(g, 0, 0, g.width, a, X(meio) - w / 2, alto - w * a / g.width + 9, w, w * a / g.width); }
     // atrás de tudo: sombra, trambolhos e a arma que não coube nas mãos
     const [C, x] = tela(LT, AT, E);
@@ -196,16 +268,17 @@ const Vestir = (() => {
       .forEach(([n, l, f]) => { const a = GRANDES[n], w = a / prop(n), px = cx + l * (slotDe(n) ? Math.max(120, PECAS.L / 2 - w * .4) : 74 + w * .3); const ex = Math.max(S, Math.min(S + PECAS.L - w, px - w / 2)), vira = slotDe(n) === 'montaria'; x.save(); if (vira) { x.translate(ex * 2 + w, 0); x.scale(-1, 1); } x.drawImage(P[n], ex, chao - a + 2 - f * 60, w, a); x.restore(); });
     // item preso nas costas quando não sobra mão
     const costa = (n, l) => { const [a0, gx, gy, , , grosso = 1] = ARMAS[n] || [160, .5, .8], a = (a0 || 230) * tam, w = a / prop(n) * grosso; x.save(); x.translate(cx, chao - sobe - h * .55); if (l > 0) x.scale(-1, 1); x.rotate(-38 * Math.PI / 180); x.drawImage(P[n], -w * gx, -a * gy, w, a); x.restore(); };
-    const MM = MAOS[nome], larMao = Math.max(...MM.map(q => q[4] - q[3])) * 1.18, mangaLarga = nome.startsWith('feiticeiro-orc');
+    const MM = MAOS[nome], larMao = Math.max(...MM.map(q => q[4] - q[3])) * (raca === 'gnome' ? 1.04 : 1.18), mangaLarga = nome.startsWith('feiticeiro-orc');
     // troca a mão do desenho pela que segura: apaga a antiga, põe a nova por baixo da manga, o item e os dedos por cima dele
     const mao = async (i, tipo, giro, item) => {
       const [px, py, , e, d, base, nua, cor] = MM[i], l = i ? 1 : -1, q = PEGADA[tipo], k = larMao / q.larg, fig = await maoDe(tipo, cor), X0 = X(px), Y0 = chao - sobe + py, ex = (e + d) / 2;
+      const solta = raca === 'gnome' && !nua; if (solta) soltaManga(X(e) - 12, d - e + 24, Y0 - 24, 34, cor);
       const [antes, xa] = tela(LT, AT, E); xa.drawImage(B, 0, 0, LT, AT);
       if (!mangaLarga) {
         apagaPele(X(e) - 4, Y0 - 1, d - e + 8, base - py + 5, cor, Y0, 6);
       }
       const naMao = f => { b.save(); b.translate(X0, Y0); if (l > 0) b.scale(-1, 1); b.rotate(giro * Math.PI / 180); b.scale(k, k); b.translate(-q.pulso[0], -q.pulso[1] - (nua ? 0 : 24)); f(); b.restore(); };
-      naMao(() => { b.beginPath(); b.rect(-20, q.pulso[1] - (nua ? 12 : 5), 500, 700); b.clip(); b.drawImage(fig, -12, -12); });
+      naMao(() => { b.beginPath(); b.rect(-20, solta ? -12 : q.pulso[1] - (nua ? 12 : 5), 500, 700); b.clip(); b.drawImage(fig, -12, -12); });
       // a manga e o braço voltam por cima do pulso
       xa.globalCompositeOperation = 'destination-in'; const fim = nua ? h * .025 : 1, gr = xa.createLinearGradient(0, Y0 - 1, 0, Y0 + fim); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'transparent'); xa.fillStyle = gr; xa.fillRect(0, 0, LT, AT);
       const braco = () => { const dir = mangaLarga && tipo === 'vara', a = X(e) - (dir && l > 0 ? -(d - e) * .3 : l > 0 ? 3 : 12), z = X(d) + (dir && l < 0 ? -(d - e) * .3 : l < 0 ? 3 : 12), alt = tipo === 'cabo' ? (d - e) * 1.1 : 30; b.save(); b.beginPath(); b.rect(a, Y0 - alt, z - a, alt + 30); b.clip(); b.drawImage(antes, 0, 0, LT, AT); b.restore(); };
@@ -223,8 +296,9 @@ const Vestir = (() => {
       if (jeito === 'braco') { const a = a0 * tam; poe(0, a, g0)(X(m[0]) + l * 4, chao - sobe + m[1] - h * .03); return; }
       const q = PEGADA[jeito === 'cabo' ? 'cabo' : 'vara'], [px, py, , , , , nua] = MM[i], k = larMao / q.larg, chaoMao = -py - (q.cabo[1] - q.pulso[1] - (nua ? 0 : 24)) * k - 1;
       if (jeito !== 'cabo') {
-        let a = a0 ? a0 * tam : chaoMao / (jeito === 'taco' ? .87 : 1 - g0), gy = g0;
-        if (jeito === 'vara' && a * (1 - gy) > chaoMao) { if (n === 'Arco de Folhas') a = chaoMao / (1 - gy); else gy = 1 - chaoMao / a; }
+        let a = a0 ? a0 * tam : chaoMao / (jeito === 'taco' ? .87 : 1 - g0), gy = n === 'Violão Desafinado' && h < 350 ? .41 : g0; // braço curto pega mais perto da caixa
+        if (jeito === 'vara' && a * (1 - gy) > chaoMao) { if (n === 'Arco de Folhas' || n === 'Violão Desafinado') a = chaoMao / (1 - gy); else gy = 1 - chaoMao / a; }
+        if (n === 'Regador de Combate') a = Math.min(a, chaoMao / (1 - gy));
         return mao(i, 'vara', jeito === 'taco' ? 8 : 0, poe(jeito === 'taco' ? -172 : -extra, a, gy));
       }
       // ponta para baixo: escolhe o giro do punho em que o item cabe maior, sem furar o chão nem sair do quadro
@@ -243,7 +317,7 @@ const Vestir = (() => {
     const [f, xf] = tela(PECAS.L, PECAS.A, E); xf.drawImage(C, PECAS.L / 2 - cx * k, PECAS.CHAO - chao * k, LT * k, AT * k);
     const url = (t, q) => new Promise(ok => t.toBlob(b => ok(URL.createObjectURL(b)), 'image/webp', q));
     // retrato: a cabeça já com o chapéu
-    const [r, xr] = tela(144, 144), lado = h * (raca === 'gnomo' ? .52 : raca === 'anao' ? .46 : .42);
+    const [r, xr] = tela(144, 144), lado = h * (raca === 'gnomo' ? .52 : raca === 'gnome' ? .56 : raca === 'anao' ? .46 : .42);
     xr.drawImage(C, (X(meio) - lado / 2) * E, (Y(queixo) + h * .07 - lado) * E, lado * E, lado * E, 0, 0, 144, 144);
     return [await url(f, .92), await url(r, .9)];
   }

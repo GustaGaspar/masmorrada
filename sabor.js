@@ -150,6 +150,9 @@ const Sabor = (() => {
     'Peruca Mágica': ['', 'Some com a careca, mas não com as testemunhas.'],
     'Tiara de Princesa': ['', 'A princesa matou o dragão. O príncipe deu a entrevista.'],
     'Gorro de Jardim': ['', 'Vermelho, para acharem o corpo no meio da grama.'],
+    'Meia na Cabeça': ['', 'Esconde a cara do ladrão e revela o chulé do dono.'],
+    'Auréola de Arame': ['', 'Santo de cabide: por fora brilha, por dentro enferruja.'],
+    'Chapéu de Sofrência': ['', 'Cabe a cabeça, o chifre e três discos de separação.'],
     'Armadura de Papelão': ['', 'Frágil. Este lado para cima. Se morrer, já está na embalagem.'],
     'Cota de Tampinhas': ['', 'Custou doze engradados e um fígado.'],
     'Armadura Brilhante': ['', 'O inimigo vê você de longe. Mas o velório fica lindo.'],
@@ -158,11 +161,14 @@ const Sabor = (() => {
     'Túnica Sagrada': ['', 'Branca, pura e com uma mancha que “não é minha, irmão”.'],
     'Colete de Couro Velho': ['', 'Já salvou três donos. Eram cinco.'],
     'Ombreira de Pneu': ['', 'Rodou oitenta mil quilômetros. O motorista, um pouco menos.'],
+    'Barba de Aço': ['', 'Dá choque no beijo. Ele jura que é por isso que está solteiro.'],
+    'Avental de Cozinheiro': ['', 'A mancha é de molho. A do outro lado reclamou da comida.'],
     'Chinelo Veloz': ['', 'Arremessado por mãe, faz curva e acerta no escuro.'],
     'Botas de Pisar Forte': ['', 'Barulho de gigante. Coragem não inclusa.'],
     'Pantufa de Dragão': ['', 'Quentinha. O antigo dono também ficou, por uns segundos.'],
     'Botas de Mola': ['', 'Do monstro você escapa. Do teto, não.'],
     'Galochas de Jardineiro': ['', 'Boas para lama, esterco e reunião de condomínio.'],
+    'Sapatilha de Folha': ['', 'Tão leve que nem o assassino ouviu o próprio passo.'],
     // armas
     'Espada de Isopor': ['', 'O isopor dura quatrocentos anos. Você, uns dez minutos.'],
     'Frigideira de Combate': ['', 'Antiaderente: sangue sai com pano úmido.'],
@@ -184,6 +190,7 @@ const Sabor = (() => {
     'Bumerangue': ['', 'Ele sempre volta. Já o seu pai, que foi comprar cigarro…'],
     'Regador de Combate': ['', 'Rega as flores. Hoje, as da coroa.'],
     'Tacape de Osso': ['', 'Feito com o fêmur de quem pediu para ele falar baixo.'],
+    'Violão Desafinado': ['', 'Três acordes, duas cordas e nenhum sobrevivente na roda.'],
     // montaria e acessórios
     'Pônei de Guerra': ['', 'Voltou da guerra. O dono, não. Ele não gosta de tocar no assunto.'],
     'Canhão de Confete': ['', 'Serve para aniversário, casamento e enterro de desafeto.'],
@@ -194,6 +201,7 @@ const Sabor = (() => {
     'Joelheiras do Carisma': ['', 'Quem implora bem não paga. Só perde o orgulho e o menisco.'],
     'Carrinho de Mão Blindado': ['', 'Leva o tesouro na ida e você na volta.'],
     'Colar de Dentes': ['', 'Nenhum é dele. Nenhum foi doado.'],
+    'Bigode Postiço': ['', 'Enganou o porteiro, o monstro e o teste de paternidade.'],
     // poções e truques
     'Poção de Fogo': ['', 'Não é para beber. Cuidado para não pisar em quem bebeu.'],
     'Granada de Purpurina': ['', 'A dor passa. A purpurina vai com você para o túmulo.'],
@@ -282,6 +290,7 @@ const Sabor = (() => {
     'Capacete de Panela': 'eq_elmo', 'Elmo de Chifre': 'eq_elmo', 'Peruca Mágica': 'eq_magico', 'Tiara de Princesa': 'eq_magico', 'Armadura de Papelão': 'eq_pano', 'Moletom do Herói': 'eq_pano', 'Túnica Sagrada': 'eq_magico', 'Colete de Couro Velho': 'eq_pano',
     'Frigideira de Combate': 'eq_metal', 'Escudo de Tampa de Lixo': 'eq_metal', 'Canhão de Confete': 'c_confete', 'Anel Bonitinho': 'eq_magico', 'Capa da Sombra': 'eq_pano', 'Amuleto da Sorte': 'eq_magico', 'Carrinho de Mão Blindado': 'eq_metal', 'Escada Dobrável': 'eq_madeira', 'Buggy das Dunas': 'eq_metal',
     'Tacape de Osso': 'eq_madeira', 'Ombreira de Pneu': 'eq_bota', 'Colar de Dentes': 'eq_madeira', 'Gorro de Jardim': 'eq_pano', 'Regador de Combate': 'c_agua', 'Galochas de Jardineiro': 'eq_bota',
+    'Auréola de Arame': 'c_sagrado', 'Barba de Aço': 'eq_metal', 'Avental de Cozinheiro': 'eq_pano', 'Violão Desafinado': 'eq_madeira',
     'Martelo de Forja': 'eq_metal', 'Marreta de Obra': 'eq_metal', 'Taco de Golfe': 'eq_metal', 'Guarda-Chuva Pontudo': 'eq_pano', 'Pantufa de Dragão': 'eq_pano',
   };
   // voz diferente da família do monstro
