@@ -112,7 +112,7 @@ function cartaHTML(c, cls = '', extra = '', estilo = '') {
   const info = c.chefe ? ['👑 Chefão', E && E.chefeFases > 1 ? '📜 cai 2 vezes' : ''] : mon ? [`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`, `⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`, c.mv ? '💀 morto-vivo' : ''] : [c.fugaB ? `🏃 ${c.fugaB > 0 ? '+' : '−'}${Math.abs(c.fugaB)} na fuga` : '', c.valor ? `🪙 ${c.valor}` : ''], uf = Sabor.estado(c.nome);
   if (uf) info.push('📍 ' + uf);
   const fr = cls === 'g' ? Sabor.frase(c.nome) : '', chips = info.filter(Boolean).map(t => `<span>${t}</span>`).join('');
-  const txt = (mon ? `${c.esp ? '<b>' + esc(c.esp) + '</b> ' : ''}${c.chefe ? '' : '<i>Coisa ruim:</i> '}${esc(c.txt)}` : esc(c.txt || '')) + (fr ? `<em class="cfr">“${esc(fr)}”</em>` : '');
+  const txt = (mon ? `${c.esp ? '<b>' + esc(c.esp) + '</b> ' : ''}${c.chefe ? '' : '<i>Coisa ruim:</i> '}${esc(c.txt)}` : esc(c.txt || '')) + (fr ? `<em class="cfr">${esc(Sabor.aspas(fr))}</em>` : '');
   // carta grande usa a pintura grande; a pequena aparece enquanto ela carrega
   const gr = il && (cls === 'g' || cls === 'palcoC') && Arte.pinturaGrande && Arte.pinturaGrande(c);
   const img = gr ? `<div class="cimg" style="background-image:url('${gr}'),url('${il}')"></div>` : il ? imgArte(il, 'cimg') : `<div class="cimg emo"><span>${c.e}</span></div>`;

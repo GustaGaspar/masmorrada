@@ -105,7 +105,7 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 <footer>Ilustrações feitas para o Masmorrada. Alguns ícones de apoio vêm de game-icons.net (CC BY 3.0) — <a href="../arte/LICENCAS.txt">créditos</a>.</footer>
 <dialog id="zoom" aria-label="Carta ampliada"><div id="zoomC"></div><div id="zoomB"><button id="zoomM" type="button" hidden></button><button id="zoomX" type="button">Fechar</button></div></dialog>
 
-<script src="../regras.js?v=39"></script>
+<script src="../regras.js?v=40"></script>
 <script src="../arte.js?v=9"></script>
 <script src="../pincel.js?v=1"></script>
 <script src="../desenhos/exemplos.js?v=1"></script>
@@ -120,8 +120,8 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 <script src="../desenhos/diversos.js?v=1"></script>
 <script src="../pinturas.js?v=12"></script>
 <script src="../pintui.js?v=3"></script>
-<script src="../cena.js?v=9"></script>
-<script src="../sabor.js?v=8"></script>
+<script src="../cena.js?v=10"></script>
+<script src="../sabor.js?v=9"></script>
 <script>window.SEM_MUSICA = true;</script>
 <script src="../sons.js?v=12"></script>
 <script>
@@ -169,7 +169,7 @@ function cartaHTML(c, i, cls = '') {
   const info = c.chefe ? ['👑 Chefão', `💪 ${c.nivel} de força por herói`] : mon ? [`💰 ${c.tes} ${c.tes > 1 ? 'tesouros' : 'tesouro'}`, `⬆ ${c.nv > 1 ? c.nv + ' níveis' : '1 nível'}`, c.mv ? '💀 morto-vivo' : ''] : [c.fugaB ? `🏃 ${c.fugaB > 0 ? '+' : '−'}${Math.abs(c.fugaB)} na fuga` : '', c.valor ? `🪙 ${c.valor}` : ''];
   const frase = Sabor.frase(c.nome), uf = Sabor.estado(c.nome); if (uf) info.push('📍 ' + uf);
   const txt = mon ? `${c.esp ? `<b>${esc(c.esp)}</b> ` : ''}<i>Coisa ruim:</i> ${esc(c.txt)}` : esc(c.txt || '');
-  const corpo = g ? `<div class="ct"><div class="ci">${info.filter(Boolean).map(t => `<span>${t}</span>`).join('')}</div>${txt}${frase ? `<em class="cfr">“${esc(frase)}”</em>` : ''}</div>` : `<div class="cs">${txt}</div>`;
+  const corpo = g ? `<div class="ct"><div class="ci">${info.filter(Boolean).map(t => `<span>${t}</span>`).join('')}</div>${txt}${frase ? `<em class="cfr">${esc(Sabor.aspas(frase))}</em>` : ''}</div>` : `<div class="cs">${txt}</div>`;
   return ic(`<div class="carta t-${c.tipo} ${cls}" data-i="${i}" style="--borda:${m.borda};--faixa:${m.faixa}" ${g ? '' : `role="button" tabindex="0" aria-label="${esc(c.nome)}, ${esc(TIPO[c.tipo])}. Ampliar."`}>
     <div class="cimg" data-i="${i}"></div>${selo}<div class="ctp">${c.chefe ? 'Chefão' : TIPO[c.tipo]}</div>${c.qt > 1 ? `<span class="qt" title="Cópias no baralho">×${c.qt}</span>` : ''}
     <div class="cp"><div class="cn">${esc(c.nome)}</div>${corpo}</div></div>`);

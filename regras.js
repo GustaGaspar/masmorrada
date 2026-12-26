@@ -1382,7 +1382,29 @@ function valorCarta(p, k) {
 // personalidade dos bots: só muda o que eles preferem fazer
 const PERSO = { Brutus: 'valentao', 'Dona Zica': 'ganancioso', Tobias: 'covarde', 'Maga Lu': 'esperto', 'Seu Juca': 'bondoso', Pipoca: 'traidor' };
 const personalidade = p => (p.bot && !p.uid && PERSO[p.nome.replace(/ 🤖$/, '')]) || 'esperto';
-const lixoDe = (p, fora) => p.mao.filter(k => !fora || !fora.includes(k)).sort((a, b) => valorCarta(p, a) - valorCarta(p, b))[0];
+// o que vale ouro ainda pode virar nível: sai por último
+const guarda = (p, k) => valorCarta(p, k) + (p.nivel < 9 ? (k.valor || 0) / 250 : 0);
+const lixoDe = (p, fora) => p.mao.filter(k => !fora || !fora.includes(k)).sort((a, b) => guarda(p, a) - guarda(p, b))[0];
+// carta demais na mão: doa o que menos falta faz e menos ajuda o inimigo (ao parceiro, o que mais serve para ele)
+function doacaoBot(E, j) {
+  const p = E.jog[j], i = alvoCaridade(E, j), q = i == null ? null : E.jog[i], s = !q ? 0 : aliados(E, i, j) ? -.7 : .7;
+  const v = k => guarda(p, k) + (q ? s * valorCarta(q, k) : 0); return [...p.mao].sort((a, b) => v(a) - v(b))[0];
+}
+// melhor venda do bot: cada nível vale 12 (mais com a mão cheia) e cada carta custa o que faz de falta; null = não compensa
+function vendaBot(E, j) {
+  const p = E.jog[j], max = teto(E, j, false) - p.nivel, aperto = E.fase === 'depois' && p.mao.length > limiteMao(p); if (max < 1 || naoSobe(E, j, '')) return null;
+  const custo = k => p.equip.includes(k) ? (reqOk(p, k) ? 2 + 3 * utilItem(k) : 1) : k.tipo === 'item' ? 1 + utilItem(k) * .3 : (k.ef ? VALOR_EF[k.ef] || 5 : 4 + k.bonus) * (aperto ? .5 : 1);
+  // no Todos Juntos, equipamento e poção valem mais contra o Chefão do que um nível
+  const serve = k => E.modo !== 'coop' || k.tipo === 'item' && !p.equip.includes(k) || p.equip.includes(k) && !reqOk(p, k) || aperto && k.tipo === 'uso' && !k.ef;
+  const L = [...p.mao, ...p.equip].filter(k => serve(k) && k.valor > 0 && !k.jeitinho && (k.tipo === 'item' || k.tipo === 'uso')).map(k => ({ k, c: custo(k) })).sort((a, b) => a.c / a.k.valor - b.c / b.k.valor).slice(0, 11);
+  if (totalVenda(p, L.map(x => x.k)) < 1000) return null;
+  let melhor = null, nota = 0;
+  for (let m = 1; m < 1 << L.length; m++) {
+    const S = L.filter((x, i) => m >> i & 1), nv = Math.min(max, Math.floor(totalVenda(p, S.map(x => x.k)) / 1000)); if (!nv) continue;
+    const n = (aperto ? 15 : 12) * nv - soma(S, x => x.c); if (n > nota) { nota = n; melhor = S; }
+  }
+  return melhor && { t: 'vender', j, ids: melhor.map(x => x.k.id) };
+}
 // saldo > 0: os heróis vencem agora
 function saldo(E) { const c = E.combate; return forcaHerois(E) - forcaMonstros(E) + (participantes(c).some(j => temCl(E.jog[j], 'barbaro')) ? 1 : 0); }
 function comAjudante(E, j, f) { const L = ajudantes(E.combate); L.push(j); try { return f(); } finally { L.pop(); } }
@@ -1720,17 +1742,7 @@ function botTurno(E, j) {
   const l = alvoRuim != null ? alvoRuim : lider(E, j);
   const rn = p.mao.find(k => k.ef === 'roubaNivel'); if (rn && sobe && l != null && E.jog[l].nivel > 1) return { t: 'jogar', j, id: rn.id, alvo: l };
   const sobra = p.mao.length > limiteMao(p);
-  // vender: só o que não está servindo; com a mão cheia, também poções
-  if (sobe) {
-    let cand = p.mao.filter(k => k.tipo === 'item' && k.valor > 0);
-    if (sobra && E.fase === 'depois') cand = cand.concat(p.mao.filter(k => k.tipo === 'uso' && k.valor > 0 && !k.ef));
-    cand.sort((a, b) => valorCarta(p, a) - valorCarta(p, b));
-    const alvoOuro = Math.min(Math.floor(totalVenda(p, cand) / 1000), teto(E, j, false) - p.nivel) * 1000;
-    if (alvoOuro >= 1000) {
-      const sel = []; for (const k of cand) { if (totalVenda(p, sel) >= alvoOuro) break; sel.push(k); }
-      return { t: 'vender', j, ids: sel.map(k => k.id) };
-    }
-  }
+  const ven = vendaBot(E, j); if (ven) return ven;
   // maldições: em quem está perto de vencer; as de luta ficam guardadas para a hora
   for (const k of p.mao.filter(k => k.tipo === 'maldicao')) {
     const deLuta = k.mal.espelho || k.mal.sexo;
@@ -1795,7 +1807,7 @@ function botAgir(E, agora) {
     const vale = dou.map(k => ['item', 'classe', 'raca', 'nivel', 'uso', 'especial'].includes(k.tipo) ? valorCarta(q, k) : 1).sort((a, b) => b - a), ganha = soma(vale, (v, i) => i ? v * 0.6 : v) - soma(quero, k => valorCarta(q, k) + (q.equip.includes(k) ? 0.5 : 0));
     return { t: ganha > 0.5 || !quero.length ? 'aceitarTroca' : 'recusarTroca', j: t.para, id: t.id };
   }
-  if (pv.bot && E.fase === 'caridade' && pv.mao.length) return { t: 'dar', j: v, id: lixoDe(pv).id };
+  if (pv.bot && E.fase === 'caridade' && pv.mao.length) return { t: 'dar', j: v, id: (E.modo === 'coop' ? lixoDe(pv) : doacaoBot(E, v)).id };
   if (c) {
     if (c.fuga) return E.jog[quemCorre(c)].bot ? botFuga(E, quemCorre(c)) : null;
     // a Masmorra joga primeiro (quem manda é o laço do anfitrião)

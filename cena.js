@@ -82,7 +82,7 @@ function quadroHTML(c, o = {}) {
   return `<div class="quadro t-${c.tipo} ${mon && c.nivel >= 14 ? 'chefe' : ''} ${c.chefe ? 'chefao' : ''} ${o.cls || ''}" data-cid="${c.id}" style="--borda:${mo.borda};--faixa:${mo.faixa};--cor:${cor}" ${o.extra || ''}>
     <div class="qf" style="background-image:${bg}"></div>${mon ? `<div class="qm j-${JEITO[mv] || 'respira'}" style="background-image:${bg}"></div><div class="qfx">${'<i></i>'.repeat(7)}</div>` : ''}
     <div class="qi"><div class="qn">${mon ? `<b class="qnv" title="Nível do monstro">${c.nivel}</b>` : c.bonus ? `<b class="qnv">${c.bonus > 0 ? '+' : ''}${c.bonus}</b>` : ''}<b class="qnome">${esc(c.nome)}</b><span class="qtags">${tags.filter(Boolean).map(t => `<span>${t}</span>`).join('')}</span></div>
-      ${c.esp ? `<div class="qesp">${esc(c.esp)}</div>` : ''}<div class="qtx">${mon && !c.chefe ? '<b>Coisa ruim:</b> ' : ''}${esc(c.txt || '')}</div>${fr && o.frase ? `<div class="qfr">“${esc(fr)}”</div>` : ''}${o.baixo || ''}</div></div>`;
+      ${c.esp ? `<div class="qesp">${esc(c.esp)}</div>` : ''}<div class="qtx">${mon && !c.chefe ? '<b>Coisa ruim:</b> ' : ''}${esc(c.txt || '')}</div>${fr && o.frase ? `<div class="qfr">${esc(Sabor.aspas(fr))}</div>` : ''}${o.baixo || ''}</div></div>`;
 }
 
 // ===== Partículas da entrada =====

@@ -306,6 +306,8 @@ const Sabor = (() => {
   const sorteia = (L, k) => { if (!L || !L.length) return ''; let i = Math.random() * L.length | 0; if (L.length > 1 && i === ult[k]) i = (i + 1) % L.length; ult[k] = i; return L[i]; };
   return {
     grau, somArma, somVeste, mapaSom: () => [SOM, ARMA, VESTE, VOZ].flatMap(Object.keys), somCarta: k => k ? SOM[k.nome] || SOM[k.cl] || '' : '',
+    // frase que já começa com fala não ganha outra aspa
+    aspas: t => t[0] === '“' ? t : `“${t}”`,
     vozDe: c => c.chefe ? (/Sogra/.test(c.nome) ? 'fantasma' : 'gigante') : VOZ[c.nome] || (MON[c.nome] || [, 'fera'])[1],
     frase: n => (MON[n] || [(GRACA[n] || [])[1] || ''])[0], estado: n => (MON[n] || [])[3] || (GRACA[n] || [''])[0] || (n === 'Mula sem Cabeça' ? 'Folclore brasileiro' : ''), familia: n => (MON[n] || [, 'fera'])[1], casa: n => (MON[n] || [])[2], MON,
     narrar: (k, d) => sorteia(NAR[k], k).replace(/\{(\w)\}/g, (_, x) => d[x] || 'alguém'),

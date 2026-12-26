@@ -655,6 +655,15 @@ for (const caso of ['um', 'ultimo', 'escolhe', 'lampada']) {
   if (E.partilha) { ok(E.partilha.de === (caso === 'escolhe' ? 1 : 0) && E.partilha.n === 3, 'promessa: divide 3 (' + caso + ')'); ok(R.aplicar(E, { t: 'partilhar', j: E.partilha.de, ids: E.partilha.cartas.slice(0, 3).map(k => k.id) }, 9e5) === '', 'promessa: partilhar'); }
   ok(q.mao.length === 3, 'promessa: o ajudante levou os 3 (' + caso + '): ' + q.mao.length);
 }
+// bot vende para subir antes de doar, e não vende quando não sobe
+{
+  const E = R.novoEstado([{ nome: 'A', bot: true }, { nome: 'B', bot: true }]), p = E.jog[0], it = (n, valor, bonus) => ({ id: 'v' + n, tipo: 'item', nome: 'V' + n, valor, bonus, fugaB: 0, slot: 'pes', maos: 0, req: { classe: 'bardo' } });
+  E.vez = 0; E.fase = 'depois'; p.classes = []; p.racas = []; p.equip = []; p.mao = [it(1, 500, 3), it(2, 300, 2), it(3, 300, 1)];
+  const a = R.botAgir(E, 1e6); ok(a.t === 'vender' && a.ids.length === 3, 'bot vende o que não usa');
+  p.nivel = 9; ok(R.botAgir(E, 1e6).t !== 'vender', 'bot no nível 9 não tenta vender');
+  p.nivel = 1; p.mao = [it(1, 500, 3), it(2, 300, 2)]; p.equip = [{ ...it(4, 300, 1), req: null }]; ok(R.botAgir(E, 1e6).t === 'vender', 'bot completa o ouro com item fraco equipado');
+  p.equip = [{ ...it(4, 300, 5), req: null }]; ok(R.botAgir(E, 1e6).t !== 'vender', 'bot não vende o item bom');
+}
 // mostrar uma carta: todos veem, ela não sai da mão, e não dá para repetir sem parar
 {
   const E = R.novoEstado(Array.from({ length: 3 }, (_, i) => ({ nome: 'H' + i, sexo: 'm' }))), k = E.jog[1].mao[0], n = E.jog[1].mao.length, q = E.jog[2].mao[0];
