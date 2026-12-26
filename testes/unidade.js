@@ -440,19 +440,31 @@ for (const [d, segura] of [[.99, true], [0, false]]) {
   dados([d]); R.aplicar(E, { t: 'porta', j: 0 }, 0); Math.random = rnd;
   ok(E.jog[0].nivel === (segura ? 5 : 4), 'casca grossa com dado ' + (segura ? 'alto' : 'baixo'));
 }
-// Bardo: refrão e cachê
-{
-  const E = luta('Troll do Comentário'); virar(E, 0, 'classe', 'bardo'); virar(E, 1, 'classe', 'bardo'); R.aplicar(E, { t: 'porta', j: 0 }, 0);
-  const p = E.jog[0], c = E.combate, h = c.her; while (p.mao.length < 5) p.mao.push(E.portas.pop());
-  ok(R.aplicar(E, { t: 'refrao', j: 0, id: p.mao[0].id }, 0) === '' && c.her === h + 1, 'refrão +1');
-  c.ajudantes = [1]; c.acordos = c.acordos || {};
-  ok(R.aplicar(E, { t: 'refrao', j: 0, id: p.mao[0].id }, 0) === '' && c.her === h + 3, 'refrão +2 com ajudante');
-  R.aplicar(E, { t: 'refrao', j: 0, id: p.mao[0].id }, 0); ok(R.aplicar(E, { t: 'refrao', j: 0, id: p.mao[0].id }, 0) !== '', 'refrão só 3 vezes');
+// Bardo: serenata (3+) e tesouro a mais quando vence sozinho
+for (const [d, deu] of [[2, false], [3, true]]) {
+  const E = luta('Troll do Comentário'), rnd = Math.random; virar(E, 0, 'classe', 'bardo'); R.aplicar(E, { t: 'porta', j: 0 }, 0); limpa(E);
+  const p = E.jog[0], c = E.combate; p.mao.push(E.portas.pop(), E.portas.pop());
+  dados([(d - .5) / 6]); ok(R.aplicar(E, { t: 'serenata', j: 0, id: p.mao[0].id, alvo: 1 }, 0) === '', 'serenata canta'); Math.random = rnd;
+  ok(R.emCombate(E, 1) === deu && p.mao.length === 1, 'serenata com dado ' + d);
+  if (deu) { ok(R.aplicar(E, { t: 'serenata', j: 0, id: p.mao[0].id, alvo: 2 }, 0) !== '', 'serenata: um ajudante só'); c.her = 99; const t = R.tesourosCombate(E), n = p.mao.length; R.aplicar(E, { t: 'lutar', j: 0 }, 0); if (E.combate) R.tique(E, 1e9); ok(!E.combate && !E.partilha && p.mao.length === n + t && !E.jog[1].mao.length, 'serenata: ajuda de graça e sem show solo'); }
+  else { c.her = 99; const t = R.tesourosCombate(E); R.aplicar(E, { t: 'lutar', j: 0 }, 0); if (E.combate) R.tique(E, 1e9); ok(!E.combate && p.mao.length === 1 + t + 1, 'show solo: 1 tesouro a mais'); }
 }
+// Clérigo: ressuscita a porta e os tesouros da luta com ajuda
 {
-  const E = luta('Troll do Comentário'); virar(E, 1, 'classe', 'bardo'); R.aplicar(E, { t: 'porta', j: 0 }, 0); const c = E.combate; limpa(E);
-  R.aplicar(E, { t: 'ajuda', j: 1, pede: 0 }, 0); ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0) === '', 'aceita o bardo'); c.her = 99; R.aplicar(E, { t: 'lutar', j: 0 }, 0); if (E.combate) R.tique(E, 1e9);
-  ok(!E.combate && E.jog[1].mao.length === 1, 'cachê do bardo');
+  const E = luta('Troll do Comentário'); limpa(E); const p = E.jog[0], n = E.portas.length; p.mao.push(E.tesouros.pop()); const x = pegar(E, k => k.tipo === 'raca'), paga = p.mao[0]; E.descPorta.push(x);
+  ok(R.aplicar(E, { t: 'porta', j: 0, ress: true, id: paga.id }, 0) !== '', 'só o Clérigo ressuscita');
+  virar(E, 0, 'classe', 'clerigo'); E.descPorta = E.descPorta.filter(k => k !== x); E.descPorta.push(x);
+  ok(R.aplicar(E, { t: 'porta', j: 0, ress: true, id: paga.id, carta: 'nada' }, 0) !== '' && p.mao.includes(paga), 'topo mudou: não gasta a carta');
+  ok(R.aplicar(E, { t: 'porta', j: 0, ress: true, id: paga.id, carta: x.id }, 0) === '' && p.mao.length === 1 && p.mao[0] === x && E.fase === 'porta2' && E.descTes.includes(paga), 'ressuscita a porta');
+}
+for (const n of [0, 1]) {
+  const E = luta('Troll do Comentário'); virar(E, 0, 'classe', 'clerigo'); R.aplicar(E, { t: 'porta', j: 0 }, 0); limpa(E); const p = E.jog[0], c = E.combate;
+  p.mao.push(E.portas.pop()); const paga = p.mao[0], y = E.tesouros.pop(); E.descTes.push(y);
+  R.aplicar(E, { t: 'ajuda', j: 1, pede: 0 }, 0); R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0); c.her = 99; const t = R.tesourosCombate(E);
+  R.aplicar(E, { t: 'lutar', j: 0 }, 0); if (!E.ressus) R.tique(E, 1e9); ok(!!E.ressus && !!E.combate, 'clérigo escolhe antes dos tesouros');
+  ok(R.aplicar(E, { t: 'ressuscitar', j: 0, n: 1, ids: [] }, 0) !== '' && R.aplicar(E, { t: 'fugir', j: 0 }, 0) !== '', 'ressuscitar cobra a carta');
+  ok(R.aplicar(E, { t: 'ressuscitar', j: 0, n, ids: n ? [paga.id] : [] }, 0) === '' && !E.combate && !E.ressus, 'ressuscitou ' + n);
+  ok(p.mao.includes(y) === !!n && p.mao.includes(paga) === !n && p.mao.length === t + 1 - n, 'tesouros certos com ' + n);
 }
 // montaria e capanga: um de cada, e o capanga salva na fuga
 {

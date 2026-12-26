@@ -515,7 +515,7 @@ body.lutaChefe .op-j .selo{display:none}body.mesaCheia .mleque{width:26px}body.m
 .pdC h3{margin:0 0 6px}.pdC .grade{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:10px 0}.pdC .carta{--w:min(150px,26vw,24vh)}
 .pdC .itemSlot.sel{border-color:#ff5a45;background:rgba(200,40,25,.25)}.pdC .itemSlot.sel small{color:#ffb3a6}
 .pdL{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}.pdL .mini{padding:2px 8px;font-size:12px}
-.pdC .op{position:sticky;bottom:-16px;padding:8px 0 4px;margin:0;background:linear-gradient(transparent,rgba(20,8,5,.95) 30%)}
+.pdC .op{position:sticky;z-index:6;bottom:-16px;padding:8px 0 4px;margin:0;background:linear-gradient(transparent,rgba(20,8,5,.95) 30%)}
 .pdEsp{padding:9px 18px;border:2px solid #b8842e;border-radius:22px;background:rgba(30,14,8,.95);box-shadow:0 6px 20px rgba(0,0,0,.7);color:#ffe9b0}
 .mosL{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.mosL button{min-width:0;padding:5px 6px;margin:0}.mosQ{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.92em}
 
@@ -545,3 +545,14 @@ button.apagado{opacity:.6}
 @media (max-width:700px){.orcD{--d:60px;gap:16px;padding:10px 14px}}
 @media (max-height:500px){.orcD{--d:52px;padding:8px 14px}}
 @media (prefers-reduced-motion:reduce){.orcD .cubo3d{transition-duration:1.25s!important}}
+
+.ressT { display: flex; gap: 14px; align-items: center; justify-content: center; margin: 4px 0 8px; }
+.ressT .carta { flex: none; }
+.ressT .sub { max-width: 300px; margin: 0; text-align: left; }
+.pdC.ress { padding-top: 10px; }
+.pdC.ress .carta { --w: min(120px, 24vw, 19vh); }
+.pdC.ress .grade { margin: 6px 0; }
+.pdC.ress h4 { margin: 6px 0 0; }
+.pdC.ress .grade:first-of-type .itemSlot.sel { border-color: #6fd36a; background: rgba(60, 160, 60, .25); }
+.pdC.ress .grade:first-of-type .itemSlot.sel small { color: #b7f0b0; }
+@media (max-height: 480px) { .pdC.ress .carta { --w: 62px; } .pdC.ress .sub { font-size: 12px; margin: 0; } }

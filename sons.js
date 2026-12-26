@@ -309,6 +309,8 @@ const Som = (() => {
       if (ctx) { seguraExp = ctx.currentTime + (quanto === 1 ? 4.4 : 2.6); aplicar(); }
     },
     reforco() { if (pode('reforco', 500)) { abaixar(1.2, .5); if (!tocar('reforco', 1, 0, 0)) reserva.alerta(); } },
+    // alaúde do Bardo
+    serenata() { if (pode('serenata', 800)) [392, 494, 587, 784, 587, 659, 784, 988].forEach((f, i) => { nota(f, .55, .075, i * .13, 'triangle'); nota(f * 2, .2, .02, i * .13, 'sine'); }); },
     traicao(atraso = 0) { if (pode('traicao', 500)) { abaixar(1.4, .5); tocar('traicao', .95, atraso, 0); } },
     dado() { if (pode('dado', 200)) som('dado', .85, 0, .08); },
     moedas() { if (pode('moedas', 150)) som('moedas', .7, 0, .08); },
