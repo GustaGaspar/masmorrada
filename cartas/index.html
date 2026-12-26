@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="../estilo.css?v=19">
 <link rel="stylesheet" href="../pintado.css?v=23">
 <style>
+@property --e{syntax:'<length>';inherits:false;initial-value:0px}
+@property --d{syntax:'<length>';inherits:false;initial-value:0px}
+:root{--logo:clamp(24px,6.4vw,34px)}
 html,body{height:auto;overflow:visible}
 html{scroll-behavior:smooth;background:#0c0805}
 body{display:block;min-height:100vh;user-select:auto;-webkit-user-select:auto;background:linear-gradient(rgba(10,5,2,.72),rgba(10,5,2,.86)),url(../img/ui/capa.webp?v=2) center/cover fixed}
@@ -23,7 +26,12 @@ a.jogar{text-decoration:none;padding:7px 16px;white-space:nowrap;font-size:17px}
 #q{width:min(290px,100%);padding:8px 14px;color:var(--txt);font-size:16px}
 #q::placeholder{color:#b89c70}
 #q:focus-visible,button:focus-visible,.jogar:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
-#filtros,#para{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:thin}#para{padding-top:0;align-items:center}#para>span{flex:none;font-family:var(--tit);color:#ffe3a0;font-size:17px;margin-right:2px}#lista{display:flex;flex-direction:column}
+/* a borda some aos poucos no lado que ainda tem filtro escondido */
+#filtros,#para{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:12px 6px;margin:0 -6px;scroll-behavior:smooth;scroll-padding-inline:64px;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#9a6a35 transparent;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--e),#000 calc(100% - var(--d)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--e),#000 calc(100% - var(--d)),transparent);transition:--e .2s,--d .2s}
+#filtros.antes,#para.antes{--e:56px}#filtros.depois,#para.depois{--d:56px}
+#para{padding-top:0}#para>span{flex:none;font-family:var(--tit);color:#ffe3a0;font-size:17px;margin-right:2px}
+#volta{display:none}
+#lista{display:flex;flex-direction:column;transition:opacity .2s}#lista.troca{opacity:0;transition-duration:.12s}
 button.filtro{flex:none;font-size:16px;line-height:1.1;padding:7px 13px}
 .filtro b{font-weight:400;color:#e2bd78;margin-left:6px}
 button.filtro[aria-pressed=true]{background:linear-gradient(180deg,#ffe07a,#f0a92e 55%,#c9761a);color:#3a1d02;text-shadow:0 1px 0 rgba(255,240,180,.6)}
@@ -42,10 +50,11 @@ h2 span{font:700 16px/1 var(--txtf);color:#d9c094;margin-left:10px;-webkit-text-
 .cel .cs i{font-style:normal;color:#ff9c80}.cel .ctp{font-size:max(10.5px,.6em)!important}.cel .cb{font-size:1.3em}
 .carta .cimg{opacity:0;transition:opacity .4s}.carta .cimg.ok{opacity:1}
 .qt{position:absolute;right:5.5%;top:calc(var(--w)*.15);z-index:3;font-family:var(--tit);font-size:max(11px,.62em);background:rgba(12,5,1,.8);color:#ffe08a;padding:1px 8px;border-radius:8px}
-#vazio{text-align:center;color:#e4cfa6;margin:60px 0;font-size:19px}
+#vazio{text-align:center;color:#e4cfa6;margin:60px 0;font-size:19px;animation:someC .25s}
 footer{color:#c7ad80;font-size:14px;text-align:center;padding:0 16px 28px}
-dialog{border:0;padding:14px;background:transparent;max-width:96vw;overflow:visible;color:inherit}
-dialog::backdrop{background:rgba(6,3,1,.84)}
+dialog{border:0;padding:14px;background:transparent;max-width:96vw;overflow:visible;color:inherit;opacity:0;transition:opacity .18s,overlay .18s allow-discrete,display .18s allow-discrete}
+dialog::backdrop{background:rgba(6,3,1,.84);opacity:0;transition:opacity .18s,overlay .18s allow-discrete,display .18s allow-discrete}
+dialog[open],dialog[open]::backdrop{opacity:1}
 dialog[open]{animation:surgeC .22s ease-out}
 dialog[open]::backdrop{animation:someC .22s ease-out}
 @keyframes surgeC{from{opacity:0;transform:translateY(14px) scale(.96)}}
@@ -54,23 +63,42 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 #zoomC .cp{max-height:60%}
 #zoomB{display:flex;justify-content:center;gap:10px;margin-top:16px}#zoomX,#zoomM{white-space:nowrap;font-size:18px;padding:9px 26px}
 @media (max-width:560px){
-  .topo{justify-content:space-between}a.jogar{font-size:15px;padding:5px 12px}#filtros{padding:9px 2px}#para{padding:0 2px 9px}.grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#resumo{font-size:14.5px;min-width:0;flex-basis:100%;order:3}#q{order:4;flex:1;padding:6px 12px}#resumo{display:none}
+  :root{--logo:clamp(13px,4.2vw,22px)}
+  header{padding-top:6px}.topo{gap:6px 8px}#resumo{display:none}#q{flex:1;width:0;min-width:84px;padding:6px 10px}a.jogar{font-size:15px;padding:5px 10px}
+  #filtros{padding-block:7px 6px}#para{padding-block:0 8px}.grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  @media (max-width:350px){.topo{gap:6px}#q{min-width:56px;padding-inline:8px}a.jogar{padding-inline:6px;font-size:14px}}
   h2{font-size:25px}.cel .cs{-webkit-line-clamp:3!important}
 }
-@media (max-height:480px){dialog[open]{display:flex;align-items:center;gap:16px;padding:8px}#zoomB{flex-direction:column;margin:0}#zoomC .carta.g{--w:min(300px,60vh)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+/* celular deitado: só a primeira linha fica presa, os filtros rolam com a página */
+@media (max-height:480px) and (min-width:561px){
+  :root{--logo:26px}
+  header{display:contents}
+  .topo,.fileiras{background:linear-gradient(rgba(35,19,8,.45),rgba(35,19,8,.45)),url(../img/ui/madeira.webp?v=1) 0 0/360px;border-bottom:3px solid var(--nan);box-shadow:inset 0 -2px 0 var(--fio),0 4px 12px rgba(0,0,0,.6);padding:5px clamp(12px,3vw,32px) 8px}
+  .topo{position:sticky;top:0;z-index:5;flex-wrap:nowrap;gap:12px}.fileiras{padding-block:0 2px}
+  #resumo{display:none}#q{flex:1;width:0;min-width:120px;padding:6px 14px}a.jogar{font-size:16px;padding:5px 14px}
+  #filtros{padding-block:8px 6px}#para{padding-block:0 8px}
+  #volta{display:block;flex:none;font-size:15px;padding:5px 12px;max-width:0;padding-inline:0;border-inline-width:0;margin-left:-12px;opacity:0;visibility:hidden;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:max-width .22s,padding .22s,margin .22s,opacity .22s,visibility .22s,filter .15s}
+  .longe #volta{max-width:210px;padding-inline:12px;border-inline-width:2px;margin-left:0;opacity:1;visibility:visible}
+  #volta b{font-weight:400;color:#ffd36b;margin-left:5px}
+  section{margin-top:18px}
+}
+@media (max-height:480px){dialog{align-items:center;gap:16px;padding:8px}dialog[open]{display:flex}#zoomB{flex-direction:column;margin:0}#zoomC .carta.g{--w:min(300px,60vh)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html,#filtros,#para{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header>
   <div class="topo">
-    <h1 class="logo" style="font-size:clamp(24px,6.4vw,34px)!important;margin:0!important">MASMORRADA</h1>
+    <h1 class="logo" style="font-size:var(--logo)!important;margin:0!important">MASMORRADA</h1>
     <p id="resumo"></p>
-    <input id="q" type="search" placeholder="Procurar carta…" aria-label="Procurar carta pelo nome ou pelo texto" autocomplete="off">
+    <input id="q" type="search" placeholder="Procurar…" aria-label="Procurar carta pelo nome ou pelo texto" autocomplete="off">
+    <button id="volta" type="button" aria-label="Voltar aos filtros">Filtro:<b>Todas</b></button>
     <a class="jogar botao" href="../" id="jogar">⚔️ Jogar</a>
   </div>
-  <nav id="filtros" aria-label="Tipos de carta"></nav>
-  <nav id="para" aria-label="Cartas para cada classe, raça e gênero"></nav>
+  <div class="fileiras">
+    <nav id="filtros" aria-label="Tipos de carta"></nav>
+    <nav id="para" aria-label="Cartas para cada classe, raça e gênero"></nav>
+  </div>
 </header>
 <main id="lista"></main>
 <p id="vazio" hidden>Nenhuma carta encontrada.</p>
@@ -199,13 +227,42 @@ function filtrar() {
   });
   $('vazio').hidden = total > 0;
 }
-for (const nav of [$('filtros'), $('para')]) nav.addEventListener('click', e => {
-  const b = e.target.closest('.filtro'); if (!b) return;
-  tipoSel = b.dataset.g;
-  document.querySelectorAll('.filtro').forEach(k => k.setAttribute('aria-pressed', k === b ? 'true' : 'false'));
-  filtrar(); window.scrollTo({ top: 0 });
-});
-$('q').addEventListener('input', filtrar);
+// apaga a lista, troca as cartas e acende de novo
+let trocaT = 0;
+function trocar(topo) {
+  lista.classList.add('troca'); clearTimeout(trocaT);
+  trocaT = setTimeout(() => {
+    const y = Math.min(scrollY, topo());
+    filtrar();
+    window.scrollTo({ top: y, behavior: scrollY - y > innerHeight / 2 ? 'instant' : 'auto' });
+    lista.classList.remove('troca');
+  }, 130);
+}
+const navs = [$('filtros'), $('para')];
+function bordas(nav) {
+  nav.classList.toggle('antes', nav.scrollLeft > 4);
+  nav.classList.toggle('depois', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+}
+for (const nav of navs) {
+  nav.addEventListener('scroll', () => bordas(nav), { passive: true });
+  new ResizeObserver(() => bordas(nav)).observe(nav);
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('.filtro'); if (!b) return;
+    tipoSel = b.dataset.g;
+    document.querySelectorAll('.filtro').forEach(k => k.setAttribute('aria-pressed', k === b ? 'true' : 'false'));
+    $('volta').querySelector('b').textContent = b.firstChild.textContent;
+    // traz para dentro o filtro cortado, com folga para o vizinho aparecer
+    const n = nav.getBoundingClientRect(), r = b.getBoundingClientRect(), folga = 64;
+    if (r.left < n.left + folga) nav.scrollBy({ left: r.left - n.left - folga });
+    else if (r.right > n.right - folga) nav.scrollBy({ left: r.right - n.right + folga });
+    trocar(() => 0);
+  });
+}
+document.fonts.ready.then(() => navs.forEach(bordas));
+$('q').addEventListener('input', () => trocar(() => lista.offsetTop - (document.querySelector('header').offsetHeight || document.querySelector('.topo').offsetHeight)));
+// no celular deitado, o atalho aparece quando os filtros saem da tela
+new IntersectionObserver(([e]) => document.body.classList.toggle('longe', !e.isIntersecting), { rootMargin: '-60px 0px 0px' }).observe($('para'));
+$('volta').addEventListener('click', () => window.scrollTo({ top: 0, behavior: scrollY > innerHeight * 4 ? 'instant' : 'auto' }));
 
 // carta ampliada
 const zoom = $('zoom');
