@@ -497,9 +497,13 @@ const Chat = (() => {
     const st = document.createElement('style');
     st.textContent = `#mChat{position:fixed;right:10px;top:54px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:6px;opacity:0;pointer-events:none;transition:opacity .3s;font-size:14px}
 #mChat.on{opacity:1}#mChat.on>#mChatBt{pointer-events:auto}
-#mChatBt{position:relative;width:42px;height:42px;border-radius:50%;padding:0;font-size:20px;background:rgba(36,26,18,.92);box-shadow:0 4px 14px rgba(0,0,0,.5)}
-#mChatBt i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#c0392b;color:#fff;font:700 11px/18px sans-serif;font-style:normal;opacity:0;transition:opacity .3s}
-#mChatBt i.on{opacity:1}
+#mChatBt{position:relative;display:flex;align-items:center;justify-content:center;min-width:44px;height:44px;min-height:0;border-radius:22px;padding:0 10px;font-size:20px;border:2px solid #f0b93c;background:rgba(36,26,18,.96);box-shadow:0 4px 14px rgba(0,0,0,.6);transition:background .25s,border-color .25s}
+#mChatBt span{display:inline-flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;max-width:28px;transition:max-width .25s,opacity .25s}
+#mChatBt .mcX{max-width:0;opacity:0;font:800 16px/1 sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#mChat.aberto #mChatBt{background:#c0281c;border-color:#fff;filter:none}#mChat.aberto .mcA{max-width:0;opacity:0}#mChat.aberto .mcX{max-width:150px;opacity:1}
+#mChatBt .ico{margin:0;width:26px;height:26px;display:block}
+#mChatN{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#c0392b;color:#fff;font:700 11px/18px sans-serif;font-style:normal;opacity:0;transition:opacity .3s}
+#mChatN.on{opacity:1}
 #mChatP{width:min(320px,calc(100vw - 20px));height:min(380px,55vh);display:flex;flex-direction:column;background:rgba(28,20,14,.96);border:1px solid #5b4630;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.7);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .25s,transform .25s}
 #mChat.aberto #mChatP{opacity:1;transform:none;pointer-events:auto}
 #mChatL{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:4px;text-align:left}
@@ -546,7 +550,7 @@ const Chat = (() => {
 .mo-some{opacity:0;pointer-events:none;transition:opacity .4s}.mo-some.on{opacity:1;pointer-events:auto}`;
     document.head.appendChild(st);
     el = document.createElement('div'); el.id = 'mChat';
-    el.innerHTML = `<button id="mChatBt" title="Chat" onclick="Chat.alternar()">${icone('balao')}<i id="mChatN"></i></button><div id="mChatT"></div>
+    el.innerHTML = `<button id="mChatBt" title="Chat" onclick="Chat.alternar()"><span class="mcA">${icone('balao')}</span><span class="mcX">✕&nbsp; Fechar chat</span><i id="mChatN"></i></button><div id="mChatT"></div>
     <div id="mChatP"><div id="mChatL"></div><div id="mChatR">${RAPIDAS.map((t, i) => `<button data-i="${i}">${ic(t)}</button>`).join('')}</div>
     <form id="mChatF"><input id="mChatI" maxlength="120" placeholder="Mensagem…" autocomplete="off"><button class="pri">➤</button></form></div>`;
     document.body.appendChild(el);
@@ -587,11 +591,11 @@ const Chat = (() => {
     desligar() {
       if (ref) ref.off(); ref = null; naoLidas = 0;
       if (!el) return;
-      el.classList.remove('on', 'aberto'); aberto = false; $('mChatL').innerHTML = ''; $('mChatN').classList.remove('on'); $('mChatT').classList.remove('on');
+      el.classList.remove('on', 'aberto'); aberto = false; $('mChatBt').title = 'Chat'; $('mChatL').innerHTML = ''; $('mChatN').classList.remove('on'); $('mChatT').classList.remove('on');
     },
     alternar() {
       if (!el || !ref) return;
-      aberto = !aberto; el.classList.toggle('aberto', aberto);
+      aberto = !aberto; el.classList.toggle('aberto', aberto); $('mChatBt').title = aberto ? 'Fechar chat' : 'Chat';
       if (aberto) { naoLidas = 0; $('mChatN').classList.remove('on'); $('mChatT').classList.remove('on'); const l = $('mChatL'); l.scrollTop = l.scrollHeight; }
     },
     mandar,

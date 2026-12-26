@@ -741,7 +741,7 @@ function htmlBoneco(p) {
   const eq = p.equip.filter(k => !k.jeitinho), ach = s => eq.find(k => k.slot === s), maos = eq.filter(k => k.slot === 'mao'), ext = p.equip.filter(k => !k.slot || k.jeitinho || k.slot === 'montaria' || k.slot === 'capanga');
   const m1 = maos[0], duas = m1 && m1.maos === 2, m2 = duas ? null : maos[1];
   ext.push(...maos.slice(duas ? 1 : 2));
-  return `<div class="boneco"><div class="palcoH">${figHTML(p, E.jog.indexOf(p))}</div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
+  return `<div class="boneco"><div class="palcoH" onclick="verSkin(${E.jog.indexOf(p)})" title="Ver seu personagem em tamanho grande">${figHTML(p, E.jog.indexOf(p))}<span class="lupaH">🔍</span></div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
     ${duas ? '<div class="slot s-m2 duas"><span>duas mãos</span></div>' : slot('s-m2', 'mão', m2)}${slot('s-pes', 'pés', ach('pes'))}
     <div class="extras">${ext.map(k => `<div class="slot cheio">${cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`)}</div>`).join('') || '<div class="slot"><span>extras</span></div>'}</div>
     <small class="rotEq">equipado</small></div>`;
@@ -1413,7 +1413,32 @@ function slotDe(k) { return k.slot === 'mao' ? (k.maos === 2 ? 'duas mãos' : 'u
 // carta grande, com volta para a ficha do jogador
 function verCartaJog(id, i) {
   const c = acharCarta(id); if (!c) return;
-  abrir(cartaHTML(c, 'g') + `<div class="op"><button class="pri" onclick="verJogador(${i})">← Voltar</button><button onclick="fechar()">Fechar</button></div>`);
+  const volta = `<button onclick="verJogador(${i})">← Voltar</button><button onclick="fechar()">Fechar</button>`;
+  const m = meu(), q = E.jog[i], item = i !== m && m >= 0 && !E.fim && q.equip.some(k => k.id === id && k.tipo === 'item');
+  if (!item) return abrir(cartaHTML(c, 'g') + `<div class="op">${volta}</div>`);
+  let b = '', motivo = '';
+  if (R.temCl(E.jog[m], 'ladino') && !R.aliados(E, m, i)) {
+    motivo = naoRouba(m, c);
+    b += `<button class="perigo" ${motivo ? 'disabled' : ''} onclick="telaRoubo('${id}',${i})">🗡️ Tentar roubar</button>`;
+  }
+  b += `<button class="pri" ${E.combate ? 'disabled' : ''} onclick="novaTroca(${i},null,'${id}')">🔄 Trocar</button>`;
+  if (E.combate) motivo = (motivo ? motivo + ' ' : '') + 'Troca só fora das lutas.';
+  abrir(`<div class="menuCarta">${cartaHTML(c, 'g')}<div class="menuOp"><p class="sub">Item de <b>${esc(q.nome)}</b></p>${motivo ? `<p class="motivo">${motivo}</p>` : ''}<div class="op col">${b}${volta}</div></div></div>`);
+}
+// por que o Ladrão não pode roubar este item agora
+function naoRouba(m, k) {
+  return k.grande ? 'Item grande não dá para roubar.' : E.combate && R.emCombate(E, m) ? 'Você está lutando: não dá para roubar agora.' : !E.jog[m].mao.length ? 'Para roubar, você precisa de uma carta na mão para descartar.' : '';
+}
+// o Ladrão escolhe qual carta da mão gasta na tentativa
+function telaRoubo(item, i, lixo) {
+  const m = meu(), p = E.jog[m], q = E.jog[i], k = q && q.equip.find(x => x.id === item);
+  if (!k) { fechar(); return aviso('esse item já mudou de lugar'); }
+  const caixa = $('caixa'), rola = caixa.querySelector('.rouboT') ? caixa.scrollTop : 0, L = p.mao.find(x => x.id === lixo);
+  abrir(`<h3 class="rouboT">🗡️ Roubar ${esc(k.nome)} de ${esc(q.nome)}</h3><p class="sub">Escolha a carta da sua mão que você vai <b>descartar</b>. Depois role o dado: <b>4 ou mais</b> rouba o item; menos que isso, você perde 1 nível.</p>
+  <div class="grade">${maoOrdenada(p).map(x => `<div class="itemSlot ${x.id === lixo ? 'sel' : ''}" onclick="telaRoubo('${item}',${i},'${x.id}')">${cartaHTML(x, 'p clic')}<small>${x.id === lixo ? 'vai descartar' : 'na mão'}</small></div>`).join('')}</div>
+  <div class="op">${botao(L ? `🎲 Descartar ${esc(L.nome)} e tentar` : '🎲 Escolha uma carta', { t: 'roubar', id: lixo, alvo: i, item }, 'perigo' + (L ? '' : ' x'))}<button onclick="verCartaJog('${item}',${i})">← Voltar</button><button onclick="fechar()">Cancelar</button></div>`);
+  const x = caixa.querySelector('button.x'); if (x) { x.disabled = true; x.classList.remove('x'); }
+  caixa.classList.add('larga'); caixa.scrollTop = rola;
 }
 function verJogador(i) {
   const p = E.jog[i], amp = k => `onclick="verCartaJog('${k.id}',${i})" title="Toque para ampliar"`;
@@ -1422,18 +1447,19 @@ function verJogador(i) {
     ${p.equip.map(k => `<div class="itemSlot">${cartaHTML(k, 'clic' + (R.reqOk(p, k) ? '' : ' inativo'), amp(k))}<small>${slotDe(k)}${R.reqOk(p, k) ? '' : ' · não conta'}</small></div>`).join('')}
     ${!p.classes.length && !p.racas.length && !p.super && !p.mestico && !p.equip.length ? '<p class="tag">Nada na mesa.</p>' : ''}</div>
   ${Object.keys(MARCAS).some(k => p[k]) ? `<p class="efeitosJ"><b>Efeitos:</b> ${marcasHTML(p)}</p>` : ''}
+  ${i !== meu() && meu() >= 0 && !E.fim && p.equip.length ? `<p class="sub">Toque num item para ${R.temCl(E.jog[meu()], 'ladino') && !R.aliados(E, meu(), i) ? 'ler, <b>roubar</b> ou trocar' : 'ler ou trocar'}.</p>` : ''}
   <div class="op">${i !== meu() && meu() >= 0 && !E.fim ? `<button class="pri" ${E.combate ? 'disabled title="Não dá para trocar durante uma luta"' : ''} onclick="novaTroca(${i})">${R.aliados(E, meu(), i) ? '🎁 Dar ou trocar itens' : '🔄 Propor troca'}</button>` : ''}<button onclick="fechar()">Fechar</button></div>`);
 }
 // o personagem com tudo o que está vestindo, em tamanho grande
 function verSkin(i) {
   const p = E && E.jog[i]; if (!p) return;
   abrir(`<div class="skinG">${figHTML(p, i, 'gg')}</div><h3>${esc(p.nome)}</h3><p class="sub">${p.equip.length ? 'Vestindo: ' + p.equip.map(k => esc(k.nome)).join(', ') + '.' : 'Sem itens equipados.'}</p>
-  <div class="op"><button class="pri" onclick="verJogador(${i})">← Voltar</button><button onclick="fechar()">Fechar</button></div>`);
+  <div class="op">${i === meu() ? '' : `<button class="pri" onclick="verJogador(${i})">← Voltar</button>`}<button onclick="fechar()">Fechar</button></div>`);
   $('caixa').classList.add('larga');
 }
 let trocaSel = { dou: [], quero: [] };
-// com quem trocar (id = item meu já escolhido)
-function novaTroca(i, id) { trocaSel = { dou: id ? [id] : [], quero: [] }; telaTroca(i); }
+// com quem trocar (id = item meu já escolhido, dele = item da outra pessoa)
+function novaTroca(i, id, dele) { trocaSel = { dou: id ? [id] : [], quero: dele ? [dele] : [] }; telaTroca(i); }
 function escolherTroca(id) {
   const m = meu(); if (m < 0 || !E) return;
   if (E.combate) return aviso('não dá para trocar no meio de uma luta');
@@ -1679,7 +1705,7 @@ function mostrarRegras(voltar) {
   <p>Super-Herói permite duas classes; Mestiço, duas raças (entram a qualquer hora fora da luta e ficam na mesa, mesmo que você ainda não tenha classe ou raça). Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p>
   <h4>Modos de jogo</h4><p><b>🤝 Duplas</b> (4 ou 6 na mesa): vence a dupla que juntar <b>18 níveis</b> (14 na partida curta); o último nível da dupla só vem derrotando um monstro. O parceiro entra na sua luta <b>de graça</b> (um ajudante por luta) e quem venceu divide os tesouros como quiser. Entre parceiros, dar itens é na hora, a caridade vai para o parceiro e ninguém amaldiçoa, rouba nem apunhala o outro.</p>
   <p><b>👑 Todos Juntos</b> (2 a 6): todo mundo no mesmo time. As cartas que só atrapalham (maldições, reforços de monstro, Monstro Errante) saem das portas e viram o <b>baralho da Masmorra</b>: ela joga uma no começo de cada luta (duas ou três com a Fúria alta), ou cochila. A turma divide as <b>vidas</b>: monstro que pega alguém tira 1 (2 se matar). Em cada luta <b>entra quem quiser</b>, de graça, e quem abriu a porta divide os tesouros; do segundo ajudante em diante, cada um deixa os monstros com <b>+3</b>, e se der errado todos os que entraram correm. A <b>Fúria</b> sobe com os turnos e dá bônus a todo monstro. Juntando os níveis pedidos, abre a <b>porta do Chefão</b>: quem está na vez escolhe quando enfrentar, a turma inteira luta junto e recuar custa 2 vidas. Derrotou o Chefão, a turma vence; sem vidas, a Masmorra vence. O Ladrão apunhala o monstro (−2) e o Companheiro Carioca pega um nível de um amigo.</p>
-  <h4>Controles</h4><p>Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela; em <b>Mostrar para todos</b>, a mesa inteira vê a carta.</p>
+  <h4>Controles</h4><p>Toque no seu personagem para ver ele em tamanho grande. Toque num jogador e depois num item dele para ler, propor troca ou, se você for Ladrão, tentar roubar. Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela; em <b>Mostrar para todos</b>, a mesa inteira vê a carta.</p>
   <h4>Créditos</h4><p class="creditos">Ilustrações: geradas com IA (Thrixel). Ícones: game-icons.net (CC BY 3.0). Sons e músicas: Kenney.nl, rubberduck, RandomMind (CC0).</p></div>
   <div class="op"><button onclick="${voltar || !E ? 'telaInicio()' : 'fechar()'}">Voltar</button></div>`);
 }

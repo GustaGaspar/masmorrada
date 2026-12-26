@@ -501,3 +501,8 @@ body.lutaChefe .op-j .selo{display:none}body.mesaCheia .mleque{width:26px}body.m
 @media (max-width:700px){.mosG .malT{order:-1}.mosG .carta{--w:min(270px,44vh)}}
 .vGr{flex:1 1 100%;margin:0;padding:2px 8px 4px;text-align:left;font:700 19px/1.2 var(--tit);color:#ffe2a6;border-bottom:2px solid var(--fio)}.vGr small{font-size:.8em;opacity:.8}.vGr.eq{color:#a9dcff;border-color:#4aa3df}.vCol{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:12px 10px}@media (max-width:700px){.vCol{flex:1 1 100%}}
 .vItem{position:relative}.vEq{align-self:stretch;text-align:center;margin-top:-3px;position:relative;z-index:4;padding:2px 6px;border-radius:7px;border:2px solid var(--nan);background:#2f7fc0;color:#fff;font:700 14px/1.2 var(--tit)}
+
+/* seu personagem abre em tamanho grande */
+.palcoH{position:relative;cursor:zoom-in}
+.lupaH{position:absolute;right:2px;top:2px;font-size:13px;line-height:1;opacity:.75;pointer-events:none;filter:drop-shadow(0 1px 2px #000);transition:opacity .2s}
+.palcoH:hover .lupaH{opacity:1}
