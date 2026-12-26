@@ -454,7 +454,7 @@ body.comModo .op-j{flex-shrink:1;min-width:176px}
 .tag.masmJoga{color:#ffb38a;font-weight:700;animation:pulsaOp 1.2s ease-in-out infinite}
 .lanceQ.masm{color:#ffab8a}
 /* escolha do modo: tela inicial e sala online */
-.modos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+.modos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px}
 .modos button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 9px;white-space:normal;line-height:1.15;min-width:0}
 .modos span{font-size:24px;line-height:1.1}.modos b{font:400 17px var(--tit)}.modos small{font:500 12px/1.2 var(--txtf);opacity:.88}
 .modos button:not(.pri){opacity:.82}
@@ -474,7 +474,7 @@ body.lutaChefe .op-j .selo{display:none}body.mesaCheia .mleque{width:26px}body.m
 .herois.n3 .fz{font-size:18px}.herois.n4 .fz,.herois.n5 .fz,.herois.n6 .fz{font-size:15px}
 @media (max-width:700px){
   .modoP{padding:4px 8px;gap:3px}.mpV{font-size:15px}.mpL{font-size:12.5px;gap:8px}.mpT{font-size:14px}.mpT small{font-size:10.5px}
-  .modos{gap:5px}.modos button{padding:6px 3px 7px}.modos span{font-size:20px}.modos b{font-size:14.5px}.modos small{font-size:10.5px}
+  .modos{gap:5px;grid-template-columns:repeat(2,1fr)}.modos button{padding:6px 3px 7px}.modos span{font-size:20px}.modos b{font-size:14.5px}.modos small{font-size:10.5px}
   .bChefe b{font-size:15.5px}.bChefe i{width:50px;height:36px}.tmE{font-size:9.5px}.op-j .tmE{font-size:8.5px;letter-spacing:0;gap:3px;max-width:100%;overflow:hidden}.op-j .tmE i{width:7px;height:7px}
   body.comModo .op-j{flex-shrink:0;min-width:0}
 }
@@ -517,3 +517,4 @@ body.lutaChefe .op-j .selo{display:none}body.mesaCheia .mleque{width:26px}body.m
 .pdL{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}.pdL .mini{padding:2px 8px;font-size:12px}
 .pdC .op{position:sticky;bottom:-16px;padding:8px 0 4px;margin:0;background:linear-gradient(transparent,rgba(20,8,5,.95) 30%)}
 .pdEsp{padding:9px 18px;border:2px solid #b8842e;border-radius:22px;background:rgba(30,14,8,.95);box-shadow:0 6px 20px rgba(0,0,0,.7);color:#ffe9b0}
+.mosL{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.mosL button{min-width:0;padding:5px 6px;margin:0}.mosQ{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.92em}

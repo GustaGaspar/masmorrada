@@ -135,7 +135,7 @@ function cenaMaldicao(x, atraso) {
 // alguém mostra uma carta para a mesa: o verso sai do herói, cresce e vira; tocar pula
 function cenaMostrar(x, atraso) {
   const T = 5000 * Math.max(.75, Math.min(1.4, fator())), minha = x.j === meu(), p = E.jog[x.j];
-  const html = `<div class="malQ">${figHTML(p, x.j, 'malF')}<div class="mosC">${cartaHTML(x.c, 'g')}${versoHTML(ehTes(x.c) ? 'tes' : 'porta')}</div><div class="malT"><small>👁️ Olha só!</small><b>${minha ? 'Você está mostrando a carta' : `${esc(p.nome)} está mostrando a carta`}</b><strong>${esc(x.c.nome)}</strong></div></div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
+  const html = `<div class="malQ">${figHTML(p, x.j, 'malF')}<div class="mosC">${cartaHTML(x.c, 'g')}${versoHTML(ehTes(x.c) ? 'tes' : 'porta')}</div><div class="malT"><small>👁️ Olha só!</small><b>${minha ? 'Você está mostrando a carta' : `${esc(p.nome)} está mostrando a carta`}${x.para == null ? '' : minha ? ` só para ${esc(E.jog[x.para].nome)}` : ' só para você'}</b><strong>${esc(x.c.nome)}</strong></div></div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
   const pend = { quando: Date.now() + atraso, fn: () => {
     malPend.delete(pend); if (!E) return; som('carta');
     const el = document.createElement('div'); el.className = 'malG mosG'; el.innerHTML = ic(html); document.body.appendChild(el);

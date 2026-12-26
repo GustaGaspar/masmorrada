@@ -314,7 +314,8 @@ function descartar(E, c) {
 }
 const tirar = (lista, id) => { const i = lista.findIndex(c => c.id === id); return i < 0 ? null : lista.splice(i, 1)[0]; };
 
-// ===== Modos: clássico (sem E.modo), duplas e coop (Todos Juntos) =====
+// ===== Modos: clássico (sem E.modo), duplas (times de E.tam: 2, ou 3 no Trio) e coop (Todos Juntos) =====
+const doTime = (E, dupla, trio) => E.tam === 3 ? trio : dupla;
 const emTime = E => E.modo === 'duplas' || E.modo === 'coop';
 const aliados = (E, a, b) => a !== b && (E.modo === 'coop' || (E.modo === 'duplas' && E.jog[a].time === E.jog[b].time));
 const timeDe = (E, j) => E.jog.map((p, i) => i).filter(i => i === j || aliados(E, i, j));
@@ -334,7 +335,7 @@ function teto(E, j, vence) {
 function naoSobe(E, j, oque) {
   if (E.jog[j].nivel < teto(E, j, false)) return '';
   if (E.modo === 'coop' || E.jog[j].nivel >= meta(E)) return `o nível máximo é ${meta(E)}`;
-  return E.modo === 'duplas' ? 'o último nível da dupla só vem derrotando um monstro' : `${oque} ${meta(E)}`;
+  return E.modo === 'duplas' ? `o último nível ${doTime(E, 'da dupla', 'do trio')} só vem derrotando um monstro` : `${oque} ${meta(E)}`;
 }
 // falta 1 nível para j (ou o time dele) vencer
 const quaseVence = (E, j) => E.modo === 'coop' ? false : E.modo === 'duplas' ? somaTime(E, j) >= E.alvo - 1 : E.jog[j].nivel >= meta(E) - 1;
@@ -351,16 +352,16 @@ const dif = E => ({ ...(DIFS[E.dif] || DIFS.normal), ...(E.difX || {}) });
 
 function novoEstado(cfg, opcoes) {
   const op = opcoes || {}, n = cfg.length;
-  const modo = op.modo === 'coop' ? 'coop' : op.modo === 'duplas' && (n === 4 || n === 6) ? 'duplas' : '';
+  const modo = op.modo === 'coop' ? 'coop' : (op.modo === 'duplas' && (n === 4 || n === 6)) || (op.modo === 'trio' && n === 6) ? 'duplas' : '';
   const b = baralhos();
   const E = { portas: embaralhar(b.portas), tesouros: embaralhar(b.tes), descPorta: [], descTes: [], vez: 0, fase: 'inicio', combate: null, log: [], n: 0, fim: false, venceu: null, dado: null, aberta: null, meta: modo ? 10 : Math.max(4, Math.min(20, op.meta | 0 || 10)) };
   if (modo === 'duplas') {
     // parceiros sentam alternados: time 0, time 1, (time 2), time 0…
-    const nt = n / 2, T = Array.from({ length: nt }, () => []), sem = [];
-    cfg.forEach(c => { const t = c.time | 0; if (c.time != null && t >= 0 && t < nt && T[t].length < 2) T[t].push(c); else sem.push(c); });
-    for (const t of T) while (t.length < 2) t.push(sem.shift());
-    cfg = [0, 1].flatMap(k => T.map((t, i) => ({ ...t[k], time: i })));
-    E.modo = modo; E.alvo = Math.max(6, Math.min(20, op.alvo | 0 || 18));
+    const tam = op.modo === 'trio' ? 3 : 2, nt = n / tam, T = Array.from({ length: nt }, () => []), sem = [];
+    cfg.forEach(c => { const t = c.time | 0; if (c.time != null && t >= 0 && t < nt && T[t].length < tam) T[t].push(c); else sem.push(c); });
+    for (const t of T) while (t.length < tam) t.push(sem.shift());
+    cfg = Array.from({ length: tam }, (_, k) => k).flatMap(k => T.map((t, i) => ({ ...t[k], time: i })));
+    E.modo = modo; E.tam = tam; E.alvo = Math.max(6, Math.min(10 * tam, op.alvo | 0 || 9 * tam));
   }
   E.jog = cfg.map(c => ({ nome: c.nome, bot: !!c.bot, uid: c.uid || null, sexo: c.sexo || (Math.random() < .5 ? 'm' : 'f'), nivel: 1, mao: [], equip: [], classes: [], racas: [], super: null, mestico: null, galinha: false, espelho: false, penal: 0, vendeu: false }));
   if (modo === 'duplas') cfg.forEach((c, i) => { E.jog[i].time = c.time; });
@@ -380,7 +381,7 @@ function novoEstado(cfg, opcoes) {
   }
   for (const p of E.jog) for (let i = 0; i < 4; i++) { p.mao.push(puxar(E, 'porta')); p.mao.push(puxar(E, 'tes')); }
   E.vez = Math.random() * E.jog.length | 0;
-  log(E, `A masmorra abriu! ${E.jog[E.vez].nome} começa. ${modo === 'coop' ? `Juntem ${E.chefeAlvo} níveis para achar o Chefão: a turma tem ${E.vidas} vidas.` : modo === 'duplas' ? `Vence a dupla que juntar ${E.alvo} níveis.` : `Vence quem chegar ao nível ${E.meta}.`}`);
+  log(E, `A masmorra abriu! ${E.jog[E.vez].nome} começa. ${modo === 'coop' ? `Juntem ${E.chefeAlvo} níveis para achar o Chefão: a turma tem ${E.vidas} vidas.` : modo === 'duplas' ? `Vence ${doTime(E, 'a dupla', 'o trio')} que juntar ${E.alvo} níveis.` : `Vence quem chegar ao nível ${E.meta}.`}`);
   return E;
 }
 
@@ -551,7 +552,7 @@ function coroar(E, js) {
   const v = dp ? (j0 == null ? [] : timeDe(E, j0)) : js.filter(j => E.jog[j].nivel >= mt); if (!v.length) return;
   E.fim = true; E.venceu = v[0]; E.vencedores = v; E.fase = 'fim';
   const nomes = v.map(j => E.jog[j].nome);
-  log(E, dp ? `🏆 ${nomes.join(' e ')} juntaram ${E.alvo} níveis e venceram a Masmorrada!` : v.length > 1 ? `🏆 Empate! ${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]} chegaram juntos ao nível ${mt} e venceram a Masmorrada!` : `🏆 ${nomes[0]} chegou ao nível ${mt} e venceu a Masmorrada!`);
+  log(E, dp ? `🏆 ${nomesE(E, v)} juntaram ${E.alvo} níveis e venceram a Masmorrada!` : v.length > 1 ? `🏆 Empate! ${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]} chegaram juntos ao nível ${mt} e venceram a Masmorrada!` : `🏆 ${nomes[0]} chegou ao nível ${mt} e venceu a Masmorrada!`);
 }
 function darTesouros(E, j, t) { const g = []; for (let i = 0; i < t; i++) { const x = puxar(E, 'tes'); if (x) g.push(x); } E.jog[j].mao.push(...g); return g.length; }
 function vitoria(E) {
@@ -883,13 +884,14 @@ function aplicar0(E, a, agora) {
         for (const [L, de, para] of [[dou, A, p], [quero, p, A]]) for (const k of L) { tirarItem(de, k); soltarJeitinho(E, k); para.mao.push(k); }
         log(E, quero.length ? `🔄 ${A.nome} e ${p.nome} trocaram ${nomesDe(dou)} por ${nomesDe(quero)}.` : `🎁 ${A.nome} deu ${nomesDe(dou)} para ${p.nome}.`); return '';
       }
-      // mostra uma carta sua para a mesa; ela não sai do lugar
+      // mostra uma carta sua para todos ou para uma pessoa (a.para); ela não sai do lugar
       case 'mostrar': {
         const x = [...p.mao, ...p.equip, ...p.classes, ...p.racas].find(k => k.id === a.id); if (!x) return 'essa carta não está com você';
+        const para = a.para == null ? null : a.para; if (para != null && (para === j || !E.jog[para])) return 'escolha alguém';
         const u = E.mostra, faz = u ? agora - u.em : -1;
         if (faz >= 0 && faz < (u.j === j ? 10000 : 5000)) return u.j === j ? 'espere um pouco para mostrar outra carta' : 'espere a outra carta sair da tela';
-        E.mostra = { n: E.n + 1, j, em: agora, c: JSON.parse(JSON.stringify(x)) };
-        log(E, `👁️ ${p.nome} mostrou a carta ${x.nome} para todos.`); return '';
+        E.mostra = { n: E.n + 1, j, para, em: agora, c: JSON.parse(JSON.stringify(x)) };
+        log(E, para == null ? `👁️ ${p.nome} mostrou a carta ${x.nome} para todos.` : `👁️ ${p.nome} mostrou uma carta só para ${E.jog[para].nome}.`); return '';
       }
       case 'descartar': {
         if (E.fase === 'caridade' && minha) return 'na caridade, doe as cartas';
@@ -998,7 +1000,7 @@ function aplicar0(E, a, agora) {
       case 'ajuda': {
         if (!c || emCombate(E, j) || !temVaga(E)) return 'agora não';
         if (emTime(E)) {
-          if (!aliados(E, j, c.quem)) return 'nas duplas só o parceiro pode ajudar';
+          if (!aliados(E, j, c.quem)) return doTime(E, 'nas duplas só o parceiro pode ajudar', 'no Trio só quem é do seu trio pode ajudar');
           entra(j, 0, false); c.acordo[j].livre = true; voto()[j] = 1;
           log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.`); return '';
         }
@@ -1283,7 +1285,7 @@ const nvCombate = c => soma(c.monstros, m => m.carta.nv);
 // i está perto de vencer (do ponto de vista de eu)
 function ameaca(E, i, eu) {
   if (i === eu || E.modo === 'coop' || aliados(E, i, eu)) return false;
-  if (E.modo === 'duplas') { const t = somaTime(E, i); return t >= E.alvo - 3 || (t >= 8 && t >= somaTime(E, eu) + 4); }
+  if (E.modo === 'duplas') { const t = somaTime(E, i); return t >= E.alvo - 3 || (t >= 4 * (E.tam || 2) && t >= somaTime(E, eu) + 2 * (E.tam || 2)); }
   const q = E.jog[i];
   return q.nivel >= meta(E) - (meta(E) > 8 ? 2 : 1) || (i === lider(E, -1) && q.nivel >= 4 && q.nivel >= E.jog[eu].nivel + 2);
 }

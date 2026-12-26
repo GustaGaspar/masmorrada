@@ -170,12 +170,15 @@ const vencedores = () => !E || !E.fim || E.derrota ? [] : (E.vencedores && E.ven
 // ===== Modos: duplas e Todos Juntos =====
 const TIMES = [['Azul', '#58a6ff'], ['Vermelha', '#ff6b5e'], ['Verde', '#62d26f']];
 const coop = () => !!E && E.modo === 'coop', duplas = () => !!E && E.modo === 'duplas';
+// o Trio é o modo duplas com times de 3
+const trio = () => duplas() && E.tam === 3, deTime = (d, t) => trio() ? t : d, nTimes = () => E.jog.length / (E.tam || 2);
+const nomeTime = t => trio() ? 'Trio ' + ['Azul', 'Vermelho'][t] : 'Dupla ' + TIMES[t][0];
 const DIF_NOME = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' };
 function txtVenceu() {
   if (E.derrota) return 'A Masmorra venceu!';
   if (coop()) return `A turma derrotou ${esc(E.chefe.nome)}!`;
   const n = vencedores().map(j => esc(E.jog[j].nome));
-  if (duplas()) return `Dupla ${TIMES[E.jog[vencedores()[0]].time][0]} venceu: ${n.join(' e ')}!`;
+  if (duplas()) return `${nomeTime(E.jog[vencedores()[0]].time)} venceu: ${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}!`;
   return n.length > 1 ? `Empate! ${n.slice(0, -1).join(', ')} e ${n[n.length - 1]} venceram juntos!` : `${n[0]} venceu!`;
 }
 function meu() { if (!E) return -1; return typeof ON !== 'undefined' && ON ? E.jog.findIndex(p => p.uid === eu.uid) : E.jog.findIndex(p => !p.bot); }
@@ -419,7 +422,7 @@ const MARCAS = {
 function marcasHTML(p) {
   const i = E ? E.jog.indexOf(p) : -1, m = (k, rot, tit, cls) => `<button class="chip ${cls}" title="${tit} Toque para ver a carta." onclick="event.stopPropagation();verMarca(${i},'${k}')">${rot}</button>`;
   return Object.entries(MARCAS).map(([k, x]) => p[k] ? m(k, `${x[0]} ${x[1](p)}`, x[2], 'mal') : '').join('') +
-    (E && !E.fim && i >= 0 && R.quaseVence(E, i) ? `<span class="chip quase" title="Falta 1 nível para ${duplas() ? 'a dupla ' : ''}vencer">⚠️ quase vence</span>` : '');
+    (E && !E.fim && i >= 0 && R.quaseVence(E, i) ? `<span class="chip quase" title="Falta 1 nível para ${duplas() ? deTime('a dupla ', 'o trio ') : ''}vencer">⚠️ quase vence</span>` : '');
 }
 // Super-Herói e Mestiço na mesa: tocar mostra a carta
 function duplaHTML(p) {
@@ -447,7 +450,7 @@ function htmlOutro(p, i) {
 function timeHTML(i) {
   if (!duplas()) return '';
   const t = E.jog[i].time, m = meu();
-  return `<span class="tmE tm${t}" title="Dupla ${TIMES[t][0]}: ${R.somaTime(E, i)} de ${E.alvo} níveis"><i></i>${m === i ? 'sua dupla' : m >= 0 && R.aliados(E, m, i) ? 'parceiro' : TIMES[t][0].toLowerCase()}</span>`;
+  return `<span class="tmE tm${t}" title="${nomeTime(t)}: ${R.somaTime(E, i)} de ${E.alvo} níveis"><i></i>${m === i ? deTime('sua dupla', 'seu trio') : m >= 0 && R.aliados(E, m, i) ? 'parceiro' : nomeTime(t).split(' ')[1].toLowerCase()}</span>`;
 }
 // placa do modo: vidas, Fúria e Chefão (Todos Juntos) ou a soma de cada dupla
 function htmlModo(m) {
@@ -459,7 +462,7 @@ function htmlModo(m) {
   }
   if (duplas()) {
     const meuT = m >= 0 ? E.jog[m].time : -1;
-    return `<button class="modoP dup" id="modoP" onclick="verModo()" title="Duplas: a soma dos níveis de cada dupla. Toque para ver.">${Array.from({ length: E.jog.length / 2 }, (_, t) => { const s = R.somaTime(E, E.jog.findIndex(p => p.time === t)); return `<span class="mpT tm${t} ${t === meuT ? 'eu' : ''} ${s >= E.alvo - 1 ? 'quase' : ''}"><i></i><b>${s}</b><small>/${E.alvo}</small></span>`; }).join('')}</button>`;
+    return `<button class="modoP dup" id="modoP" onclick="verModo()" title="A soma dos níveis de cada ${deTime('dupla', 'trio')}. Toque para ver.">${Array.from({ length: nTimes() }, (_, t) => { const s = R.somaTime(E, E.jog.findIndex(p => p.time === t)); return `<span class="mpT tm${t} ${t === meuT ? 'eu' : ''} ${s >= E.alvo - 1 ? 'quase' : ''}"><i></i><b>${s}</b><small>/${E.alvo}</small></span>`; }).join('')}</button>`;
   }
   return '';
 }
@@ -467,9 +470,9 @@ function htmlModo(m) {
 function verModo() {
   if (!E || !E.modo) return;
   if (duplas()) {
-    const linhas = Array.from({ length: E.jog.length / 2 }, (_, t) => { const L = E.jog.map((p, i) => i).filter(i => E.jog[i].time === t); return `<div class="placar tm${t} ${L.includes(meu()) ? 'eu' : ''}"><span><i class="tmB"></i> Dupla ${TIMES[t][0]}: ${L.map(i => `${esc(E.jog[i].nome)} (${E.jog[i].nivel})`).join(' + ')}</span><b>${R.somaTime(E, L[0])} / ${E.alvo}</b></div>`; }).join('');
-    return abrir(`<h3>🤝 Duplas</h3>${linhas}<div id="regras"><p>Vence a dupla que <b>juntar ${E.alvo} níveis</b>. O último nível da dupla só vem derrotando um monstro.</p>
-    <p>Seu parceiro <b>entra na sua luta de graça</b> (um ajudante por luta) e quem venceu divide os tesouros como quiser. Entre parceiros, dar itens é na hora e ninguém amaldiçoa, rouba nem apunhala o outro. As outras duplas só atrapalham.</p></div>
+    const linhas = Array.from({ length: nTimes() }, (_, t) => { const L = E.jog.map((p, i) => i).filter(i => E.jog[i].time === t); return `<div class="placar tm${t} ${L.includes(meu()) ? 'eu' : ''}"><span><i class="tmB"></i> ${nomeTime(t)}: ${L.map(i => `${esc(E.jog[i].nome)} (${E.jog[i].nivel})`).join(' + ')}</span><b>${R.somaTime(E, L[0])} / ${E.alvo}</b></div>`; }).join('');
+    return abrir(`<h3>${deTime('🤝 Duplas', '🛡️ Trio')}</h3>${linhas}<div id="regras"><p>Vence ${deTime('a dupla', 'o trio')} que <b>juntar ${E.alvo} níveis</b>. O último nível ${deTime('da dupla', 'do trio')} só vem derrotando um monstro.</p>
+    <p>${deTime('Seu parceiro <b>entra na sua luta de graça</b>', 'Seus parceiros <b>entram na sua luta de graça</b>')} (um ajudante por luta) e quem venceu divide os tesouros como quiser. Entre parceiros, dar itens é na hora e ninguém amaldiçoa, rouba nem apunhala o outro. ${deTime('As outras duplas só atrapalham', 'O outro trio só atrapalha')}.</p></div>
     <div class="op"><button onclick="fechar()">Fechar</button></div>`);
   }
   const D = R.DIFS[E.dif] || R.DIFS.normal, n = R.somaNiveis(E), cada = Math.round(1 / D.ritmo), jogadas = Math.min(3, 1 + Math.floor(E.furia / 4));
@@ -585,7 +588,7 @@ function htmlCombate(m) {
   if (c.fuga) barra += htmlFuga(m);
   else if (c.janela) {
     const fl = Math.max(0, c.janela.ate - Date.now()), pode = !part && m >= 0 && !c.janela.ok[m] && !ali;
-    ult = `<div id="ultima" class="ultima"><div class="ucont" id="ucont" data-vivo>${tempoTxt(fl)}</div><div class="utxt"><b>${esc(quem.nome)} vai vencer!</b><span>${ali ? 'As outras duplas ainda podem atrapalhar.' : R.participantes(c).length < 2 && !time ? 'Última chance para atrapalhar ou ajudar.' : 'Última chance para atrapalhar a luta.'}</span><div class="relogio"><i id="relogio" data-vivo></i></div></div>
+    ult = `<div id="ultima" class="ultima"><div class="ucont" id="ucont" data-vivo>${tempoTxt(fl)}</div><div class="utxt"><b>${esc(quem.nome)} vai vencer!</b><span>${ali ? deTime('As outras duplas ainda podem atrapalhar.', 'O outro trio ainda pode atrapalhar.') : R.participantes(c).length < 2 && !time ? 'Última chance para atrapalhar ou ajudar.' : 'Última chance para atrapalhar a luta.'}</span><div class="relogio"><i id="relogio" data-vivo></i></div></div>
       ${pode ? `<div class="ubot"><button class="perigo grande" onclick="telaAtrapalhar()">😈 Atrapalhar!</button><button onclick="executar({t:'ok'})">Deixar passar</button></div>` : `<span class="uesp">${part ? 'Segure firme…' : ali ? 'Torça pelo seu parceiro…' : 'Você deixou passar.'}</span>`}</div>`;
   } else if (c.quem === m) {
     const b = R.bonusFuga(E, m, c.monstros[0]), precisa = Math.max(1, 5 - b);
@@ -627,7 +630,7 @@ function htmlCombate(m) {
   // todos veem quem ainda não respondeu
   if (!v && !c.janela && outrosFalta.length && !faltaV.includes(m)) barra += `<span class="tag">⏳ Esperando ${outrosFalta.map(i => esc(E.jog[i].nome)).join(', ')} dizer se ajuda…</span>`;
   const dica = c.janela || c.fuga ? '' : part ? (c.quem === m ? (c.chefe ? 'Todo mundo luta junto: usem poções e poderes. Se não der, mande recuar (custa 2 vidas).' : 'Use poções da mão (arraste para o lado dos heróis), espere ajuda ou fuja.') : '')
-    : coop() ? 'Arraste poções até os heróis para ajudar, ou entre na luta.' : ali ? 'Seu parceiro está lutando: arraste poções até os heróis, ou entre na luta.' : time ? 'Arraste cartas da mão até o monstro para atrapalhar a outra dupla.' : 'Arraste cartas da mão até o monstro para atrapalhar, ou ofereça ajuda.';
+    : coop() ? 'Arraste poções até os heróis para ajudar, ou entre na luta.' : ali ? 'Seu parceiro está lutando: arraste poções até os heróis, ou entre na luta.' : time ? 'Arraste cartas da mão até o monstro para atrapalhar ' + deTime('a outra dupla.', 'o outro trio.') : 'Arraste cartas da mão até o monstro para atrapalhar, ou ofereça ajuda.';
   return `<div class="cmb ${c.monstros.length > 1 ? 'varios' : ''} ${c.chefe ? 'doChefao' : R.participantes(c).length > 2 ? 'lotada' : ''}"><div class="cabo" style="--p:${Math.max(8, Math.min(92, 50 + (H - M) * 4))}%"><div class="corda"><i></i><u></u></div><b class="her" id="totH">${H}</b><b class="mon" id="totM">${M}</b></div>
     <div class="ringue"><div class="lado her quadro ${c.her > 0 || Object.values(c.dobro || {}).some(Boolean) ? 'comFuria' : c.her < 0 ? 'comFraq' : ''}" data-solta="her" style="--sala:${fundoSala()}"><div class="herois n${R.participantes(c).length}">${her}</div>${eh ? `<div class="efeito">${eh}</div>` : ''}</div><i class="vs">VS</i><div class="lado mon" data-solta="mon"><div class="mons">${mons}</div>${em ? `<div class="efeito">${em}</div>` : ''}</div></div>
     <div class="cmb-lut">${dica ? `<div class="dica">${dica}</div>` : ''}<div class="cmb-acoes">${estado}${ult}${ofertas}${barra ? `<div class="barra">${barra}</div>` : ''}</div></div></div>`;
@@ -883,7 +886,8 @@ function eventos(a, m) {
   if (a.nJog !== E.jog.length || E.n < a.n) return null;
   const c = E.combate, ev = { a, linhas: linhasNovas(a.log, E.log), niv: [], maoMais: [], novasMinhas: [] };
   ev.porta = E.aberta && E.aberta.n !== a.aberta ? E.aberta : null;
-  ev.mostra = E.mostra && E.mostra.n !== a.mostra ? E.mostra : null;
+  // carta mostrada só para uma pessoa: os outros não veem a cena
+  ev.mostra = E.mostra && E.mostra.n !== a.mostra && (E.mostra.para == null || E.mostra.para === m || E.mostra.j === m) ? E.mostra : null;
   ev.combateNovo = !!c && (!a.comb || a.inicio !== c.inicio);
   ev.combateFim = a.comb && (!c || a.inicio !== c.inicio);
   ev.venceu = ev.combateFim && ev.linhas.some(l => /derrot|encantou/.test(l));
@@ -1021,7 +1025,7 @@ function depoisDeTrocar(ev, m) {
   if (ev.morri) { som('morte', 'ruim'); anunciar('💀 Você morreu!', 'Perdeu a mão e os itens, mas mantém nível, classe e raça.', 'ruim'); }
   else if (ev.maldicao) { /* a cena da maldição já avisa */ }
   else if (ev.dano) som('ruim');
-  if (duplas() && !E.fim) new Set(ev.niv.filter(([i, d]) => d > 0 && R.somaTime(E, i) === E.alvo - 1).map(([i]) => E.jog[i].time)).forEach(t => { const minha = m >= 0 && E.jog[m].time === t; som('alerta'); anunciar(minha ? '⚠️ Falta 1 nível para a sua dupla!' : `⚠️ Dupla ${TIMES[t][0]} quase vence!`, minha ? 'O último só vem derrotando um monstro.' : 'Falta 1 nível. Atrapalhe!', 'alerta'); });
+  if (duplas() && !E.fim) new Set(ev.niv.filter(([i, d]) => d > 0 && R.somaTime(E, i) === E.alvo - 1).map(([i]) => E.jog[i].time)).forEach(t => { const minha = m >= 0 && E.jog[m].time === t; som('alerta'); anunciar(minha ? '⚠️ Falta 1 nível para ' + deTime('a sua dupla!', 'o seu trio!') : `⚠️ ${nomeTime(t)} quase vence!`, minha ? 'O último só vem derrotando um monstro.' : 'Falta 1 nível. Atrapalhe!', 'alerta'); });
   if (!E.modo) ev.niv.forEach(([i, d]) => { if (d > 0 && E.jog[i].nivel === mt - 1 && !E.fim) { som('alerta'); anunciar(i === m ? '⚠️ Você está no nível ' + (mt - 1) + '!' : `⚠️ ${esc(E.jog[i].nome)} chegou ao nível ${mt - 1}!`, i === m ? 'Falta 1: só derrotando um monstro.' : 'Falta 1 nível para vencer. Atrapalhe!', 'alerta'); } });
   // oferta de ajuda e contraproposta: só o som; elas já aparecem na barra da luta
   if (ev.ofertaNova != null) som('alerta', 'vez');
@@ -1032,7 +1036,7 @@ function depoisDeTrocar(ev, m) {
     const V_ = vencedores(), emp = V_.length > 1;
     if (E.derrota) { som('morte', 'ruim'); anunciar('☠️ A Masmorra venceu', 'A turma ficou sem vidas.', 'ruim'); }
     else if (coop()) { som('vitoria'); anunciar('🏆 Vitória da turma!', `Vocês derrotaram ${esc(E.chefe.nome)}!`, 'vit'); }
-    else if (duplas()) { const g = V_.includes(m); som(g ? 'vitoria' : 'ruim'); anunciar(g ? '🏆 Sua dupla venceu!' : `🏆 Dupla ${TIMES[E.jog[V_[0]].time][0]} venceu`, `${V_.map(j => esc(E.jog[j].nome)).join(' e ')} juntaram ${E.alvo} níveis.`, 'vit'); }
+    else if (duplas()) { const g = V_.includes(m); som(g ? 'vitoria' : 'ruim'); anunciar(g ? '🏆 ' + deTime('Sua dupla venceu!', 'Seu trio venceu!') : `🏆 ${nomeTime(E.jog[V_[0]].time)} venceu`, `${esc(R.nomesE(E, V_))} juntaram ${E.alvo} níveis.`, 'vit'); }
     else if (V_.includes(m)) { som('vitoria'); anunciar(emp ? '🏆 Empate: vocês venceram!' : '🏆 Vitória!', emp ? `Você e ${V_.filter(j => j !== m).map(j => esc(E.jog[j].nome)).join(', ')} chegaram juntos ao nível ${mt}!` : `Você chegou ao nível ${mt}!`, 'vit'); }
     else { som('ruim'); anunciar(emp ? '🏆 Empate!' : `🏆 ${esc(E.jog[E.venceu].nome)} venceu`, emp ? txtVenceu() : `Chegou ao nível ${mt}.`, 'vit'); }
   }
@@ -1396,7 +1400,8 @@ let tutoVistos = (() => { try { return JSON.parse(localStorage.getItem(TUTO_K)) 
 const guardarTuto = () => { try { localStorage.setItem(TUTO_K, JSON.stringify(tutoVistos)); } catch (e) { /* sem armazenamento */ } };
 const TUTO = [
   { k: 'coop', alvo: '#modoP', se: () => coop(), txt: '<b>Todos Juntos:</b> ninguém joga contra ninguém. A turma divide as vidas (♥) e a Fúria (😈) deixa os monstros mais fortes com o tempo. Juntem níveis para abrir a porta do <b>Chefão</b> (👑) e derrotem ele para vencer.' },
-  { k: 'duplas', alvo: '#modoP', se: () => duplas(), txt: '<b>Duplas:</b> vence a dupla que juntar os níveis da placa. Seu parceiro entra na sua luta de graça, e vocês podem se dar itens na hora.' },
+  { k: 'trio', alvo: '#modoP', se: () => trio(), txt: '<b>Trio:</b> vence o trio que juntar os níveis da placa. Seus parceiros entram na sua luta de graça (um por luta), e vocês podem se dar cartas na hora.' },
+  { k: 'duplas', alvo: '#modoP', se: () => duplas() && !trio(), txt: '<b>Duplas:</b> vence a dupla que juntar os níveis da placa. Seu parceiro entra na sua luta de graça, e vocês podem se dar itens na hora.' },
   { k: 'chefao', alvo: '.bChefe', se: (m) => coop() && R.chefeLivre(E) && E.vez === m && E.fase === 'inicio' && !E.combate, txt: 'A porta do Chefão abriu! Você decide: abrir uma porta comum para a turma ficar mais forte, ou <b>enfrentar o Chefão</b> com todo mundo junto.' },
   { k: 'porta', alvo: '.portao', se: (m) => E.vez === m && E.fase === 'inicio' && !E.combate, txt: 'Sua vez! Toque na <b>porta</b> para abrir a porta e ver o que tem lá dentro.' },
   { k: 'lutar', alvo: '.cabo', se: (m) => E.combate && E.combate.quem === m && !E.combate.janela, txt: 'Combate! Sua força (verde) precisa ser <b>maior</b> que a do monstro (vermelho). Mais forte? <b>Lutar!</b> Mais fraco? Use poções, aceite ajuda ou <b>Fuja</b> no dado.' },
@@ -1549,7 +1554,12 @@ function verCartaTroca(id, tid) {
   const c = acharCarta(id); if (!c) return;
   abrir(cartaHTML(c, 'g') + `<div class="op"><button class="pri" onclick="verTroca('${tid}')">← Voltar à proposta</button><button onclick="fechar()">Fechar</button></div>`);
 }
-const botaoMostrar = id => botao('👁️ Mostrar para todos', { t: 'mostrar', id });
+const botaoMostrar = id => `<button onclick="telaMostrar('${id}')">👁️ Mostrar carta</button>`;
+function telaMostrar(id) {
+  const m = meu(), p = E.jog[m], k = p && [...p.mao, ...p.equip, ...p.classes, ...p.racas].find(x => x.id === id); if (!k) return;
+  abrir(`<div class="menuCarta">${cartaHTML(k, 'g')}<div class="menuOp"><h3>👁️ Mostrar para quem?</h3><p class="sub">A carta continua com você.</p><div class="op col">${botao('👥 Todos', { t: 'mostrar', id }, 'pri')}</div>
+    <div class="mosL">${E.jog.map((q, i) => i === m ? '' : botao(`<span class="mosQ">${avatarHTML(q, 'p')} ${esc(q.nome)}</span>`, { t: 'mostrar', id, para: i })).join('')}</div><div class="op col"><button onclick="fechar()">Cancelar</button></div></div></div>`);
+}
 function botao(rotulo, acao, cls = '') { return `<button class="${cls}" onclick='executar(${JSON.stringify(acao).replace(/'/g, '&#39;')})'>${rotulo}</button>`; }
 // já tem duas classes ou raças: devolve as duas, para a pessoa dizer qual sai
 function duasCheias(p, k) {
@@ -1639,7 +1649,7 @@ function telaVenda(pre) {
   const item = (k, eq) => `<div class="vItem${eq ? ' eq' : ''}" data-id="${k.id}" onclick="marcarVenda(this)">${cartaHTML(k, 'p')}${eq ? '<span class="vEq">Equipado</span>' : ''}<div class="vPreco">${ic(`🪙 <b>${k.valor}</b>`)}</div></div>`;
   const grupo = (tit, L, eq) => { const v = L.filter(k => k.valor > 0); return v.length ? `<section class="vCol" style="flex-grow:${Math.max(2, Math.min(v.length, 6))}"><h4 class="vGr${eq ? ' eq' : ''}">${tit} <small>(${v.length})</small></h4>${v.map(k => item(k, eq)).join('')}</section>` : ''; };
   const itens = grupo('🎒 Na mão', p.mao, false) + grupo('🛡️ Equipados em você', p.equip, true);
-  abrir(`<h3>💰 Vender itens</h3><p class="sub">Cada 1000 de ouro = 1 nível${coop() ? '' : duplas() ? ' (menos o último da dupla)' : ` (não leva ao nível ${meta()})`}.${R.temRa(p, 'gnomo') && !p.vendeu ? ' Halfling: o item mais caro vale o dobro.' : ''}${p.feira ? ` ${esc(E.masm.nome)}: +${p.feira} de ouro nesta venda.` : ''}</p>
+  abrir(`<h3>💰 Vender itens</h3><p class="sub">Cada 1000 de ouro = 1 nível${coop() ? '' : duplas() ? deTime(' (menos o último da dupla)', ' (menos o último do trio)') : ` (não leva ao nível ${meta()})`}.${R.temRa(p, 'gnomo') && !p.vendeu ? ' Halfling: o item mais caro vale o dobro.' : ''}${p.feira ? ` ${esc(E.masm.nome)}: +${p.feira} de ouro nesta venda.` : ''}</p>
   <div class="venda">${itens || '<p>Nenhum item com valor.</p>'}</div>
   <p id="vTotal" class="sub">Total: 0 de ouro</p><div class="op"><button class="pri" id="bVend" disabled onclick="executar({t:'vender',ids:[...vendaSel]})">Vender</button><button onclick="fechar()">Cancelar</button></div>`);
   $('caixa').classList.add('larga');
@@ -1684,11 +1694,11 @@ addEventListener('resize', () => { clearTimeout(arrumarLeque.t); arrumarLeque.t 
 
 // ===== Menu e fim =====
 // modos de jogo: ícone, nome e resumo
-const MODOS = { '': ['⚔️', 'Clássico', 'Cada um por si: vence quem chegar ao nível 10.'], duplas: ['🤝', 'Duplas', 'Times de 2: vence a dupla que juntar 18 níveis.'], coop: ['👑', 'Todos Juntos', 'A turma inteira contra a Masmorra e o Chefão dela.'] };
+const MODOS = { '': ['⚔️', 'Clássico', 'Cada um por si: vence quem chegar ao nível 10.'], duplas: ['🤝', 'Duplas', 'Times de 2: vence a dupla que juntar 18 níveis.'], trio: ['🛡️', 'Trio', 'Times de 3 (6 na mesa): vence o trio que juntar 27 níveis.'], coop: ['👑', 'Todos Juntos', 'A turma inteira contra a Masmorra e o Chefão dela.'] };
 const guardado = (k, padrao) => { try { return localStorage.getItem('masmorrada.' + k) || padrao; } catch (e) { return padrao; } };
 const modoGuardado = () => MODOS[guardado('modo', '')] ? guardado('modo', '') : '';
 const botoesModo = (atual, fn) => `<div class="modos">${Object.entries(MODOS).map(([k, v]) => `<button class="${k === atual ? 'pri' : ''}" onclick="${fn}('${k}')"><span>${v[0]}</span><b>${v[1]}</b><small>${v[2]}</small></button>`).join('')}</div>`;
-const txtCurta = modo => modo === 'coop' ? 'o Chefão chega antes e mais fraco' : modo === 'duplas' ? 'a dupla vence com 14 níveis' : 'vence no nível 8';
+const txtCurta = modo => modo === 'coop' ? 'o Chefão chega antes e mais fraco' : modo === 'duplas' ? 'a dupla vence com 14 níveis' : modo === 'trio' ? 'o trio vence com 21 níveis' : 'vence no nível 8';
 function escolherModo(k) {
   guardarPerfil(); localStorage.setItem('masmorrada.modo', k); localStorage.setItem('masmorrada.curta', $('nCurta').checked ? '1' : '0');
   if ($('nTuto').checked && tutoVistos.pular) tutoVistos = {}; else if (!$('nTuto').checked) tutoVistos.pular = 1;
@@ -1697,18 +1707,18 @@ function escolherModo(k) {
 function telaInicio() {
   E = null; fimMostrado = false; ultimoN = -1; desenhar(); $('msg').textContent = '';
   const nome = localStorage.getItem('masmorrada.nome') || 'Você', sx = localStorage.getItem('masmorrada.sexo') || 'm', curta = localStorage.getItem('masmorrada.curta') === '1';
-  // duplas: 4 ou 6 na mesa, então 3 ou 5 bots
-  const modo = modoGuardado(), dif = guardado('dif', 'normal'), opBots = modo === 'duplas' ? [3, 5] : [1, 2, 3, 4, 5], nb = opBots.includes(+guardado('bots', 3)) ? +guardado('bots', 3) : 3;
+  // duplas: 4 ou 6 na mesa, então 3 ou 5 bots; trio: sempre 6 na mesa
+  const modo = modoGuardado(), dif = guardado('dif', 'normal'), opBots = modo === 'trio' ? [5] : modo === 'duplas' ? [3, 5] : [1, 2, 3, 4, 5], nb = opBots.includes(+guardado('bots', 3)) ? +guardado('bots', 3) : opBots.includes(3) ? 3 : 5;
   abrir(`<div class="inicio"><h2 class="logo">MASMORRADA</h2><p class="sub">Uma masmorra cheia de monstros ridículos. Arrume equipamento, encare o que sair de cada porta, fuja quando precisar e seja o primeiro a chegar ao nível máximo.</p>
   ${botoesModo(modo, 'escolherModo')}
   <div class="form"><label>Seu nome <input id="nNome" value="${esc(nome)}" maxlength="14" size="12"></label>
   <label>Herói <select id="nSexo"><option value="m" ${sx === 'm' ? 'selected' : ''}>♂ Homem</option><option value="f" ${sx === 'f' ? 'selected' : ''}>♀ Mulher</option></select></label>
-  <label>${modo === 'coop' ? 'Companheiros' : modo === 'duplas' ? 'Bots na mesa' : 'Adversários'} <select id="nBots">${opBots.map(i => `<option ${i === nb ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+  <label>${modo === 'coop' ? 'Companheiros' : modo === 'duplas' || modo === 'trio' ? 'Bots na mesa' : 'Adversários'} <select id="nBots">${opBots.map(i => `<option ${i === nb ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
   ${modo === 'coop' ? `<label>Dificuldade <select id="nDif">${Object.entries(DIF_NOME).map(([k, v]) => `<option value="${k}" ${k === dif ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
   <label>Velocidade <select id="nVel" onchange="mudarVel(this.value)">${Object.entries(VEL).map(([k, v]) => `<option value="${k}" ${k === vel ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="nCurta" ${curta ? 'checked' : ''}> Partida curta (${txtCurta(modo)})</label>
   <label class="chk"><input type="checkbox" id="nTuto" ${tutoVistos.pular ? '' : 'checked'}> Dicas de tutorial</label></div>
-  ${Celular.dica()}<div class="op"><button class="pri grande" onclick="iniciar()">${modo === 'coop' ? '👑 Jogar com bots' : modo === 'duplas' ? '🤝 Jogar em dupla com um bot' : '⚔️ Jogar contra bots'}</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a>${Celular.botoes()}</div></div>`);
+  ${Celular.dica()}<div class="op"><button class="pri grande" onclick="iniciar()">${modo === 'coop' ? '👑 Jogar com bots' : modo === 'duplas' ? '🤝 Jogar em dupla com um bot' : modo === 'trio' ? '🛡️ Jogar em trio com dois bots' : '⚔️ Jogar contra bots'}</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a>${Celular.botoes()}</div></div>`);
 }
 const NOMES_BOT = ['Brutus', 'Dona Zica', 'Tobias', 'Maga Lu', 'Seu Juca', 'Pipoca'];
 function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }
@@ -1719,24 +1729,24 @@ function iniciar() {
   guardarTuto();
   const bots = [...NOMES_BOT].sort(() => Math.random() - .5).slice(0, n).map(nome => ({ nome, bot: true }));
   const modo = modoGuardado(), dif = $('nDif') ? $('nDif').value : 'normal', cfg = [{ ...eu_, bot: false }, ...bots];
-  localStorage.setItem('masmorrada.bots', n); if ($('nDif')) localStorage.setItem('masmorrada.dif', dif);
-  // duplas: você e o primeiro bot são a dupla Azul
-  if (modo === 'duplas') cfg.forEach((c, i) => { c.time = i >> 1; });
-  E = R.novoEstado(cfg, modo === 'coop' ? { modo, dif, curta } : modo === 'duplas' ? { modo, alvo: curta ? 14 : 18 } : curta ? { meta: 8 } : undefined); fimMostrado = false; ultimoN = -1; fechar(); desenhar();
+  if (modo !== 'trio') localStorage.setItem('masmorrada.bots', n); if ($('nDif')) localStorage.setItem('masmorrada.dif', dif);
+  // times: você e os primeiros bots são o time Azul
+  if (modo === 'duplas' || modo === 'trio') cfg.forEach((c, i) => { c.time = Math.floor(i / (modo === 'trio' ? 3 : 2)); });
+  E = R.novoEstado(cfg, modo === 'coop' ? { modo, dif, curta } : modo === 'duplas' ? { modo, alvo: curta ? 14 : 18 } : modo === 'trio' ? { modo, alvo: curta ? 21 : 27 } : curta ? { meta: 8 } : undefined); fimMostrado = false; ultimoN = -1; fechar(); desenhar();
   som('embaralhar');
 }
 function mostrarFim() {
   fimMostrado = true; const V_ = vencedores(), dp = duplas(), ord = E.jog.map((p, i) => [p, i]).sort((a, b) => V_.includes(b[1]) - V_.includes(a[1]) || (dp ? R.somaTime(E, b[1]) - R.somaTime(E, a[1]) || a[0].time - b[0].time : 0) || b[0].nivel - a[0].nivel);
   const on = typeof ON !== 'undefined' && ON;
   const sub = coop() ? `<p class="sub">${E.derrota ? `A turma ficou sem vidas${E.chefeAberto ? ` diante de ${esc(E.chefe.nome)}` : ' antes de achar o Chefão'}.` : `Sobraram ${E.vidas} de ${E.vidasMax} vidas.`} Dificuldade ${DIF_NOME[E.dif] || 'Normal'} · ${E.turnos} turnos · Fúria +${E.furia}.</p>`
-    : dp ? `<p class="sub">${Array.from({ length: E.jog.length / 2 }, (_, t) => `Dupla ${TIMES[t][0]}: ${R.somaTime(E, E.jog.findIndex(p => p.time === t))}`).join(' · ')} (meta ${E.alvo})</p>` : '';
+    : dp ? `<p class="sub">${Array.from({ length: nTimes() }, (_, t) => `${nomeTime(t)}: ${R.somaTime(E, E.jog.findIndex(p => p.time === t))}`).join(' · ')} (meta ${E.alvo})</p>` : '';
   abrir(`<h2 class="fimT">${E.derrota ? '☠️' : '🏆'} ${txtVenceu()}</h2>${sub}${ord.map(([p, i], k) => `<div class="placar ${i === meu() ? 'eu' : ''} ${dp ? 'tm' + p.time : ''}"><span>${E.modo ? (dp ? '<i class="tmB"></i> ' : '') : (V_.includes(i) ? 1 : k + 1) + 'º '}${avatarHTML(p, 'p')} ${esc(p.nome)}</span><b>nível ${p.nivel}</b><small class="hist">${esc(historia(i))}</small></div>`).join('')}${htmlFimExtra()}
   <div class="op"><button class="pri" onclick="${on ? 'sairOnline()' : 'telaInicio()'}">${on ? 'Sair da sala' : 'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
 }
 function mostrarRegras(voltar) {
   const mt = meta();
   abrir(`<h3>Regras</h3><div id="regras">
-  <p>Todos começam no <b>nível 1</b> com 4 cartas de Porta e 4 de Tesouro. ${coop() ? 'Neste modo a turma vence junta, derrotando o Chefão (veja <b>Modos de jogo</b> abaixo).' : duplas() ? `Vence a dupla que juntar <b>${E.alvo} níveis</b> — e o último nível só vem derrotando um monstro.` : `Vence quem chegar ao <b>nível ${E ? mt : 10}</b>${E ? '' : ' (8 na partida curta)'} — e o último nível só vem derrotando um monstro.`}</p>
+  <p>Todos começam no <b>nível 1</b> com 4 cartas de Porta e 4 de Tesouro. ${coop() ? 'Neste modo a turma vence junta, derrotando o Chefão (veja <b>Modos de jogo</b> abaixo).' : duplas() ? `Vence ${deTime('a dupla', 'o trio')} que juntar <b>${E.alvo} níveis</b> — e o último nível só vem derrotando um monstro.` : `Vence quem chegar ao <b>nível ${E ? mt : 10}</b>${E ? '' : ' (8 na partida curta)'} — e o último nível só vem derrotando um monstro.`}</p>
   <h4>Seu turno</h4><ol><li><b>Abra a porta</b>: a carta vira para cima. Monstro = luta. Maldição = pega você. Outra carta vai para a sua mão.</li>
   <li>Se não apareceu monstro: jogue um monstro da mão para <b>procurar encrenca</b>, ou <b>saqueie a sala</b> (pega 1 porta escondida).</li>
   <li><b>Troca</b>: fora das lutas, toque num jogador e proponha trocar (uma ou várias cartas de cada lado) ou dar de presente. Entra qualquer carta da mão (até as de subir nível) e os itens equipados; quem recebe vê as cartas antes de aceitar.</li>
@@ -1752,8 +1762,9 @@ function mostrarRegras(voltar) {
   <h4>Classes e raças</h4><p>${Object.values(R.CLASSES).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p><p>${Object.values(R.RACAS).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p>
   <p>Super-Herói permite duas classes; Mestiço, duas raças (entram a qualquer hora fora da luta e ficam na mesa, mesmo que você ainda não tenha classe ou raça). Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p>
   <h4>Modos de jogo</h4><p><b>🤝 Duplas</b> (4 ou 6 na mesa): vence a dupla que juntar <b>18 níveis</b> (14 na partida curta); o último nível da dupla só vem derrotando um monstro. O parceiro entra na sua luta <b>de graça</b> (um ajudante por luta) e quem venceu divide os tesouros como quiser. Entre parceiros, dar itens é na hora, a caridade vai para o parceiro e ninguém amaldiçoa, rouba nem apunhala o outro.</p>
+  <p><b>🛡️ Trio</b> (6 na mesa): igual às Duplas, mas são <b>dois times de 3</b>. Vence o trio que juntar <b>27 níveis</b> (21 na partida curta). Continua valendo um ajudante por luta.</p>
   <p><b>👑 Todos Juntos</b> (2 a 6): todo mundo no mesmo time. As cartas que só atrapalham (maldições, reforços de monstro, Monstro Errante) saem das portas e viram o <b>baralho da Masmorra</b>: ela joga uma no começo de cada luta (duas ou três com a Fúria alta), ou cochila. A turma divide as <b>vidas</b>: monstro que pega alguém tira 1 (2 se matar). Em cada luta <b>entra quem quiser</b>, de graça, e quem abriu a porta divide os tesouros; do segundo ajudante em diante, cada um deixa os monstros com <b>+3</b>, e se der errado todos os que entraram correm. A <b>Fúria</b> sobe com os turnos e dá bônus a todo monstro. Juntando os níveis pedidos, abre a <b>porta do Chefão</b>: quem está na vez escolhe quando enfrentar, a turma inteira luta junto e recuar custa 2 vidas. Derrotou o Chefão, a turma vence; sem vidas, a Masmorra vence. O Ladrão apunhala o monstro (−2) e o Companheiro Carioca pega um nível de um amigo.</p>
-  <h4>Controles</h4><p>Toque no seu personagem para ver ele em tamanho grande. Toque num jogador e depois num item dele para ler, propor troca ou, se você for Ladrão, tentar roubar. Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela; em <b>Mostrar para todos</b>, a mesa inteira vê a carta.</p>
+  <h4>Controles</h4><p>Toque no seu personagem para ver ele em tamanho grande. Toque num jogador e depois num item dele para ler, propor troca ou, se você for Ladrão, tentar roubar. Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela; em <b>Mostrar carta</b>, você escolhe se ela aparece para todos ou só para uma pessoa.</p>
   <h4>Créditos</h4><p class="creditos">Ilustrações: geradas com IA (Thrixel). Ícones: game-icons.net (CC BY 3.0). Sons e músicas: Kenney.nl, rubberduck, RandomMind (CC0).</p></div>
   <div class="op"><button onclick="${voltar || !E ? 'telaInicio()' : 'fechar()'}">Voltar</button></div>`);
 }

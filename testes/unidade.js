@@ -483,6 +483,19 @@ for (const [d, segura] of [[.99, true], [0, false]]) {
   ok(F.masm && F.masm.nome === 'Carnaval de Salvador' && F.fase === 'porta2', 'masmorra aberta na porta');
 }
 
+// ===== Trio: duplas com times de 3 =====
+{
+  const E = R.novoEstado('ABCDEF'.split('').map((nome, i) => ({ nome, sexo: 'm', time: i < 3 ? 0 : 1 })), { modo: 'trio' });
+  ok(E.modo === 'duplas' && E.tam === 3 && E.alvo === 27 && E.jog.map(p => p.nome).join('') === 'ADBECF', 'trio: 27 níveis e lugares alternados');
+  ok(R.timeDe(E, 0).join() === '0,2,4' && !R.aliados(E, 0, 1), 'trio: times de 3');
+  ok(!R.novoEstado([1, 2, 3, 4].map(n => ({ nome: 'J' + n })), { modo: 'trio' }).modo, 'trio com 4 vira clássico');
+  E.masm = null; for (const p of E.jog) { p.mao = []; p.equip = []; p.classes = []; p.racas = []; }
+  E.vez = 0; E.jog[0].nivel = E.jog[2].nivel = 9; E.jog[4].nivel = 8; ok(R.teto(E, 0, false) === 9 && R.quaseVence(E, 4), 'trio: o último nível só com monstro');
+  E.portas.unshift(pegar(E, k => k.tipo === 'monstro' && k.nivel === 1)); R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  ok(R.aplicar(E, { t: 'ajuda', j: 1 }, 0) !== '' && R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' && R.aplicar(E, { t: 'ajuda', j: 4 }, 0) !== '', 'trio: um ajudante, só do trio');
+  E.combate.her = 50; R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 9e9);
+  ok(E.fim && E.vencedores.join() === '0,2,4', 'trio: os três vencem');
+}
 // ===== Duplas =====
 {
   const nomes = ['A', 'B', 'C', 'D'], E = R.novoEstado(nomes.map((nome, i) => ({ nome, sexo: 'm', time: i < 2 ? 0 : 1 })), { modo: 'duplas' });
@@ -620,6 +633,7 @@ for (const [d, segura] of [[.99, true], [0, false]]) {
   const E = R.novoEstado(Array.from({ length: 3 }, (_, i) => ({ nome: 'H' + i, sexo: 'm' }))), k = E.jog[1].mao[0], n = E.jog[1].mao.length, q = E.jog[2].mao[0];
   ok(R.aplicar(E, { t: 'mostrar', j: 1, id: k.id }, 1000) === '' && E.mostra.j === 1 && E.mostra.c.nome === k.nome && E.jog[1].mao.length === n, 'mostrar: a carta aparece e fica na mão');
   ok(R.aplicar(E, { t: 'mostrar', j: 1, id: q.id }, 90000) !== '', 'mostrar: só carta sua');
+  { const F = JSON.parse(JSON.stringify(E)); ok(R.aplicar(F, { t: 'mostrar', j: 1, id: k.id, para: 1 }, 90000) !== '' && R.aplicar(F, { t: 'mostrar', j: 1, id: k.id, para: 0 }, 90000) === '' && F.mostra.para === 0 && !F.log[F.log.length - 1].includes(k.nome), 'mostrar só para uma pessoa: o registro não diz qual carta'); }
   ok(R.aplicar(E, { t: 'mostrar', j: 2, id: q.id }, 3000) !== '' && R.aplicar(E, { t: 'mostrar', j: 2, id: q.id }, 7000) === '', 'mostrar: uma de cada vez');
 }
 // toda masmorra tem música, com os compassos certos

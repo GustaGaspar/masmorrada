@@ -6,7 +6,7 @@ const N = +process.argv[2] || 200, SO = process.argv[3] || '', DIF = process.arg
 const sair = (...a) => { console.log(...a); process.exit(1); };
 function partida(modo, n, op) {
   const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'B' + i, bot: true })), { modo, ...op });
-  if (E.modo !== modo) sair('MODO ERRADO', E.modo, modo, n);
+  if (E.modo !== (modo === 'trio' ? 'duplas' : modo)) sair('MODO ERRADO', E.modo, modo, n);
   let t = 0, parado = 0, acoes = 0, turnos = 0, vez = E.vez;
   while (!E.fim && t < 30000000) {
     t += 1000; R.tique(E, t);
@@ -39,6 +39,11 @@ if (!SO || SO === 'duplas') for (const n of NJ ? [NJ] : [4, 6]) for (const alvo 
     for (let i = 0; i < n; i++) if (E.jog[i].time !== i % (n / 2)) sair('LUGARES ERRADOS');
   }
   console.log(`duplas ${n} jog · soma ${alvo}: ${L.length} partidas · ${media(L, x => x.turnos).toFixed(0)} turnos · ${media(L, x => x.acoes).toFixed(0)} ações · dif. de nível no fim ${media(L, x => Math.abs(x.E.jog[x.E.vencedores[0]].nivel - x.E.jog[x.E.vencedores[1]].nivel)).toFixed(1)}`);
+}
+if (!SO || SO === 'trio') for (const alvo of [27, 21]) {
+  const L = Array.from({ length: N }, () => partida('trio', 6, { alvo }));
+  for (const { E } of L) if (E.vencedores.length !== 3 || E.vencedores.reduce((s, j) => s + E.jog[j].nivel, 0) !== alvo || new Set(E.vencedores.map(j => E.jog[j].time)).size !== 1) sair('TRIO ERRADO', E.vencedores);
+  console.log(`trio 6 jog · soma ${alvo}: ${L.length} partidas · ${media(L, x => x.turnos).toFixed(0)} turnos · ${media(L, x => x.acoes).toFixed(0)} ações`);
 }
 if (!SO || SO === 'coop') for (const dif of DIF ? [DIF] : ['facil', 'normal', 'dificil']) for (const n of NJ ? [NJ] : [2, 3, 4, 6]) {
   const L = Array.from({ length: N }, () => partida('coop', n, { dif, curta: !!process.env.CURTA, difX: process.env.DIFX ? JSON.parse(process.env.DIFX) : null }));
