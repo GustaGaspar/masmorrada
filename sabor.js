@@ -177,6 +177,7 @@ const Sabor = (() => {
     'Botas de Pisar Forte': ['', 'Barulho de gigante. Coragem não inclusa.'],
     'Pantufa de Dragão': ['', 'Quentinha. O antigo dono também ficou, por uns segundos.'],
     'Botas de Mola': ['', 'Do monstro você escapa. Do teto, não.'],
+    'Regador de Combate': ['', 'Rega as flores. Hoje, as da coroa.'],
     'Galochas de Jardineiro': ['', 'Boas para lama, esterco e reunião de condomínio.'],
     'Sapatilha de Folha': ['', 'Tão leve que nem o assassino ouviu o próprio passo.'],
     // armas
@@ -295,13 +296,13 @@ const Sabor = (() => {
   const ARMA = {
     'Unhas de Gel': 'corte',
     'Espada de Isopor': 'corte', 'Adaga Sorrateira': 'corte', 'Machado Enorme': 'corte', 'Lança Comprida': 'corte', 'Guarda-Chuva Pontudo': 'corte', 'Arco de Folhas': 'flecha',
-    'Varinha Rachada': 'magia', 'Vela Abençoada': 'magia', 'Cajado de Vassoura': 'magia', 'Tacape de Osso': 'pancada',
+    'Varinha Rachada': 'magia', 'Vela Abençoada': 'magia', 'Cajado de Vassoura': 'magia', 'Tacape de Osso': 'pancada', 'Regador de Combate': 'pancada',
   };
   const VESTE = {
     'Unhas de Gel': 'eq_magico', 'Pochete de Ouro': 'moedas', 'Manto Vermelho': 'eq_pano', 'Argola de Nariz': 'eq_metal',
     'Capacete de Panela': 'eq_elmo', 'Elmo de Chifre': 'eq_elmo', 'Peruca Mágica': 'eq_magico', 'Tiara de Princesa': 'eq_magico', 'Armadura de Papelão': 'eq_pano', 'Moletom do Herói': 'eq_pano', 'Túnica Sagrada': 'eq_magico', 'Colete de Couro Velho': 'eq_pano',
     'Frigideira de Combate': 'eq_metal', 'Escudo de Tampa de Lixo': 'eq_metal', 'Canhão de Confete': 'c_confete', 'Anel Bonitinho': 'eq_magico', 'Capa da Sombra': 'eq_pano', 'Amuleto da Sorte': 'eq_magico', 'Carrinho de Mão Blindado': 'eq_metal', 'Escada Dobrável': 'eq_madeira', 'Buggy das Dunas': 'eq_metal',
-    'Tacape de Osso': 'eq_madeira', 'Colar de Dentes': 'eq_madeira', 'Gorro de Jardim': 'eq_pano', 'Galochas de Jardineiro': 'eq_bota',
+    'Tacape de Osso': 'eq_madeira', 'Colar de Dentes': 'eq_madeira', 'Gorro de Jardim': 'eq_pano', 'Regador de Combate': 'c_agua', 'Galochas de Jardineiro': 'eq_bota',
     'Auréola de Arame': 'c_sagrado', 'Avental de Cozinheiro': 'eq_pano', 'Violão Desafinado': 'eq_madeira',
     'Martelo de Forja': 'eq_metal', 'Marreta de Obra': 'eq_metal', 'Taco de Golfe': 'eq_metal', 'Guarda-Chuva Pontudo': 'eq_pano', 'Pantufa de Dragão': 'eq_pano',
   };
