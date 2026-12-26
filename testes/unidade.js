@@ -271,6 +271,32 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0) === '', 'aceita um ajudante');
   ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 2 }, 0) !== '' && R.aplicar(E, { t: 'ajuda', j: 2, pede: 0 }, 0) !== '', 'não entra um segundo');
 }
+// perda com mais de uma opção: quem perde escolhe; o jogo espera
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), [A, B] = E.jog;
+  const it = () => pegar(E, k => k.tipo === 'item' && !k.grande), a = it(), b = it(), mal = pegar(E, k => k.tipo === 'maldicao' && k.mal.pequeno);
+  B.racas = []; B.mao = []; B.equip = [a, b]; A.mao.push(mal); E.masm = null;
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: mal.id, alvo: 1 }, 0) === '' && B.equip.length === 2 && E.perdas.length === 1, 'pergunta qual item pequeno');
+  ok(R.aplicar(E, { t: 'porta', j: E.vez }, 0) !== '', 'o jogo espera a escolha');
+  ok(R.aplicar(E, { t: 'perder', j: 0, ids: [a.id] }, 0) !== '' && R.aplicar(E, { t: 'perder', j: 1, ids: [] }, 0) !== '' && R.aplicar(E, { t: 'perder', j: 1, ids: [a.id, b.id] }, 0) !== '', 'só quem perde escolhe, e só uma');
+  ok(R.aplicar(E, { t: 'perder', j: 1, ids: [b.id] }, 0) === '' && B.equip.length === 1 && B.equip[0] === a && !E.perdas.length, 'perdeu o escolhido');
+  const m2 = pegar(E, k => k.tipo === 'maldicao' && k.mal.melhor); A.mao.push(m2);
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: m2.id, alvo: 1 }, 0) === '' && !B.equip.length && !E.perdas.length, 'uma opção só: perde direto');
+  const m3 = pegar(E, k => k.tipo === 'maldicao' && k.mal.cartas); A.mao.push(m3); B.mao = [it(), it(), it()];
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: m3.id, alvo: 1 }, 0) === '' && B.mao.length === 1 && !E.perdas.length, 'ao acaso continua sorteio');
+}
+// com duas classes, a pessoa diz qual sai
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), p = E.jog[0], c = n => pegar(E, k => k.tipo === 'classe' && k.cl === n);
+  const x = c('ladino'), y = c('bardo'), z = c('clerigo'); p.super = pegar(E, k => k.ef === 'super'); p.classes = [x, y]; p.mao = [z];
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: z.id }, 0) !== '' && p.mao.length === 1, 'pergunta qual classe sai');
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: z.id, troca: y.id }, 0) === '' && p.classes.includes(x) && p.classes.includes(z) && !p.classes.includes(y), 'saiu a escolhida');
+}
+// carta de subir nível entra na troca
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), n = pegar(E, k => k.tipo === 'nivel'), i = pegar(E, k => k.tipo === 'item'); E.jog[0].mao = [n]; E.jog[1].equip = [i];
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [n.id], quero: [i.id] }, 0) === '' && R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && E.jog[1].mao.includes(n), 'carta de nível trocada');
+}
 // troca de itens
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B', bot: true }]);
@@ -281,7 +307,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(R.aplicar(E, { t: 'aceitarTroca', j: 0, id: E.trocas[0].id }, 0) !== '', 'quem propôs não aceita');
   ok(R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && E.jog[1].mao.includes(a) && E.jog[0].mao.includes(b) && !E.trocas.length, 'troca feita');
   const x = pegar(E, k => k.tipo === 'monstro'); E.jog[0].mao.push(x);
-  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: x.id, presente: true }, 0) !== '', 'só itens');
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: x.id, presente: true }, 0) === '', 'qualquer carta da mão pode ser dada'); R.aplicar(E, { t: 'cancelarTroca', j: 0, id: E.trocas[0].id }, 0);
   ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: b.id, presente: true }, 0) === '', 'presente');
   ok(R.botAgir(E, 0).t === 'aceitarTroca', 'bot aceita presente');
 }
