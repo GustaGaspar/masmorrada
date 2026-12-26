@@ -23,7 +23,7 @@ a.jogar{text-decoration:none;padding:7px 16px;white-space:nowrap;font-size:17px}
 #q{width:min(290px,100%);padding:8px 14px;color:var(--txt);font-size:16px}
 #q::placeholder{color:#b89c70}
 #q:focus-visible,button:focus-visible,.jogar:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
-#filtros{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:thin}
+#filtros,#para{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:thin}#para{padding-top:0;align-items:center}#para>span{flex:none;font-family:var(--tit);color:#ffe3a0;font-size:17px;margin-right:2px}#lista{display:flex;flex-direction:column}
 button.filtro{flex:none;font-size:16px;line-height:1.1;padding:7px 13px}
 .filtro b{font-weight:400;color:#e2bd78;margin-left:6px}
 button.filtro[aria-pressed=true]{background:linear-gradient(180deg,#ffe07a,#f0a92e 55%,#c9761a);color:#3a1d02;text-shadow:0 1px 0 rgba(255,240,180,.6)}
@@ -31,6 +31,7 @@ button.filtro[aria-pressed=true]{background:linear-gradient(180deg,#ffe07a,#f0a9
 main{padding:6px clamp(12px,3vw,32px) 60px;max-width:1560px;margin:0 auto}
 section{margin-top:30px}
 h2{margin:0;font-size:30px;line-height:1.2;color:#ffe3a0;-webkit-text-stroke:4px var(--nan);paint-order:stroke fill}
+h2 em{font-style:normal}
 h2 span{font:700 16px/1 var(--txtf);color:#d9c094;margin-left:10px;-webkit-text-stroke:0}
 .nota{margin:2px 0 16px;color:#e4cfa6;font-size:17px;max-width:70ch}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px;margin:0;justify-content:stretch}
@@ -53,7 +54,7 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 #zoomC .cp{max-height:60%}
 #zoomB{display:flex;justify-content:center;gap:10px;margin-top:16px}#zoomX,#zoomM{white-space:nowrap;font-size:18px;padding:9px 26px}
 @media (max-width:560px){
-  .topo{justify-content:space-between}a.jogar{font-size:15px;padding:5px 12px}#filtros{padding:9px 2px}.grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#resumo{font-size:14.5px;min-width:0;flex-basis:100%;order:3}#q{order:4;flex:1;padding:6px 12px}#resumo{display:none}
+  .topo{justify-content:space-between}a.jogar{font-size:15px;padding:5px 12px}#filtros{padding:9px 2px}#para{padding:0 2px 9px}.grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#resumo{font-size:14.5px;min-width:0;flex-basis:100%;order:3}#q{order:4;flex:1;padding:6px 12px}#resumo{display:none}
   h2{font-size:25px}.cel .cs{-webkit-line-clamp:3!important}
 }
 @media (max-height:480px){dialog[open]{display:flex;align-items:center;gap:16px;padding:8px}#zoomB{flex-direction:column;margin:0}#zoomC .carta.g{--w:min(300px,60vh)}}
@@ -69,6 +70,7 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
     <a class="jogar botao" href="../" id="jogar">⚔️ Jogar</a>
   </div>
   <nav id="filtros" aria-label="Tipos de carta"></nav>
+  <nav id="para" aria-label="Cartas para cada classe, raça e gênero"></nav>
 </header>
 <main id="lista"></main>
 <p id="vazio" hidden>Nenhuma carta encontrada.</p>
@@ -149,7 +151,7 @@ function cartaHTML(c, i, cls = '') {
 const lista = $('lista');
 lista.innerHTML = GRUPOS.map(([g, titulo, dica]) => {
   const cs = CARTAS.filter(c => grupoDe(c) === g); if (ordem[g]) cs.sort(ordem[g]);
-  return `<section data-g="${g}"><h2>${titulo}<span>${cs.length} ${cs.length > 1 ? 'cartas' : 'carta'}</span></h2><p class="nota">${dica}</p><div class="grade">${cs.map(c => `<div class="cel">${cartaHTML(c, CARTAS.indexOf(c))}</div>`).join('')}</div></section>`;
+  return `<section data-g="${g}"><h2><em>${titulo}</em><span>${cs.length} ${cs.length > 1 ? 'cartas' : 'carta'}</span></h2><p class="nota">${dica}</p><div class="grade">${cs.map(c => `<div class="cel">${cartaHTML(c, CARTAS.indexOf(c))}</div>`).join('')}</div></section>`;
 }).join('');
 $('resumo').textContent = `${N_BARALHO} cartas diferentes · ${B.portas.length + B.tes.length} no baralho (${B.portas.length} de porta, ${B.tes.length} de tesouro)`;
 
@@ -175,22 +177,32 @@ lista.querySelectorAll('.cimg').forEach(el => olho.observe(el));
 let tipoSel = '';
 const chips = [['', 'Todas', CARTAS.length], ['br', 'Brasil', CARTAS.filter(c => Sabor.estado(c.nome)).length], ...GRUPOS.map(([g, t]) => [g, t, CARTAS.filter(c => grupoDe(c) === g).length])];
 $('filtros').innerHTML = chips.map(([g, t, n]) => `<button type="button" class="filtro" data-g="${g}" aria-pressed="${g === '' ? 'true' : 'false'}">${t}<b>${n}</b></button>`).join('');
+// cartas para cada classe, raça ou gênero: a carta dele, os itens que só ele usa e os monstros que mudam contra ele
+const PARA = [...Object.entries(R.CLASSES).map(([k, x]) => ['classe', k, x[0], x[1]]), ...Object.entries(R.RACAS).map(([k, x]) => ['raca', k, x[0], x[1]]), ['sexo', 'm', 'Herói', '♂️'], ['sexo', 'f', 'Heroína', '♀️']];
+const serve = (c, [t, k]) => !!(c.req && c.req[t] === k) || (c.tipo === 'classe' && t === 'classe' && c.cl === k) || (c.tipo === 'raca' && t === 'raca' && c.ra === k) || (c.ef === 'milagre' && k === 'clerigo') || (c.tipo === 'monstro' && !c.chefe && !!(c.regra || c).contra && (c.regra || c).contra[t] === k);
+$('para').innerHTML = '<span>Cartas para:</span>' + PARA.map((x, i) => `<button type="button" class="filtro" data-g="p${i}" aria-pressed="false">${x[2]}<b>${CARTAS.filter(c => serve(c, x)).length}</b></button>`).join('');
+const ORDEM_PARA = { classe: 0, raca: 0, item: 1, especial: 2, monstro: 3 };
 function filtrar() {
-  const q = semAcento($('q').value.trim()); let total = 0;
+  const q = semAcento($('q').value.trim()), pa = /^p\d/.test(tipoSel) && PARA[+tipoSel.slice(1)]; let total = 0;
   lista.querySelectorAll('section').forEach(sec => {
     let n = 0;
-    if (!tipoSel || tipoSel === 'br' || sec.dataset.g === tipoSel) sec.querySelectorAll('.carta').forEach(b => {
-      const c = CARTAS[+b.dataset.i], ok = (tipoSel !== 'br' || Sabor.estado(c.nome)) && (!q || semAcento(Sabor.estado(c.nome) + ' ' + c.nome + ' ' + (c.txt || '') + ' ' + (c.esp || '')).includes(q));
+    if (!tipoSel || tipoSel === 'br' || pa || sec.dataset.g === tipoSel) sec.querySelectorAll('.carta').forEach(b => {
+      const c = CARTAS[+b.dataset.i], ok = (tipoSel !== 'br' || Sabor.estado(c.nome)) && (!pa || serve(c, pa)) && (!q || semAcento(Sabor.estado(c.nome) + ' ' + c.nome + ' ' + (c.txt || '') + ' ' + (c.esp || '')).includes(q));
       b.parentNode.hidden = !ok; if (ok) n++;
     });
     sec.hidden = !n; total += n;
+    const [g, titulo, dica] = GRUPOS.find(x => x[0] === sec.dataset.g), nome = pa && pa[2];
+    sec.style.order = pa ? ORDEM_PARA[g] : '';
+    sec.querySelector('h2 em').textContent = pa && g === 'item' ? `Itens só para ${nome}` : pa && g === 'monstro' ? `Monstros que mudam contra ${nome}` : titulo;
+    sec.querySelector('h2 span').textContent = `${n} ${n > 1 ? 'cartas' : 'carta'}`;
+    sec.querySelector('.nota').textContent = pa && g === 'item' ? 'Só conta a força para quem cumpre o requisito (ou com o Jeitinho preso no item).' : pa && g === 'monstro' ? 'Ficam mais fortes ou mais fracos quando ele está na luta.' : dica;
   });
   $('vazio').hidden = total > 0;
 }
-$('filtros').addEventListener('click', e => {
+for (const nav of [$('filtros'), $('para')]) nav.addEventListener('click', e => {
   const b = e.target.closest('.filtro'); if (!b) return;
   tipoSel = b.dataset.g;
-  $('filtros').querySelectorAll('.filtro').forEach(k => k.setAttribute('aria-pressed', k === b ? 'true' : 'false'));
+  document.querySelectorAll('.filtro').forEach(k => k.setAttribute('aria-pressed', k === b ? 'true' : 'false'));
   filtrar(); window.scrollTo({ top: 0 });
 });
 $('q').addEventListener('input', filtrar);
