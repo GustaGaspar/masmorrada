@@ -56,6 +56,11 @@ const Sabor = (() => {
     'Boto Galanteador': ['Chapéu branco, boa conversa e some antes da conta.', 'fera', 'esgoto', 'Amazonas'],
     'Mula sem Cabeça': ['Sem cabeça e cuspindo fogo. Igual ao seu tio no grupo da família.', 'fera', 'cripta'],
     'Golem do Monte Roraima': ['Levou dois bilhões de anos para levantar. Acordou de mau humor.', 'gigante', 'covil', 'Roraima'],
+    'Extintor Possuído': ['Venceu em 2014. Contra fogo não serve mais, só contra você.', 'pequeno', 'cozinha'],
+    'Jorge da Moto': ['Matava dragão por glória. Hoje mata por R$ 7,90 a entrega, sem gorjeta.', 'gigante', 'corredor'],
+    'Vaca do Vizinho': ['O vizinho pulou a cerca. Ela também.', 'fera', 'cozinha'],
+    'Toureiro de Araque': ['Diz que já enfrentou mil touros. Todos no espeto, no rodízio.', 'pequeno', 'corredor'],
+    'Anão de Jardim Invejoso': ['Vinte anos parado na chuva e quem ganha o jardim é o Gnomo.', 'pequeno', 'covil'],
   };
   // cartas com graça de cada estado: nome: [estado, piada]
   const GRACA = {
@@ -131,6 +136,12 @@ const Sabor = (() => {
     'Anão': ['', 'Carrega armadura, baú e machado. Só não carrega a carteira.'],
     'Halfling': ['', 'Faz oito refeições por dia. Não pagou nenhuma.'],
     'Gnomo': ['', 'Gringo de jardim. Vacinado contra tudo, menos contra o preço da cadeira de praia.'],
+    'Draconato': ['', 'Cospe fogo, guarda moeda e chama de investimento.'],
+    'Minotauro': ['', 'Mora num labirinto e nunca pediu informação. Está lá desde os 18.'],
+    'Unhas de Gel': ['', 'Manutenção a cada quinze dias. Vítima, a cada dez minutos.'],
+    'Pochete de Ouro': ['', 'Tem moeda, chiclete velho e a certidão de óbito do antigo dono.'],
+    'Manto Vermelho': ['', 'Comprou de um toureiro. O toureiro não estava mais usando.'],
+    'Argola de Nariz': ['', 'Diz que é estilo. O dono do curral diz que é segurança.'],
     // reforços e especiais
     'Monstro Gigante': ['', 'Você trouxe a espada. Devia ter trazido o testamento.'],
     'Monstro Bravo': ['', 'Pediram para ele se acalmar. Nunca funcionou com ninguém.'],
@@ -161,8 +172,6 @@ const Sabor = (() => {
     'Vestido de Gala Blindado': ['', 'Aguenta flecha, machado e “você vai assim?”.'],
     'Túnica Sagrada': ['', 'Branca, pura e com uma mancha que “não é minha, irmão”.'],
     'Colete de Couro Velho': ['', 'Já salvou três donos. Eram cinco.'],
-    'Ombreira de Pneu': ['', 'Rodou oitenta mil quilômetros. O motorista, um pouco menos.'],
-    'Barba de Aço': ['', 'Dá choque no beijo. Ele jura que é por isso que está solteiro.'],
     'Avental de Cozinheiro': ['', 'A mancha é de molho. A do outro lado reclamou da comida.'],
     'Chinelo Veloz': ['', 'Arremessado por mãe, faz curva e acerta no escuro.'],
     'Botas de Pisar Forte': ['', 'Barulho de gigante. Coragem não inclusa.'],
@@ -177,7 +186,6 @@ const Sabor = (() => {
     'Varinha Rachada': ['', 'Metade do feitiço sai pela frente. Reze para ser a metade certa.'],
     'Adaga Sorrateira': ['', 'Só funciona pelas costas, que é onde ficam os amigos.'],
     'Martelo de Forja': ['', 'Para quem só tem martelo, todo crânio é prego.'],
-    'Estilingue de Bolso': ['', 'Um gigante e dezenove vidraças. Só falam do gigante.'],
     'Arco de Folhas': ['', 'Cem por cento orgânico. A cova também vai ser.'],
     'Vela Abençoada': ['', 'Acenda uma para o santo. Guarde outra para o seu velório.'],
     'Bengala do Cavalheiro': ['', 'Cede a vez para todo mundo. Principalmente na porta do monstro.'],
@@ -188,8 +196,6 @@ const Sabor = (() => {
     'Guarda-Chuva Pontudo': ['', 'Para a chuva e para quem empaca na escada rolante.'],
     'Cajado de Vassoura': ['', 'O mago sabe mil feitiços com ela. Varrer não é um deles.'],
     'Marreta de Obra': ['', 'Prometeu acabar em três meses. Está batendo há dois anos.'],
-    'Bumerangue': ['', 'Ele sempre volta. Já o seu pai, que foi comprar cigarro…'],
-    'Regador de Combate': ['', 'Rega as flores. Hoje, as da coroa.'],
     'Tacape de Osso': ['', 'Feito com o fêmur de quem pediu para ele falar baixo.'],
     'Violão Desafinado': ['', 'Três acordes, duas cordas e nenhum sobrevivente na roda.'],
     // montaria e acessórios
@@ -254,6 +260,9 @@ const Sabor = (() => {
     serenataNao: ['{p} abriu o coração. {a} fechou a janela.', '{p} cantou com a alma. {a} pediu para a alma cantar mais baixo.', '{a} respondeu à serenata com um vaso. Com planta e tudo.', 'O monstro chorou, a porta chorou. {a} nem piscou, {p}.'],
     ressurreicao: ['Com {p} por perto, nem o descarte descansa em paz.', '{p} mexeu no lixo e chamou de milagre.', 'O além devolveu para {p}. Com taxa de entrega.', 'Morreu, foi para o descarte e {p} já chamou de volta ao trabalho.'],
     ilusao: ['{m} é só ilusão. A confiança de {p} também.', 'Fumaça, espelho e {m}. {p} já vendeu carro assim.', '{p} não tem amigos, então imaginou {m}.', '{m} não existe. Se o monstro perguntar, {p} nega.'],
+    baforada: ['{p} esqueceu de escovar os dentes. O monstro percebeu.', '{p} arrotou. A sala pegou fogo.', 'Churrasco improvisado por {p}. O monstro trouxe a carne.'],
+    vermelho: ['Foram cutucar {p}. Alguém avisa a família.', '{p} viu vermelho. Os outros vão ver estrelas.', 'Provocar {p} parecia uma boa ideia. Parecia.'],
+    labirinto: ['{p} deu de cara com {m} e fingiu que errou de porta.', '{m} abriu a porta. {p} já estava em outra.', '{p} se perdeu de propósito.'],
   };
   const PERSO = {
     covarde: ['🐔', 'covarde', 'Foge fácil e quase nunca procura briga.'],
@@ -280,18 +289,20 @@ const Sabor = (() => {
     'Lençóis Maranhenses': 'c_vento', 'Floresta Amazônica': 'c_vento', 'Geada de São Joaquim': 'c_gelo', 'Churrascada Gaúcha': 'c_fogo', 'São João de Campina Grande': 'c_explosao', 'Carnaval de Salvador': 'c_confete', 'Pizzaria de Brasília': 'c_comida', 'Feira de Caruaru': 'moedas',
     'Monstro Paulista': 'c_bebida', 'Monstro Carioca': 'c_agua', 'Monstro Mineiro': 'c_comida', 'Monstro Goiano': 'eq_montaria', 'Monstro Baiano': 'c_ronco', Filhote: 'pequeno', Jeitinho: 'trinco', 'Super-Herói': 'reforco',
     'Elogio da Mãe': 'c_cura', 'Matar a Saudade': 'c_cura', 'Subornar o Narrador': 'moedas', 'Aniversário Surpresa': 'c_confete', 'Medalha de Participação': 'eq_metal', 'Cochilo na Rede': 'c_ronco',
-    Elfo: 'flecha', 'Anão': 'eq_metal', Halfling: 'c_comida', Orc: 'c_furia', Gnomo: 'c_magia',
+    Elfo: 'flecha', 'Anão': 'eq_metal', Halfling: 'c_comida', Orc: 'c_furia', Gnomo: 'c_magia', Draconato: 'c_fogo', Minotauro: 'c_furia',
     guerreiro: 'eq_espada', barbaro: 'eq_espada', feiticeiro: 'c_magia', ladino: 'corte', clerigo: 'c_sagrado', bardo: 'reforco',
   };
   const ARMA = {
-    'Espada de Isopor': 'corte', 'Adaga Sorrateira': 'corte', 'Machado Enorme': 'corte', 'Lança Comprida': 'corte', 'Guarda-Chuva Pontudo': 'corte', 'Arco de Folhas': 'flecha', 'Estilingue de Bolso': 'flecha', 'Bumerangue': 'flecha',
-    'Varinha Rachada': 'magia', 'Vela Abençoada': 'magia', 'Cajado de Vassoura': 'magia', 'Tacape de Osso': 'pancada', 'Regador de Combate': 'pancada',
+    'Unhas de Gel': 'corte',
+    'Espada de Isopor': 'corte', 'Adaga Sorrateira': 'corte', 'Machado Enorme': 'corte', 'Lança Comprida': 'corte', 'Guarda-Chuva Pontudo': 'corte', 'Arco de Folhas': 'flecha',
+    'Varinha Rachada': 'magia', 'Vela Abençoada': 'magia', 'Cajado de Vassoura': 'magia', 'Tacape de Osso': 'pancada',
   };
   const VESTE = {
+    'Unhas de Gel': 'eq_magico', 'Pochete de Ouro': 'moedas', 'Manto Vermelho': 'eq_pano', 'Argola de Nariz': 'eq_metal',
     'Capacete de Panela': 'eq_elmo', 'Elmo de Chifre': 'eq_elmo', 'Peruca Mágica': 'eq_magico', 'Tiara de Princesa': 'eq_magico', 'Armadura de Papelão': 'eq_pano', 'Moletom do Herói': 'eq_pano', 'Túnica Sagrada': 'eq_magico', 'Colete de Couro Velho': 'eq_pano',
     'Frigideira de Combate': 'eq_metal', 'Escudo de Tampa de Lixo': 'eq_metal', 'Canhão de Confete': 'c_confete', 'Anel Bonitinho': 'eq_magico', 'Capa da Sombra': 'eq_pano', 'Amuleto da Sorte': 'eq_magico', 'Carrinho de Mão Blindado': 'eq_metal', 'Escada Dobrável': 'eq_madeira', 'Buggy das Dunas': 'eq_metal',
-    'Tacape de Osso': 'eq_madeira', 'Ombreira de Pneu': 'eq_bota', 'Colar de Dentes': 'eq_madeira', 'Gorro de Jardim': 'eq_pano', 'Regador de Combate': 'c_agua', 'Galochas de Jardineiro': 'eq_bota',
-    'Auréola de Arame': 'c_sagrado', 'Barba de Aço': 'eq_metal', 'Avental de Cozinheiro': 'eq_pano', 'Violão Desafinado': 'eq_madeira',
+    'Tacape de Osso': 'eq_madeira', 'Colar de Dentes': 'eq_madeira', 'Gorro de Jardim': 'eq_pano', 'Galochas de Jardineiro': 'eq_bota',
+    'Auréola de Arame': 'c_sagrado', 'Avental de Cozinheiro': 'eq_pano', 'Violão Desafinado': 'eq_madeira',
     'Martelo de Forja': 'eq_metal', 'Marreta de Obra': 'eq_metal', 'Taco de Golfe': 'eq_metal', 'Guarda-Chuva Pontudo': 'eq_pano', 'Pantufa de Dragão': 'eq_pano',
   };
   // voz diferente da família do monstro

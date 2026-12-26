@@ -23,10 +23,11 @@ function acharLances(a, ev) {
   // poções e poderes de classe
   (c.ef || []).slice(f.ef).forEach(x => {
     const u = (c.usados || []).find(k => k.nome === x.rotulo && !f.usados.includes(k.id) && !L.some(l => l.k === k)), i = u ? dono(u.id) : ev.ator;
-    // poder: mostra a carta da classe de quem usou
-    const k = u || (/^Ilusão de /.test(x.rotulo) && [...E.descPorta].reverse().find(q => q.tipo === 'monstro' && x.rotulo === 'Ilusão de ' + q.nome)) || (i >= 0 && E.jog[i].classes.find(q => q.cl === (/^Fúria/.test(x.rotulo) ? 'barbaro' : /^Punhalada/.test(x.rotulo) ? 'ladino' : 'clerigo')));
+    const touro = /^Viu Vermelho de /.test(x.rotulo) ? c.quem : null;
+    // poder: mostra a carta da classe ou da raça de quem usou
+    const k = u || (/^Ilusão de /.test(x.rotulo) && [...E.descPorta].reverse().find(q => q.tipo === 'monstro' && x.rotulo === 'Ilusão de ' + q.nome)) || (/^(Baforada|Viu Vermelho) de /.test(x.rotulo) ? E.jog[touro == null ? i : touro].racas.find(q => q.ra === (touro == null ? 'draconato' : 'minotauro')) : null) || (i >= 0 && !/^(Baforada|Viu)/.test(x.rotulo) && E.jog[i].classes.find(q => q.cl === (/^Fúria/.test(x.rotulo) ? 'barbaro' : /^Punhalada/.test(x.rotulo) ? 'ladino' : 'clerigo')));
     const lin = !u && ev.linhas.find(l => l.includes('punhalada nas costas de ')), alvo = lin ? R.participantes(c).find(j => lin.includes(`costas de ${E.jog[j].nome} `)) : null;
-    L.push({ i, k, lado: x.lado, j: alvo != null ? alvo : /^(Fúria|Ilusão)/.test(x.rotulo) ? i : null, tom: x.valor < 0 ? 'fraqueza' : 'furia', txt: `${u ? (x.lado === 'mon' ? 'Ficou furioso' : 'Mais força') : esc(x.rotulo.split(' de ')[0])}! ${sinal(x.valor)}` });
+    L.push({ i: touro != null ? touro : i, k, lado: x.lado, j: touro != null ? touro : alvo != null ? alvo : /^(Fúria|Ilusão|Baforada)/.test(x.rotulo) ? i : null, tom: x.valor < 0 ? 'fraqueza' : 'furia', txt: `${u ? (x.lado === 'mon' ? 'Ficou furioso' : 'Mais força') : esc(x.rotulo.split(' de ')[0])}! ${sinal(x.valor)}` });
   });
   // clone, nível emprestado, item roubado, maldição: a força de um herói mudou
   R.participantes(c).forEach(j => {

@@ -7,7 +7,9 @@ function vibrar(p) { try { if (navigator.vibrate && !(typeof Som !== 'undefined'
 
 // ===== Desenhos do herói e do monstro =====
 function figUrl(p) { return Vestir.fig(p); }
-function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${/Elmo de Chifre|Chapéu Pontudo|Coroa|Capa da Sombra/.test((p.equip || []).map(k => k.nome).join()) || p.galinha ? 'alto ' : ''}${p.visual ? 'aura-' + p.visual : ''} ${cls}" data-fig="${i}" data-veste="${esc(Vestir.chave(p))}" src="${u}" alt="" draggable="false">`; }
+// chifres que passariam do quadro: o Draconato sempre, o Minotauro só com chapéu ou mola
+const ALTAS = p => (p.racas || []).some(r => r.ra === 'draconato' || r.ra === 'minotauro' && (p.equip || []).some(k => k.slot === 'cabeca' || k.nome === 'Botas de Mola'));
+function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${/Elmo de Chifre|Chapéu Pontudo|Coroa|Capa da Sombra/.test((p.equip || []).map(k => k.nome).join()) || p.galinha || ALTAS(p) ? 'alto ' : ''}${p.visual ? 'aura-' + p.visual : ''} ${cls}" data-fig="${i}" data-veste="${esc(Vestir.chave(p))}" src="${u}" alt="" draggable="false">`; }
 function monUrl(c) { try { return (Arte.pintura && Arte.pintura(c)) || Arte.monstro(c); } catch (e) { return ''; } }
 function retrato(p) { return `background-image:url('${Vestir.retrato(p)}'),radial-gradient(circle at 50% 35%,#6b5a48,#241810);background-size:cover;background-position:50% 50%`; }
 // reação do herói: anima todos os desenhos dele na tela
@@ -254,6 +256,9 @@ function clima(ev, m) {
     else if ((x = l.match(/^🎲 (.+) tirou \d+: (.+) não ligou para a serenata\.$/))) diz('serenataNao', { p: x[1], a: x[2] }, 4);
     else if ((x = l.match(/^✨ (.+) descartou .+ e ressuscitou .+ do descarte\.$/))) diz('ressurreicao', { p: x[1] }, 3);
     else if ((x = l.match(/^🎭 (.+) fez uma ilusão de (.+) \(\+\d+\)!$/))) diz('ilusao', { p: x[1], m: x[2] }, 4);
+    else if ((x = l.match(/^🐲 (.+) soltou uma baforada/))) diz('baforada', { p: x[1] }, 3);
+    else if ((x = l.match(/^🐂 (.+) viu vermelho/))) diz('vermelho', { p: x[1] }, 5);
+    else if ((x = l.match(/^🐂 (.+) descartou .+ e deu meia-volta no labirinto: (.+) foi para o fundo/))) diz('labirinto', { p: x[1], m: x[2] }, 4);
     else if (/^💰 .+ vendeu/.test(l) && i >= 0) { c_(i).vendeu++; diz('venda', { p: N }, 2); reagir(i, 'feliz'); }
     else if (/saqueou a sala/.test(l) && i >= 0) { if (Math.random() < .4) diz('saque', { p: N }, 1); }
     else if (/ e roubou .+ de /.test(l) && i >= 0) { c_(i).roubou++; diz('roubo', { p: N }, 5); }

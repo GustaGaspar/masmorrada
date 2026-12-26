@@ -21,8 +21,8 @@ function figNome(p) {
   const c = (p.classes || [])[0], r = (p.racas || [])[0], s = p.sexo === 'f' ? 'f' : 'm';
   if (c || r) {
     const cl = c ? c.cl : 'novato', n = `${cl}-${r ? r.ra : 'humano'}-${s}`;
-    // enquanto o Gnomo não tem corpo pintado, usa o do Halfling
-    return r && r.ra === 'gnome' && !(typeof PECAS !== 'undefined' && PECAS.corpos[n]) ? `${cl}-gnomo-${s}` : n;
+    // raça sem corpo pintado usa o de humano
+    return r && typeof PECAS !== 'undefined' && !PECAS.corpos[n] ? (c ? `${cl}-humano-${s}` : `novato-humano1-${s}`) : n;
   }
   let h = 0; for (const ch of p.nome) h = (h * 31 + ch.charCodeAt(0)) % 997;
   return `novato-humano${NOVATO[p.nome] || 1 + h % 4}-${s}`;
@@ -43,6 +43,7 @@ const CENAS = {
   'Banshee Desafinada': ['assombra', 'notas', '#b0f0ff'], 'Tubarão de Boa Viagem': ['emerge', 'gotas', '#7ad0ff'], 'Esfinge Charadista': ['levanta', 'poeira', '#ffd88a'], 'Ciclope Míope': ['cai', 'pedras', '#d8b088'],
   'Dinossauro do Acre': ['investe', 'pedras', '#a8d06a'], 'ET de Varginha': ['desce', 'raios', '#9affa0'], 'Jacaré do Pantanal': ['abocanha', 'gotas', '#8ac86a'], 'Boto Galanteador': ['emerge', 'notas', '#ffa8c8'],
   'Mula sem Cabeça': ['investe', 'fogo', '#ff7a2a'], 'Golem do Monte Roraima': ['levanta', 'pedras', '#a8c0a0'],
+  'Extintor Possuído': ['salta', 'fumaca', '#f0f4ff'], 'Jorge da Moto': ['investe', 'fumaca', '#ff8a5a'], 'Vaca do Vizinho': ['cresce', 'notas', '#ffa8c8'], 'Toureiro de Araque': ['espreita', 'poeira', '#ff5a4a'], 'Anão de Jardim Invejoso': ['cai', 'pedras', '#8ac0ff'],
   'Carnaval de Salvador': ['cresce', 'notas', '#ff7ad0'], 'São João de Campina Grande': ['cresce', 'fogo', '#ff9a3a'], 'Lençóis Maranhenses': ['cresce', 'poeira', '#f0e0b0'], 'Floresta Amazônica': ['cresce', 'esporos', '#8af07a'],
   'Pizzaria de Brasília': ['cresce', 'fumaca', '#ffc070'], 'Feira de Caruaru': ['cresce', 'moedas', '#ffd45a'], 'Geada de São Joaquim': ['cresce', 'esporos', '#d8f0ff'], 'Churrascada Gaúcha': ['cresce', 'fumaca', '#ff9a5a'],
 };

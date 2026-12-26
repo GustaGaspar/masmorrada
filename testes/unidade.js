@@ -664,6 +664,49 @@ for (const caso of ['um', 'ultimo', 'escolhe', 'lampada']) {
   p.nivel = 1; p.mao = [it(1, 500, 3), it(2, 300, 2)]; p.equip = [{ ...it(4, 300, 1), req: null }]; ok(R.botAgir(E, 1e6).t === 'vender', 'bot completa o ouro com item fraco equipado');
   p.equip = [{ ...it(4, 300, 5), req: null }]; ok(R.botAgir(E, 1e6).t !== 'vender', 'bot não vende o item bom');
 }
+// Draconato e Minotauro
+{
+  const mesa = (n, op) => { const E = R.novoEstado(n.map(nome => ({ nome })), op); E.jog.forEach(p => { p.nivel = 3; p.racas = []; p.classes = []; p.mao = []; p.equip = []; p.sexo = 'm'; }); E.masm = null; E.vez = 0; E.fase = 'inicio'; return E; };
+  const raca = (E, i, ra) => { E.jog[i].racas = [{ ...R.baralhos().portas.find(k => k.ra === ra), id: 'ra' + i }]; };
+  const T = R.baralhos(), carta = (nome, id) => ({ ...[...T.portas, ...T.tes].find(k => k.nome === nome), id }), mon = (E, nv, tes) => { E.portas.unshift({ ...T.portas.find(k => k.tipo === 'monstro' && !k.contra && !k.fuga && !k.poupa), id: 'mm', nivel: nv, tes, mal: {} }); };
+  const faz = (E, j, a) => R.aplicar(E, { j, ...a }, 0);
+  { // ganância, fuga, baforada e orgulho
+    const E = mesa(['D', 'B', 'C']); raca(E, 0, 'draconato'); const p = E.jog[0];
+    p.equip = ['Capacete de Panela', 'Amuleto da Sorte', 'Unhas de Gel', 'Pochete de Ouro'].map((n, i) => carta(n, 'e' + i));
+    const itens = p.equip.reduce((s, k) => s + k.bonus, 0); ok(R.forcaJog(E, 0) === 3 + itens + 3, 'ganância para em +3: ' + R.forcaJog(E, 0));
+    ok(R.bonusFuga(E, 0) === p.equip.reduce((s, k) => s + k.fugaB, 0) - 1, 'dragão foge pior');
+    p.mao = [1, 2, 3].map(i => carta('Pedra Afiada', 'l' + i)); mon(E, 30, 3); faz(E, 0, { t: 'porta' }); const h = R.forcaHerois(E);
+    ok(!faz(E, 0, { t: 'baforada', id: 'l1' }) && !faz(E, 0, { t: 'baforada', id: 'l2' }) && faz(E, 0, { t: 'baforada', id: 'l3' }) !== '' && R.forcaHerois(E) === h + 4, 'baforada: 2 cartas, +4');
+    faz(E, 1, { t: 'ajuda', pede: 0 }); faz(E, 2, { t: 'semAjuda' }); ok(!faz(E, 0, { t: 'aceitar', de: 1 }) && R.forcaHerois(E) === h + 4 + 3 - 2, 'orgulho ferido: ' + R.forcaHerois(E));
+    ok(R.detalheForca(E, 0).reduce((s, x) => s + x.valor, 0) === R.forcaJog(E, 0), 'detalhe do dragão');
+  }
+  for (const [tes, preco] of [[1, 1], [2, 2], [3, 2], [4, 3], [5, 3]]) { // cobra metade mais 1 e não negocia
+    const E = mesa(['A', 'D', 'C']); raca(E, 1, 'draconato'); mon(E, 30, tes); faz(E, 0, { t: 'porta' });
+    ok(!faz(E, 1, { t: 'ajuda', pede: 0 }) && E.combate.ofertas[1] === preco, `dragão cobra ${E.combate.ofertas[1]} de ${tes}`); faz(E, 2, { t: 'semAjuda' });
+    ok(faz(E, 0, { t: 'contra', de: 1, pede: 0 }) !== '', 'dragão não negocia');
+  }
+  { // viu vermelho: só carta de adversário contra ele, sem limite
+    const E = mesa(['M', 'B', 'C']); raca(E, 0, 'minotauro'); mon(E, 5, 1); E.jog[0].mao = []; faz(E, 0, { t: 'porta' }); const h = R.forcaHerois(E);
+    E.jog[1].mao = [carta('Monstro Bravo', 'r1'), carta('Monstro Gigante', 'r2'), carta('Filhote', 'r3'), carta('Poção de Fogo', 'u1'), carta('Poção de Fogo', 'u2')];
+    faz(E, 1, { t: 'jogar', id: 'r1' }); ok(R.forcaHerois(E) === h + 2, 'viu vermelho'); faz(E, 1, { t: 'jogar', id: 'r2' }); faz(E, 1, { t: 'jogar', id: 'u1', lado: 'mon' }); ok(R.forcaHerois(E) === h + 6, 'viu vermelho não tem limite');
+    faz(E, 1, { t: 'jogar', id: 'r3' }); ok(R.forcaHerois(E) === h + 6, 'enfraquecer o monstro não provoca'); const b = T.tes.find(k => k.nome === 'Poção de Fogo').bonus; faz(E, 1, { t: 'jogar', id: 'u2', lado: 'her' }); ok(R.forcaHerois(E) === h + 6 + b, 'ajudar não provoca');
+  }
+  { // maldição provoca o alvo; contra outro jogador não
+    const E = mesa(['M', 'B', 'C']); raca(E, 0, 'minotauro'); mon(E, 5, 1); faz(E, 0, { t: 'porta' }); E.jog[1].mao = [carta('Segunda-Feira', 's1'), carta('Segunda-Feira', 's2')]; const n0 = E.combate.her;
+    faz(E, 1, { t: 'jogar', id: 's1', alvo: 2 }); ok(E.combate.her === n0, 'maldição em outro não provoca'); if ((E.perdas || []).length) E.perdas = []; faz(E, 1, { t: 'jogar', id: 's2', alvo: 0 }); ok(E.combate.her === n0 + 2, 'maldição provoca');
+  }
+  { // chifre: nada na cabeça, menos com Jeitinho
+    const E = mesa(['M', 'B']); raca(E, 0, 'minotauro'); const p = E.jog[0], k = carta('Capacete de Panela', 'cp'); p.mao = [k];
+    ok(faz(E, 0, { t: 'equipar', id: 'cp' }) !== '', 'chifre não deixa'); p.equip = [k]; ok(R.forcaJog(E, 0) === 3, 'na cabeça não conta'); k.jeitinho = { id: 'jj' }; ok(R.forcaJog(E, 0) === 3 + k.bonus, 'com jeitinho conta');
+  }
+  { // labirinto: troca uma vez, a porta vai para o fundo; ou fica com ela
+    const E = mesa(['M', 'B']); raca(E, 0, 'minotauro'); E.jog[0].mao = [carta('Pedra Afiada', 'x1')]; mon(E, 9, 1); E.portas.splice(1, 0, carta('Elfo', 'elf')); const n = E.portas.length;
+    ok(!faz(E, 0, { t: 'porta' }) && E.labir && !E.combate && faz(E, 1, { t: 'mostrar' }) !== '', 'labirinto espera a escolha');
+    ok(!faz(E, 0, { t: 'labirinto', id: 'x1' }) && !E.labir && E.portas[E.portas.length - 1].id === 'mm' && E.portas.length === n - 1 && E.fase === 'porta2' && E.jog[0].mao[0].id === 'elf', 'labirinto troca a porta');
+    const F = mesa(['M', 'B']); raca(F, 0, 'minotauro'); F.jog[0].mao = [carta('Pedra Afiada', 'x1')]; mon(F, 9, 1); faz(F, 0, { t: 'porta' }); ok(!faz(F, 0, { t: 'labirinto' }) && F.combate && F.jog[0].mao.length === 1, 'labirinto fica com a porta');
+    const G = mesa(['M', 'B']); raca(G, 0, 'minotauro'); mon(G, 9, 1); faz(G, 0, { t: 'porta' }); ok(!G.labir && G.combate, 'sem carta na mão não tem escolha');
+  }
+}
 // Dev Maldito: todos perdem 1, o dev sobe 1 e pode vencer
 {
   const nova = (n, op) => { const E = R.novoEstado(n.map((nome, i) => ({ nome, time: i % 2 })), op), k = R.baralhos().portas.find(x => x.nome === 'Dev Maldito'); E.jog.forEach(p => { p.nivel = 5; p.racas = []; p.mao = p.mao.filter(x => x.ef !== 'anel'); }); E.masm = null; E.vez = 0; E.jog[0].mao.push(k); return [E, k]; };
@@ -757,11 +800,26 @@ for (const paga of ['item', 'masmorra']) {
   E.combate.ajudantes = [3]; E.combate.fuga = null; E.combate.voto = { 1: 1, 2: 1 }; E.combate.monstros[0].carta.nivel = 12; E.jog[3].mao.push(pegar(E, k => k.nome && k.tipo === 'uso' && !k.ef && k.bonus >= 3));
   const a = R.botAgir(E, 60000); ok(!a || a.j !== 3, 'rival encantado guarda as cartas');
 }
-// itens exclusivos equilibrados: 3 por classe, 3 por raça e 2 por gênero, somando de 7 a 10 (vale com os itens em espera ligados)
+// monstros que reagem às raças
+{
+  const T = R.baralhos(), M = n => ({ ...T.portas.find(k => k.nome === n), id: 'mr' }), ra = k => ({ ...T.portas.find(x => x.ra === k), id: 'r' + k });
+  const cena = (nome, raca, classe) => { const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }], { meta: 10 }); E.vez = 0; E.jog.forEach(p => { p.mao = []; p.racas = []; p.classes = []; p.nivel = 5; }); if (raca) E.jog[0].racas = [ra(raca)]; if (classe) E.jog[0].classes = [{ ...T.portas.find(x => x.cl === classe), id: 'cx' }]; E.combate = { quem: 0, monstros: [{ carta: M(nome), ref: [] }], her: 0, mon: 0, inicio: 0, ajudantes: [], ofertas: {}, voto: {}, gasto: {}, acordo: {}, dobro: {} }; return E; };
+  for (const [nome, raca, v] of [['Extintor Possuído', 'draconato', 3], ['Jorge da Moto', 'draconato', 4], ['Dragão de Estimação', 'draconato', -4], ['Vaca do Vizinho', 'minotauro', -3], ['Toureiro de Araque', 'minotauro', 4], ['Minotauro Perdido', 'minotauro', -3], ['Anão de Jardim Invejoso', 'gnome', 3], ['Cogumelo Mal-Humorado', 'gnome', -2], ['Troll do Comentário', 'orc', 3]]) {
+    const n = M(nome).nivel, E = cena(nome, raca), D = R.detalheMonstro(E, 0);
+    ok(R.forcaMonstros(cena(nome)) === n && R.forcaMonstros(E) === n + v, nome + ' reage a ' + raca + ': ' + R.forcaMonstros(E));
+    ok(D.reduce((t, x) => t + x.valor, 0) === n + v && D.some(x => /^Contra /.test(x.rotulo)), nome + ' explica a conta');
+    ok(M(nome).esp.includes((v > 0 ? '+' : '') + v + ' contra ' + R.RACAS[raca][0]), nome + ' diz na carta');
+  }
+  ok(R.forcaMonstros(cena('Minotauro Perdido', '', 'barbaro')) === 13 && R.forcaMonstros(cena('Minotauro Perdido', 'minotauro', 'barbaro')) === 10, 'Minotauro Perdido soma as duas reações');
+  const f = (n, r) => { const E = cena(n, r); return R.bonusFuga(E, 0, E.combate.monstros[0]); };
+  ok(f('Toureiro de Araque', 'minotauro') === -1 && f('Toureiro de Araque') === 0 && f('Vaca do Vizinho', 'minotauro') === 0, 'só o Minotauro foge pior do Toureiro');
+  for (const [nome, v] of [['Extintor Possuído', 1], ['Jorge da Moto', 2]]) { const E = cena(nome, 'draconato'), h = R.forcaHerois(E); E.jog[0].mao = [{ ...M('Rato Contador'), id: 'q1' }]; const r = R.aplicar(E, { t: 'baforada', j: 0, id: 'q1' }, 0); ok(!r && R.forcaHerois(E) === h + v, 'baforada contra ' + nome + ' vale ' + v + ' ' + r); }
+}
+// itens exclusivos equilibrados: 3 por classe (somando de 7 a 10), 2 por raça (4 a 6) e 2 por gênero
 {
   const I = R.baralhos().tes.filter(k => k.tipo === 'item' && k.req), soma = {}, n = {}; I.forEach(k => { const [t, v] = Object.entries(k.req)[0], q = t + ' ' + v; n[q] = (n[q] || 0) + 1; soma[q] = (soma[q] || 0) + k.bonus; });
   if (process.env.ESPERA || R.LIGAR_ESPERA) {
-    for (const q of [...Object.keys(R.CLASSES).map(k => 'classe ' + k), ...Object.keys(R.RACAS).map(k => 'raca ' + k)]) { ok(n[q] === 3, `${q}: ${n[q]} itens`); if (soma[q] < 7 || soma[q] > 10) console.log('soma fora de 7 a 10:', q, soma[q]); }
+    for (const q of [...Object.keys(R.CLASSES).map(k => 'classe ' + k), ...Object.keys(R.RACAS).map(k => 'raca ' + k)]) { const ra = q.startsWith('raca'); ok(n[q] === (ra ? 2 : 3), `${q}: ${n[q]} itens`); ok(ra ? soma[q] >= 4 && soma[q] <= 6 : soma[q] >= 7 && soma[q] <= 10, `soma ${q}: ${soma[q]}`); }
     for (const q of ['sexo m', 'sexo f']) ok(n[q] === 2, `${q}: ${n[q]} itens`);
   }
 }

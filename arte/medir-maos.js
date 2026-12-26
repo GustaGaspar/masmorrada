@@ -44,6 +44,7 @@ const MANGA = { barbaro: [82, -98], feiticeiro: [80, -96], ladino: [79, -100], c
         return [res, foto];
       }, ['data:image/webp;base64,' + fs.readFileSync(path.join(raiz, 'img/herois-g', n + '.webp')).toString('base64'), M, CENTRO[n], PECAS.L, PECAS.CHAO, n, !!prova, PULSO[n]]);
       if (n === 'ladino-gnome-m') { const [e, d] = r[0]; r[0][1] = [-e[0], e[1], e[2], -e[4], -e[3], e[5], e[6], d[7]]; } // mão direita encostada na túnica: usa a medida da esquerda
+      if (n === 'bardo-minotauro-m') { const [e, d] = r[0]; r[0][0] = [-d[0], d[1], d[2], -d[4], -d[3], d[5], d[6], e[7]]; } // mão esquerda: usa a medida da direita
       const mg = /-gnome-/.test(n) && (n === 'novato-gnome-m' ? [88, -105] : MANGA[n.split('-')[0]]); if (mg) r[0].forEach((q, i) => { q[0] = (i ? 1 : -1) * mg[0]; q[1] = mg[1]; q[2] = 12; q[6] = 0; });
       R[n] = r[0]; F.push(r[1]);
     }

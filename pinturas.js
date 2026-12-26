@@ -1,18 +1,20 @@
 // Gerado por arte/montar-pinturas.js: cartas e salas com ilustração pintada
 (function (G) {
 'use strict';
-const V = 'my4tlz3h', eu = G.document && document.currentScript, BASE = eu ? eu.src.replace(/pinturas\.js.*$/, '') : '';
+const V = 'my4wnjt0', eu = G.document && document.currentScript, BASE = eu ? eu.src.replace(/pinturas\.js.*$/, '') : '';
 const CARTAS = {
  "Açaí de Verdade": "acai-de-verdade",
  "Adaga Sorrateira": "adaga-sorrateira",
  "Amuleto da Sorte": "amuleto-da-sorte",
  "Anão": "anao",
+ "Anão de Jardim Invejoso": "anao-de-jardim-invejoso",
  "Anel Bonitinho": "anel-bonitinho",
  "Anel do Desejo": "anel-do-desejo",
  "Aniversário Surpresa": "aniversario-surpresa",
  "Apito do Juiz": "apito-do-juiz",
  "Aranha Tricoteira": "aranha-tricoteira",
  "Arco de Folhas": "arco-de-folhas",
+ "Argola de Nariz": "argola-de-nariz",
  "Armadura Brilhante": "armadura-brilhante",
  "Armadura de Papelão": "armadura-de-papelao",
  "Armário Mímico": "armario-mimico",
@@ -23,7 +25,6 @@ const CARTAS = {
  "Bandana do Valentão": "bandana-do-valentao",
  "Banshee Desafinada": "banshee-desafinada",
  "Barata Fujona": "barata-fujona",
- "Barba de Aço": "barba-de-aco",
  "Bardo": "bardo",
  "Baú Escondido": "bau-escondido",
  "Bengala do Cavalheiro": "bengala-do-cavalheiro",
@@ -37,7 +38,6 @@ const CARTAS = {
  "Bruxa da Planilha": "bruxa-da-planilha",
  "Búfalo de Marajó": "bufalo-de-marajo",
  "Buggy das Dunas": "buggy-das-dunas",
- "Bumerangue": "bumerangue",
  "Cajado de Vassoura": "cajado-de-vassoura",
  "Cajuína Gelada": "cajuina-gelada",
  "Caldinho de Sururu": "caldinho-de-sururu",
@@ -77,6 +77,7 @@ const CARTAS = {
  "Dev Maldito": "dev-maldito",
  "Dinossauro do Acre": "dinossauro-do-acre",
  "Diploma Duvidoso": "diploma-duvidoso",
+ "Draconato": "draconato",
  "Dragão de Estimação": "dragao-de-estimacao",
  "Dragão do Pedágio": "dragao-do-pedagio",
  "Elfo": "elfo",
@@ -92,8 +93,8 @@ const CARTAS = {
  "Esquecimento": "esquecimento",
  "Esqueleto Dançarino": "esqueleto-dancarino",
  "Estagiário sem Bolsa": "estagiario-sem-bolsa",
- "Estilingue de Bolso": "estilingue-de-bolso",
  "ET de Varginha": "et-de-varginha",
+ "Extintor Possuído": "extintor-possuido",
  "Fantasma da Sogra": "fantasma-da-sogra",
  "Fantasma do Wi-Fi": "fantasma-do-wi-fi",
  "Feira de Caruaru": "feira-de-caruaru",
@@ -124,6 +125,7 @@ const CARTAS = {
  "Jegue Turbinado": "jegue-turbinado",
  "Jeitinho": "jeitinho",
  "Joelheiras do Carisma": "joelheiras-do-carisma",
+ "Jorge da Moto": "jorge-da-moto",
  "Kraken de Banheira": "kraken-de-banheira",
  "Ladeira de Ouro Preto": "ladeira-de-ouro-preto",
  "Ladrão": "ladrao",
@@ -136,6 +138,7 @@ const CARTAS = {
  "Lobisomem de Pijama": "lobisomem-de-pijama",
  "Machado Enorme": "machado-enorme",
  "Mago": "mago",
+ "Manto Vermelho": "manto-vermelho",
  "Mão Furada": "mao-furada",
  "Mão Leve do Destino": "mao-leve-do-destino",
  "Mapa do Tesouro": "mapa-do-tesouro",
@@ -148,6 +151,7 @@ const CARTAS = {
  "Meio do Mundo": "meio-do-mundo",
  "Mestiço": "mestico",
  "Milagre Divino": "milagre-divino",
+ "Minotauro": "minotauro",
  "Minotauro Perdido": "minotauro-perdido",
  "Moletom do Herói": "moletom-do-heroi",
  "Monstro Ancião": "monstro-anciao",
@@ -167,7 +171,6 @@ const CARTAS = {
  "Múmia Despenteada": "mumia-despenteada",
  "Ogro Cozinheiro": "ogro-cozinheiro",
  "Olho Grego": "olho-grego",
- "Ombreira de Pneu": "ombreira-de-pneu",
  "Orc": "orc",
  "Pantufa de Dragão": "pantufa-de-dragao",
  "Pão de Queijo Quentinho": "pao-de-queijo-quentinho",
@@ -183,6 +186,7 @@ const CARTAS = {
  "Poção de Fogo": "pocao-de-fogo",
  "Poção de Virar Pato": "pocao-de-virar-pato",
  "Poção Esquisita": "pocao-esquisita",
+ "Pochete de Ouro": "pochete-de-ouro",
  "Polvo Burocrata": "polvo-burocrata",
  "Pombo Rabugento": "pombo-rabugento",
  "Pônei de Guerra": "ponei-de-guerra",
@@ -190,7 +194,6 @@ const CARTAS = {
  "Quati de Foz do Iguaçu": "quati-de-foz-do-iguacu",
  "Rapadura Cearense": "rapadura-cearense",
  "Rato Contador": "rato-contador",
- "Regador de Combate": "regador-de-combate",
  "Rei do Engarrafamento": "rei-do-engarrafamento",
  "Rojão de Festa Junina": "rojao-de-festa-junina",
  "Rolo de Macarrão": "rolo-de-macarrao",
@@ -210,10 +213,13 @@ const CARTAS = {
  "Tiara de Princesa": "tiara-de-princesa",
  "Titã do Trânsito": "tita-do-transito",
  "Torta na Cara": "torta-na-cara",
+ "Toureiro de Araque": "toureiro-de-araque",
  "Troll do Comentário": "troll-do-comentario",
  "Tubarão de Boa Viagem": "tubarao-de-boa-viagem",
  "Túnica Sagrada": "tunica-sagrada",
+ "Unhas de Gel": "unhas-de-gel",
  "Urso de Pelúcia Possuído": "urso-de-pelucia-possuido",
+ "Vaca do Vizinho": "vaca-do-vizinho",
  "Vampiro Vegano": "vampiro-vegano",
  "Vaqueiro do Sertão": "vaqueiro-do-sertao",
  "Varinha de Sapo": "varinha-de-sapo",
@@ -226,7 +232,7 @@ const CARTAS = {
  "Zumbi de Escritório": "zumbi-de-escritorio"
 };
 const SALAS = ["biblioteca","corredor","covil","cozinha","cripta","esgoto","tesouraria"];
-const GRANDES = new Set(["acai-de-verdade","adaga-sorrateira","amuleto-da-sorte","anao","anel-bonitinho","anel-do-desejo","aniversario-surpresa","apito-do-juiz","aranha-tricoteira","arco-de-folhas","armadura-brilhante","armadura-de-papelao","armario-mimico","aureola-de-arame","avental-de-cozinheiro","azar-supremo","banana-escorregadia","bandana-do-valentao","banshee-desafinada","barata-fujona","barba-de-aco","bardo","bau-escondido","bengala-do-cavalheiro","bigode-postico","boi-de-parintins","bolacha-ou-biscoito","bomba-de-fedor","botas-de-mola","botas-de-pisar-forte","boto-galanteador","bruxa-da-planilha","bufalo-de-marajo","buggy-das-dunas","bumerangue","cajado-de-vassoura","cajuina-gelada","caldinho-de-sururu","calor-de-cuiaba","canhao-de-confete","capa-da-sombra","capacete-de-panela","capivara-de-curitiba","caranguejo-de-aracaju","carapana-de-rondonia","carnaval-de-salvador","carrinho-de-mao-blindado","casal-de-monstros","cavaleiro-desmiolado","chapeu-de-sofrencia","chapeu-encantado","chapeu-pontudo","chimarrao-da-amizade","chinelo-veloz","churrascada-gaucha","chuva-de-belem","ciclope-miope","clerigo","cobra-de-brasilia","cochilo-da-masmorra","cochilo-na-rede","cogumelo-mal-humorado","colar-de-dentes","colete-de-couro-velho","companheiro-carioca","coroa-de-papelao","corvo-agourento","cota-de-tampinhas","crise-de-identidade","cupim-faminto","dado-viciado","dev-maldito","dinossauro-do-acre","diploma-duvidoso","dragao-de-estimacao","dragao-do-pedagio","elfo","elmo-de-chifre","elogio-da-mae","ema-de-brasilia","escada-dobravel","escudo-de-tampa-de-lixo","esfinge-charadista","espada-de-isopor","espelho-clonador","espelho-malvado","esquecimento","esqueleto-dancarino","estagiario-sem-bolsa","estilingue-de-bolso","et-de-varginha","fantasma-da-sogra","fantasma-do-wi-fi","feira-de-caruaru","feitico-do-avesso","fervedouro-do-jalapao","filhote","floresta-amazonica","frigideira-de-combate","galinha-na-cabeca","galinha-ninja","galochas-de-jardineiro","ganso-de-guarda","gargula-fofoqueira","geada-de-sao-joaquim","gelatina-faminta","gnomo","goblin-estagiario","golem-da-burocracia","golem-do-cartorio","golem-do-monte-roraima","gorro-de-jardim","granada-de-purpurina","guarda-chuva-pontudo","guerreiro","halfling","hidra-de-tres-opinioes","jacare-do-pantanal","jegue-turbinado","jeitinho","joelheiras-do-carisma","kraken-de-banheira","ladeira-de-ouro-preto","ladrao","lampada-do-genio","lanca-comprida","leao-da-receita","lencois-maranhenses","lesma-de-meia-usada","lich-aposentado","lobisomem-de-pijama","machado-enorme","mago","mao-furada","mao-leve-do-destino","mapa-do-tesouro","marreta-de-obra","martelo-de-forja","matar-a-saudade","medalha-de-participacao","meia-na-cabeca","meia-perdida-viva","meio-do-mundo","mestico","milagre-divino","minotauro-perdido","moletom-do-heroi","monstro-anciao","monstro-baiano","monstro-bravo","monstro-carioca","monstro-errante","monstro-gaucho","monstro-gigante","monstro-goiano","monstro-mineiro","monstro-paulista","moqueca-capixaba","morcego-insone","motoboy-paulista","mula-sem-cabeca","mumia-despenteada","ogro-cozinheiro","olho-grego","ombreira-de-pneu","orc","pantufa-de-dragao","pao-de-queijo-quentinho","pato-da-desgraca","pe-de-coelho","pedra-afiada","peruca-magica","pimenta-baiana","pisou-no-lego","pizza-da-vitoria","pizzaria-de-brasilia","po-de-fumaca","pocao-de-fogo","pocao-de-virar-pato","pocao-esquisita","polvo-burocrata","pombo-rabugento","ponei-de-guerra","preco-de-noronha","quati-de-foz-do-iguacu","rapadura-cearense","rato-contador","regador-de-combate","rei-do-engarrafamento","rojao-de-festa-junina","rolo-de-macarrao","sao-joao-de-campina-grande","sapatilha-de-folha","sapo-fofoqueiro","segunda-feira","seguranca-de-trio-eletrico","sogra-ancestral","sono-profundo","spray-de-agua-benta","subornar-o-narrador","super-heroi","tacape-de-osso","taco-de-golfe","terere-gelado","tiara-de-princesa","tita-do-transito","torta-na-cara","troll-do-comentario","tubarao-de-boa-viagem","tunica-sagrada","urso-de-pelucia-possuido","vampiro-vegano","vaqueiro-do-sertao","varinha-de-sapo","varinha-rachada","vela-abencoada","vento-de-natal","vestido-de-gala-blindado","violao-desafinado","vo-mineira","zumbi-de-escritorio"]);
+const GRANDES = new Set(["acai-de-verdade","adaga-sorrateira","amuleto-da-sorte","anao","anao-de-jardim-invejoso","anel-bonitinho","anel-do-desejo","aniversario-surpresa","apito-do-juiz","aranha-tricoteira","arco-de-folhas","argola-de-nariz","armadura-brilhante","armadura-de-papelao","armario-mimico","aureola-de-arame","avental-de-cozinheiro","azar-supremo","banana-escorregadia","bandana-do-valentao","banshee-desafinada","barata-fujona","barba-de-aco","bardo","bau-escondido","bengala-do-cavalheiro","bigode-postico","boi-de-parintins","bolacha-ou-biscoito","bomba-de-fedor","botas-de-mola","botas-de-pisar-forte","boto-galanteador","bruxa-da-planilha","bufalo-de-marajo","buggy-das-dunas","bumerangue","cajado-de-vassoura","cajuina-gelada","caldinho-de-sururu","calor-de-cuiaba","canhao-de-confete","capa-da-sombra","capacete-de-panela","capivara-de-curitiba","caranguejo-de-aracaju","carapana-de-rondonia","carnaval-de-salvador","carrinho-de-mao-blindado","casal-de-monstros","cavaleiro-desmiolado","chapeu-de-sofrencia","chapeu-encantado","chapeu-pontudo","chimarrao-da-amizade","chinelo-veloz","churrascada-gaucha","chuva-de-belem","ciclope-miope","clerigo","cobra-de-brasilia","cochilo-da-masmorra","cochilo-na-rede","cogumelo-mal-humorado","colar-de-dentes","colete-de-couro-velho","companheiro-carioca","coroa-de-papelao","corvo-agourento","cota-de-tampinhas","crise-de-identidade","cupim-faminto","dado-viciado","dev-maldito","dinossauro-do-acre","diploma-duvidoso","draconato","dragao-de-estimacao","dragao-do-pedagio","elfo","elmo-de-chifre","elogio-da-mae","ema-de-brasilia","escada-dobravel","escudo-de-tampa-de-lixo","esfinge-charadista","espada-de-isopor","espelho-clonador","espelho-malvado","esquecimento","esqueleto-dancarino","estagiario-sem-bolsa","estilingue-de-bolso","et-de-varginha","extintor-possuido","fantasma-da-sogra","fantasma-do-wi-fi","feira-de-caruaru","feitico-do-avesso","fervedouro-do-jalapao","filhote","floresta-amazonica","frigideira-de-combate","galinha-na-cabeca","galinha-ninja","galochas-de-jardineiro","ganso-de-guarda","gargula-fofoqueira","geada-de-sao-joaquim","gelatina-faminta","gnomo","goblin-estagiario","golem-da-burocracia","golem-do-cartorio","golem-do-monte-roraima","gorro-de-jardim","granada-de-purpurina","guarda-chuva-pontudo","guerreiro","halfling","hidra-de-tres-opinioes","jacare-do-pantanal","jegue-turbinado","jeitinho","joelheiras-do-carisma","jorge-da-moto","kraken-de-banheira","ladeira-de-ouro-preto","ladrao","lampada-do-genio","lanca-comprida","leao-da-receita","lencois-maranhenses","lesma-de-meia-usada","lich-aposentado","lobisomem-de-pijama","machado-enorme","mago","manto-vermelho","mao-furada","mao-leve-do-destino","mapa-do-tesouro","marreta-de-obra","martelo-de-forja","matar-a-saudade","medalha-de-participacao","meia-na-cabeca","meia-perdida-viva","meio-do-mundo","mestico","milagre-divino","minotauro","minotauro-perdido","moletom-do-heroi","monstro-anciao","monstro-baiano","monstro-bravo","monstro-carioca","monstro-errante","monstro-gaucho","monstro-gigante","monstro-goiano","monstro-mineiro","monstro-paulista","moqueca-capixaba","morcego-insone","motoboy-paulista","mula-sem-cabeca","mumia-despenteada","ogro-cozinheiro","olho-grego","ombreira-de-pneu","orc","pantufa-de-dragao","pao-de-queijo-quentinho","pato-da-desgraca","pe-de-coelho","pedra-afiada","peruca-magica","pimenta-baiana","pisou-no-lego","pizza-da-vitoria","pizzaria-de-brasilia","po-de-fumaca","pocao-de-fogo","pocao-de-virar-pato","pocao-esquisita","pochete-de-ouro","polvo-burocrata","pombo-rabugento","ponei-de-guerra","preco-de-noronha","quati-de-foz-do-iguacu","rapadura-cearense","rato-contador","regador-de-combate","rei-do-engarrafamento","rojao-de-festa-junina","rolo-de-macarrao","sao-joao-de-campina-grande","sapatilha-de-folha","sapo-fofoqueiro","segunda-feira","seguranca-de-trio-eletrico","sogra-ancestral","sono-profundo","spray-de-agua-benta","subornar-o-narrador","super-heroi","tacape-de-osso","taco-de-golfe","terere-gelado","tiara-de-princesa","tita-do-transito","torta-na-cara","toureiro-de-araque","troll-do-comentario","tubarao-de-boa-viagem","tunica-sagrada","unhas-de-gel","urso-de-pelucia-possuido","vaca-do-vizinho","vampiro-vegano","vaqueiro-do-sertao","varinha-de-sapo","varinha-rachada","vela-abencoada","vento-de-natal","vestido-de-gala-blindado","violao-desafinado","vo-mineira","zumbi-de-escritorio"]);
 const A = G.Arte, antes = A.ilustracao;
 // a pintura própria vem primeiro; sem ela, usa a de outra carta (c.arte)
 const slug = c => c && (CARTAS[c.nome] || CARTAS[c.arte]);
