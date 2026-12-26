@@ -1,7 +1,7 @@
 // Gerado por arte/montar-pinturas.js: cartas e salas com ilustração pintada
 (function (G) {
 'use strict';
-const V = 'my4sujdd', eu = G.document && document.currentScript, BASE = eu ? eu.src.replace(/pinturas\.js.*$/, '') : '';
+const V = 'my4tlz3h', eu = G.document && document.currentScript, BASE = eu ? eu.src.replace(/pinturas\.js.*$/, '') : '';
 const CARTAS = {
  "Açaí de Verdade": "acai-de-verdade",
  "Adaga Sorrateira": "adaga-sorrateira",
