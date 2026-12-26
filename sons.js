@@ -16,7 +16,7 @@ const Som = (() => {
     // vestir
     eq_espada: seq('eq_espada', 2), eq_armadura: seq('eq_armadura', 2), eq_pano: ['eq_pano1'], eq_bota: ['eq_bota1'], eq_elmo: ['eq_elmo1'], eq_madeira: ['eq_madeira1'], eq_metal: ['eq_metal1'], eq_magico: ['eq_magico1'], eq_montaria: ['eq_montaria1'],
     ...Object.fromEntries('fogo gelo raio agua vento veneno explosao confete bebida comida sagrado cura magia pedra torta escorrega clone furia apito ronco'.split(' ').map(n => ['c_' + n, ['c_' + n]])),
-    reforco: ['reforco'], traicao: ['traicao'], vit_luta: ['vit_luta'], derrota_luta: ['derrota_luta'], vit_jogo: ['vit_jogo'],
+    reforco: ['reforco'], traicao: ['traicao'], vit_fraca: ['vit_fraca'], vit_media: ['vit_media'], vit_forte: ['vit_forte'], vit_epica: ['vit_epica'], derrota_luta: ['derrota_luta'], vit_jogo: ['vit_jogo'],
   };
   // arquivo regravado ganha versão nova aqui: o aparelho guarda os sons pelo endereço
   const VER = { musica_explora: 2 };
@@ -89,7 +89,7 @@ const Som = (() => {
   }
 
   // toca uma variação aleatória (sem repetir a anterior) com leve mudança de tom
-  // o: { taxa: altura, cai: termina mais grave, ate: some nesse tempo, pula: começa mais adiante, via: passa por esse filtro }
+  // o: { taxa: altura, cai: termina mais grave, ate: some nesse tempo, pula: começa mais adiante, via: passa por esse filtro, grupo: 'monstro' ou 'vinheta', para calar depois }
   function tocar(nome, vol = 1, atraso = 0, tom = .06, o = {}) {
     const a = audio(); if (!a) return true;
     const vars = (LISTA[nome] || []).filter(n => buffers[n]);
@@ -102,8 +102,16 @@ const Som = (() => {
     if (o.cai) s.playbackRate.exponentialRampToValueAtTime(r * .5, t + o.cai);
     g.gain.setValueAtTime(v, t);
     if (o.ate) { g.gain.setValueAtTime(v, t + o.ate * .6); g.gain.linearRampToValueAtTime(0, t + o.ate); }
-    s.connect(g); g.connect(o.via || saida); s.start(t, (o.pula || 0) + corta); if (o.ate) s.stop(t + o.ate + .05);
+    let fora = g; if (o.grupo) { fora = a.createGain(); g.connect(fora); const x = { s, g: fora, t }, L = vozes[o.grupo]; L.push(x); s.onended = () => { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); }; }
+    s.connect(g); fora.connect(o.via || saida); s.start(t, (o.pula || 0) + corta); if (o.ate) s.stop(t + o.ate + .05);
     return true;
+  }
+  // sons compridos que param quando a cena muda: o que não começou é cancelado, o resto some aos poucos
+  const vozes = { monstro: [], vinheta: [] };
+  function calar(grupo, seg) {
+    if (!ctx) return; const t = ctx.currentTime;
+    vozes[grupo].splice(0).forEach(x => { try { if (x.t > t) { x.s.disconnect(); x.s.stop(); } else { rampa(x.g, 0, seg); x.s.stop(t + seg + .05); } } catch (e) { /* já parou */ } });
+    baixas = baixas.filter(b => b[2] !== grupo); if (gAbaixa) acertarBaixa();
   }
   // evita metralhadora do mesmo som quando chegam várias mensagens juntas
   function pode(chave, ms = 90) {
@@ -219,11 +227,18 @@ const Som = (() => {
   }
   const som2 = (n, r, v) => { if (!tocar(n, v, 0, 0) && reserva[r]) reserva[r](); };
   // ---- música: uma só para o jogo e uma para a luta, que ganha tambores e coro contra monstro forte ----
-  const LUTA = 92.0798, BORDA = .3, FL = 1.15; // tamanho do laço e sobra nas pontas do arquivo
+  const LUTA = 92.0798, BORDA = .3, FL = 1.15, EXP = .62; // tamanho do laço, sobra nas pontas, volume da música de luta e do resto do jogo
   let faixa = null, gExp = null, gLuta = null, gTam = null, gCoro = null, gAbaixa = null, fontes = null, bLuta = null, bForte = null, carregou = false;
-  let modo = 'explora', forca = 0, salaS = '', barrA = null, fontesA = [], relA = null, seguraLuta = 0, seguraExp = 0, vezLuta = 0, suspense = 0;
+  let modo = 'explora', forca = 0, salaS = '', barrA = null, fontesA = [], relA = null, seguraLuta = 0, vezLuta = 0, suspense = 0, entrou = false, tPara = 0, tEntra = 0, comecou = 0;
   const podeFundo = () => !window.SEM_MUSICA && liberado && ctx && !mudo && !musicaOff && vol.musica > 0 && !document.hidden;
-  function rampa(g, v, s, em = 0) { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); if (em > 0) g.gain.setValueAtTime(g.gain.value, t + em); g.gain.linearRampToValueAtTime(v, t + em + s); }
+  // guarda a curva de cada volume: assim uma mudança no meio de outra continua de onde estava, sem pulo
+  const curvas = new WeakMap();
+  function rampa(g, v, s, em = 0) {
+    const t = ctx.currentTime, c = curvas.get(g), at = !c ? g.gain.value : t <= c.t0 ? c.a : t >= c.t1 ? c.b : c.a + (c.b - c.a) * (t - c.t0) / (c.t1 - c.t0);
+    if (c && c.b === v && c.t1 <= t + em + s) return;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(at, t); if (em > 0) g.gain.setValueAtTime(at, t + em);
+    g.gain.linearRampToValueAtTime(v, t + em + s); curvas.set(g, { a: at, b: v, t0: t + em, t1: t + em + s });
+  }
   function canais() {
     if (gAbaixa) return; const n = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     gAbaixa = n(1); gAbaixa.connect(saidaM); gExp = n(0); gExp.connect(gAbaixa); gLuta = n(0); gLuta.connect(gAbaixa); gTam = n(0); gTam.connect(gLuta); gCoro = n(0); gCoro.connect(gLuta);
@@ -244,9 +259,9 @@ const Som = (() => {
     const baixa = n => baixar(n).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
     baixa('musica_luta').then(b => { bLuta = b; aplicar(); return baixa('musica_forte'); }).then(b => { bForte = b; }).catch(() => { if (!bLuta) carregou = false; });
   }
-  function comecarLuta(em) {
+  function comecarLuta() {
     // cada luta começa em um trecho diferente, sempre no início de uma frase
-    const ini = BORDA + .081 + [0, .5, .25, .75][vezLuta++ % 4] * (LUTA - .0001), t = ctx.currentTime + Math.max(.03, em); fontes = [];
+    const ini = BORDA + .081 + [0, .5, .25, .75][vezLuta++ % 4] * (LUTA - .0001), t = ctx.currentTime + .03; fontes = []; comecou = t;
     const nova = b => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = BORDA * .5; s.loopEnd = BORDA * .5 + LUTA; s.start(t, ini); fontes.push(s); return s; };
     nova(bLuta).connect(gLuta);
     if (bForte) { const c = ctx.createChannelSplitter(2); nova(bForte).connect(c); c.connect(gTam, 0); c.connect(gCoro, 1); }
@@ -257,24 +272,37 @@ const Som = (() => {
     if (!ctx || !liberado) return; canais(); clearTimeout(tAplicar);
     const ok = podeFundo(), luta = modo === 'luta', t = ctx.currentTime, em = Math.max(0, seguraLuta - t);
     if (faixa && !ok) { const f = faixa; setTimeout(() => { if (!podeFundo()) f.pause(); }, 400); } else if (ok && (!faixa || faixa.paused)) tocarMusica();
-    if (luta && ok && bLuta && !fontes) { gLuta.gain.cancelScheduledValues(t); gLuta.gain.setValueAtTime(0, t); comecarLuta(em); rampa(gLuta, FL, forca > 1 ? 1.6 : .12, em); }
-    else if (luta && fontes) rampa(gLuta, ok ? FL : 0, ok ? .6 : .3, ok ? em : 0);
-    if (!luta && fontes) { const f = fontes; fontes = null; rampa(gLuta, 0, .9); setTimeout(() => f.forEach(s => { try { s.stop(); } catch (e) { /* já parou */ } }), 1100); }
-    rampa(gTam, forca > 0 ? .72 : 0, 1.2, em); rampa(gCoro, forca > 1 ? .5 : 0, 2, em);
-    // fora da luta; sem o arquivo da luta, a música comum segue baixinha
-    if (!ok) rampa(gExp, 0, .3); else if (luta) rampa(gExp, bLuta ? 0 : .5, suspense > 1 ? .5 : .8); else rampa(gExp, 1, 2.2, Math.max(0, seguraExp - t));
+    clearTimeout(tEntra);
+    if (luta) {
+      // nova luta com a música anterior ainda sumindo: ela mesma volta, em vez de começar outra por cima
+      if (tPara) { clearTimeout(tPara); tPara = 0; }
+      if (ok && bLuta && !fontes) { if (em > .05) tEntra = setTimeout(aplicarJa, em * 1000 + 10); else comecarLuta(); }
+      if (fontes) rampa(gLuta, ok ? FL : 0, ok ? .7 : .3);
+    } else if (fontes && !tPara) {
+      const some = t - comecou < 1 ? .7 : t - comecou < 5 ? 1.8 : 1.1; rampa(gLuta, 0, some);
+      tPara = setTimeout(() => { tPara = 0; if (fontes) fontes.forEach(s => { try { s.stop(); } catch (e) { /* já parou */ } }); fontes = null; }, some * 1000 + 200);
+    }
+    rampa(gTam, luta && forca > 0 ? .72 : 0, 1.4); rampa(gCoro, luta && forca > 1 ? .5 : 0, 2);
+    // antes de a luta engrenar, a música comum só recua; contra monstro forte ela some
+    if (!ok) rampa(gExp, 0, .3); else if (!luta) rampa(gExp, EXP, 1.8); else if (!bLuta) rampa(gExp, EXP * .7, .8); else rampa(gExp, fontes || suspense > 1 ? 0 : EXP * .5, fontes ? 1 : .6);
     if (barrA) rampa(barrA, ok ? 1.1 : 0, ok ? 1.5 : .3);
   }
   // baixa a música enquanto toca algo importante
-  function abaixar(seg, quanto = .3) {
-    if (!podeFundo()) return; canais(); rampa(gAbaixa, quanto, .12);
-    clearTimeout(abaixar.t); abaixar.t = setTimeout(() => rampa(gAbaixa, 1, 1.3), seg * 1000);
+  // pedidos juntos: vale o mais baixo até ele vencer
+  let baixas = [], baixaV = 1, tBaixa = 0;
+  function abaixar(seg, quanto = .3, grupo = '', desce = .15) {
+    if (!podeFundo()) return; canais(); baixas.push([ctx.currentTime + seg, quanto, grupo]); acertarBaixa(desce);
+  }
+  function acertarBaixa(desce = .15) {
+    clearTimeout(tBaixa); const t = ctx.currentTime; baixas = baixas.filter(b => b[0] > t + .02); const v = Math.min(1, ...baixas.map(b => b[1]));
+    if (v !== baixaV) { rampa(gAbaixa, v, v < baixaV ? desce : 1.3); baixaV = v; }
+    if (baixas.length) tBaixa = setTimeout(acertarBaixa, (Math.min(...baixas.map(b => b[0])) - t) * 1000 + 30);
   }
   document.addEventListener('visibilitychange', () => { tocarMusica(); aplicarJa(); });
   // m: 'explora' ou 'luta'; f: 0 comum, 1 monstro forte (tambores), 2 chefe (tambores e coro)
   function mudarClima(m, f = 0) {
     if (m !== 'luta') { m = 'explora'; f = 0; } if (m === modo && f === forca) return;
-    if (m !== modo && m !== 'luta') suspense = seguraLuta = 0;
+    if (m !== modo && m !== 'luta') { suspense = seguraLuta = 0; entrou = false; calar('monstro', .45); }
     modo = m; forca = f; if (m === 'luta') carregarLuta(); aplicar();
   }
   let bRuido = null;
@@ -311,22 +339,24 @@ const Som = (() => {
     if (!LISTA[fam] || !buffers[fam + '1']) fam = 'fera';
     if (!buffers[fam + '1']) { if (audio()) reserva.monstro(); return; }
     const v = (o.v || 1) * 1.15, at = o.atraso || 0;
-    if (o.morre) { tocar(fam, v, at, .08, { taxa: 1.12, cai: 1.1, ate: 1.4 }); tocar('queda', .9 * (o.v || 1), at + .75, .05); }
-    else tocar(fam, v, at, .07, { ate: o.ate });
+    if (o.morre) { tocar(fam, v, at, .08, { taxa: 1.12, cai: 1.1, ate: 1.4, grupo: 'vinheta' }); tocar('queda', .9 * (o.v || 1), at + .75, .05, { grupo: 'vinheta' }); }
+    else tocar(fam, v, at, .07, { ate: o.ate, grupo: o.grupo || 'monstro' });
   }
   // o monstro vem aí: a música some e o chão treme até ele aparecer. grau: 0 fraco, 1 médio, 2 forte, 3 chefe
   function entrada(grau, ms) {
-    if (!ctx || !liberado) return; const s = ms / 1000; suspense = grau;
-    seguraLuta = ctx.currentTime + s + [.75, .55, .9, 1.7][grau];
-    if (grau > 1 && s > .5) { const d = Math.min(1.75, s - .05); tocar('tremor', grau > 2 ? 1.5 : 1.2, Math.max(0, s - 1.75), 0, { pula: 1.75 - d }); }
+    entrou = true; if (!ctx || !liberado) return; const s = ms / 1000; suspense = grau; calar('vinheta', .6);
+    seguraLuta = ctx.currentTime + s + [1.8, 1.7, 1.5, 1.9][grau];
+    if (grau > 1 && s > .5) { const d = Math.min(1.75, s - .05); tocar('tremor', grau > 2 ? 1.5 : 1.2, Math.max(0, s - 1.75), 0, { pula: 1.75 - d, grupo: 'monstro' }); }
     aplicar();
   }
   function impacto(grau, fam) {
-    if (!pode('impacto', 300)) return;
-    const v = [.75, 1.1, 1.7, 2.1][grau]; abaixar([.6, .8, 1.8, 3.2][grau], grau > 1 ? .4 : .6);
-    if (!tocar(['ent_fraco', 'ent_medio', 'ent_forte', 'ent_chefe'][grau], v, 0, 0) && audio()) reserva.golpe();
+    if (!entrou || !pode('impacto', 300)) return; // a luta já acabou
+    const v = [.75, 1.1, 1.7, 2.1][grau]; abaixar([.6, .8, 1.4, 2.4][grau], grau > 1 ? .4 : .6, 'monstro');
+    if (!tocar(['ent_fraco', 'ent_medio', 'ent_forte', 'ent_chefe'][grau], v, 0, 0, { grupo: 'monstro' }) && audio()) reserva.golpe();
     fera(fam, { v: [.75, 1, 1.35, 1.5][grau], atraso: [.55, .16, .3, .5][grau] });
   }
+  // 0 fraca, 1 média, 2 forte, 3 épica. O grau é o do monstro; prêmio grande sobe a vinheta
+  const degrau = (grau, { nv = 1, tes = 0 } = {}) => Math.min(3, Math.max(grau, nv > 2 || tes > 4 ? 3 : nv > 1 || tes > 3 ? 2 : tes > 2 ? 1 : 0));
   // golpe com a arma; peso de 0 a 1 conforme a força
   function ataque(tipo, peso = 0, atraso = 0) {
     if (!tocar(LISTA[tipo] ? tipo : 'pancada', 1 + peso * .4, atraso, .07, { taxa: 1.08 - peso * .16 }) && audio()) { reserva.golpe(); return; }
@@ -345,19 +375,22 @@ const Som = (() => {
     // qualquer som pelo nome
     fx(nome, v = 1, atraso = 0) { if (LISTA[nome] && pode('fx' + nome, 120)) return tocar(nome, v, atraso, .04); },
     ataque, impacto, entrada,
-    // luta vencida: golpes, o golpe final, o grito e a vinheta. golpes: [[arma, peso]]; quanto: 1 se é a minha luta
-    venceuLuta(golpes, grau, fams, quanto, semVinheta) {
-      if (!pode('venceuLuta', 400)) return;
-      golpes.slice(0, 3).forEach(([a, p], i) => ataque(a, p, i * .13)); const t = Math.min(3, golpes.length) * .13 + .05;
-      tocar('golpefinal', .9 + grau * .3, t, .03); fams.slice(0, 2).forEach((f, i) => fera(f, { morre: true, v: .8 + grau * .15, atraso: t + .16 + i * .25 }));
-      if (semVinheta) return;
-      const dur = quanto === 1 ? 5.6 : 3.2; tocar('vit_luta', quanto === 1 ? .75 : .45, t + .75, 0, { ate: dur });
-      if (ctx) { seguraExp = ctx.currentTime + t + dur - .4; aplicar(); }
+    // luta vencida: golpes, o grito e a vinheta. golpes: [[arma, peso]]; quanto: 1 se é a minha luta
+    // premio: { nv: níveis, tes: tesouros }; a vinheta cresce com o monstro e com o prêmio
+    venceuLuta(golpes, grau, fams, quanto, semVinheta, premio = {}) {
+      if (!pode('venceuLuta', 400)) return; const d = degrau(grau, premio), v = quanto === 1 ? 1 : .45, novaLuta = modo === 'luta';
+      calar('vinheta', .3); golpes.slice(0, quanto === 1 ? 3 : 1).forEach(([a, p], i) => ataque(a, p * v, i * .13)); const t = Math.min(quanto === 1 ? 3 : 1, golpes.length) * .13 + .05;
+      if (d) tocar('golpefinal', (.7 + d * .25) * v, t, .03, { grupo: 'vinheta' });
+      fams.slice(0, d > 1 ? 2 : 1).forEach((f, i) => fera(f, { morre: true, v: (.7 + d * .15) * v, atraso: t + .12 + i * .25 }));
+      if (semVinheta || novaLuta) return;
+      const dur = [1.5, 2.2, 4.6, 6.2][d] * (quanto === 1 || !d ? 1 : .6), at = t + [.45, .6, .75, .75][d];
+      abaixar(at + dur - .6, .08, 'vinheta', .7); if (!tocar(['vit_fraca', 'vit_media', 'vit_forte', 'vit_epica'][d], [.8, .9, 1.25, 1.5][d] * v, at, 0, { ate: quanto === 1 ? 0 : dur, grupo: 'vinheta' })) reserva.nivel();
     },
+    degrau,
     perdeuLuta(fam, quanto) {
-      if (!pode('perdeuLuta', 400)) return;
-      ataque('pancada', .9); fera(fam, { v: .9, atraso: .05, ate: 1.8 }); tocar('derrota_luta', quanto === 1 ? .7 : .4, .35, 0, { ate: quanto === 1 ? 5 : 3 });
-      if (ctx) { seguraExp = ctx.currentTime + (quanto === 1 ? 4.4 : 2.6); aplicar(); }
+      if (!pode('perdeuLuta', 400)) return; const dur = quanto === 1 ? 5 : 3;
+      ataque('pancada', .9); fera(fam, { v: .9, atraso: .05, ate: 1.8, grupo: 'vinheta' }); tocar('derrota_luta', quanto === 1 ? .7 : .4, .35, 0, { ate: dur, grupo: 'vinheta' });
+      abaixar(dur - .4, .08, 'vinheta', .5);
     },
     reforco() { if (pode('reforco', 500)) { abaixar(1.2, .5); if (!tocar('reforco', 1, 0, 0)) reserva.alerta(); } },
     // alaúde do Bardo
@@ -378,7 +411,7 @@ const Som = (() => {
       if (tocar('trinco', .6, 0, .05)) tocar('moedas', .7, .14, .06); else reserva.moedas();
     },
     // quanto mais perto de ganhar o jogo (0 a 1), mais grandioso
-    nivel(perto = 0) { if (!pode('nivel', 300)) return; const n = perto >= .8 ? 'nivel_c' : perto >= .5 ? 'nivel_b' : 'nivel'; abaixar(n === 'nivel_c' ? 3 : 1.2); if (n === 'nivel' || !tocar(n, .95, 0, 0)) som('nivel', .7, 0, .02); },
+    nivel(perto = 0) { if (!pode('nivel', 300)) return; const n = perto >= .8 ? 'nivel_c' : perto >= .5 ? 'nivel_b' : 'nivel'; abaixar(n === 'nivel_c' ? 3 : 1.2); if (n === 'nivel' || !tocar(n, .95, 0, 0, { grupo: 'vinheta' })) som('nivel', .7, 0, .02); },
     ruim() { if (pode('ruim', 250)) som('ruim', .6, 0, .02); },
     maldicao() { if (pode('maldicao', 300)) { abaixar(2.8); trombone(); } },
     furia() { if (pode('furia', 300) && !tocar('c_furia', .9, 0, .02)) furiaS(); },
@@ -391,7 +424,7 @@ const Som = (() => {
       som('morte', .75, .15, 0);
     },
     vez() { if (pode('vez', 500)) chamar(() => som('vez', .5, 0, 0)); },
-    vitoria() { if (pode('vitoria', 1500)) { abaixar(10, .05); som2('vit_jogo', 'vitoria', 1); } },
+    vitoria() { if (pode('vitoria', 1500)) { abaixar(10, .05); som2('vit_jogo', 'vitoria', 1.8); } },
     derrota() { if (pode('derrota', 1500)) { abaixar(4.6, .1); som2('derrota_luta', 'ruim', .9); } },
     clique() { if (pode('clique', 40)) som('clique', .45, 0, .08); },
     msg() { if (pode('msg', 200)) chamar(() => som('msg', .5, 0, .05)); },

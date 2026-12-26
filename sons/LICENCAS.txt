@@ -35,10 +35,10 @@ Músicas e vinhetas - CC0
   musica_luta      "Cynic Battle Loop", da "Battle Theme A" de cynicmusic
                    https://opengameart.org/content/cynic-battle-loop  https://opengameart.org/content/battle-theme-a
   musica_forte     tambores e coro feitos para este jogo, para tocar junto com musica_luta
-  vit_luta         RandomMind, "Medieval: Victory Theme"    https://opengameart.org/content/medieval-victory-theme
+  vit_forte        RandomMind, "Medieval: Victory Theme"    https://opengameart.org/content/medieval-victory-theme
   derrota_luta     RandomMind, "Medieval: Defeat Theme"     https://opengameart.org/content/medieval-defeat-theme
   vit_jogo         "Victory Fanfare Short"                  https://opengameart.org/content/victory-fanfare-short
-  coro em ent_chefe, c_sagrado e nivel_c: "Fantasy Choir"   https://opengameart.org/content/fantasy-choir-3-orchestral-pieces
+  coro em ent_chefe, c_sagrado, nivel_c e vit_epica: "Fantasy Choir"   https://opengameart.org/content/fantasy-choir-3-orchestral-pieces
 
-Tambores, metais, reforco, traicao, tremor, c_apito e as misturas foram feitos para este jogo.
+Tambores, metais, reforco, traicao, tremor, c_apito, vit_fraca, vit_media, vit_epica (menos o coro) e as misturas foram feitos para este jogo.
 A serenata do Bardo, a ressurreição do Clérigo e o trombone são sintetizados na hora, em sons.js.

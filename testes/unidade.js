@@ -769,7 +769,7 @@ for (const paga of ['item', 'masmorra']) {
 {
   const fs = require('fs'), S = require('../sabor.js'), B = R.baralhos(), cartas = Object.values(B).filter(Array.isArray).flat(), nomes = new Set(cartas.map(c => c.nome));
   const arq = n => ['.ogg', '.m4a'].every(x => [n, n + '1'].some(k => fs.existsSync(__dirname + '/../sons/' + k + x)));
-  const vazio = { equip: [], classes: [] }, usados = new Set(['corte', 'pancada', 'flecha', 'magia', 'peso', 'golpefinal', 'tremor', 'vulto', 'ent_fraco', 'ent_medio', 'ent_forte', 'ent_chefe', 'reforco', 'traicao', 'nivel_b', 'nivel_c', 'vit_luta', 'derrota_luta', 'vit_jogo', 'musica_explora', 'musica_luta', 'musica_forte', S.somArma(vazio)]);
+  const vazio = { equip: [], classes: [] }, usados = new Set(['corte', 'pancada', 'flecha', 'magia', 'peso', 'golpefinal', 'tremor', 'vulto', 'ent_fraco', 'ent_medio', 'ent_forte', 'ent_chefe', 'reforco', 'traicao', 'nivel_b', 'nivel_c', 'vit_fraca', 'vit_media', 'vit_forte', 'vit_epica', 'derrota_luta', 'vit_jogo', 'musica_explora', 'musica_luta', 'musica_forte', S.somArma(vazio)]);
   for (const c of cartas) { if (S.somCarta(c)) usados.add(S.somCarta(c)); if (c.tipo === 'monstro') usados.add(S.vozDe(c)); if (c.tipo === 'item') { usados.add(S.somVeste(c)); usados.add(S.somArma({ equip: [c], classes: [] })); } }
   const faltam = [...usados].filter(n => !arq(n)); ok(!faltam.length, 'arquivos de som: ' + faltam);
   const orfaos = S.mapaSom().filter(n => !nomes.has(n) && !/^[a-z]+$/.test(n)); ok(!orfaos.length, 'som para carta que não existe: ' + orfaos);

@@ -1157,7 +1157,8 @@ function depoisDeTrocar(ev, m) {
   const perto = Math.max(0, ...ev.niv.filter(([, d]) => d > 0).map(([i]) => E.jog[i].nivel / Math.max(1, mt - 1))), bateu = ev.venceu && ev.linhas.some(l => /derrot/.test(l)) && ev.a.luta && typeof Som !== 'undefined';
   if (bateu) {
     const F = ev.a.luta.forca, js = Object.keys(F).map(Number), mons = ev.a.mons.map(id => acharMonId(id)).filter(Boolean);
-    Som.venceuLuta(js.map(j => [Sabor.somArma(E.jog[j]), Math.min(1, Math.max(F[j], ev.a.luta.H * .7) / 22)]), Math.max(0, ...mons.map(Sabor.grau)), mons.map(Sabor.vozDe), js.includes(m) ? 1 : 0, perto >= .8 || ev.fim);
+    const pr = ev.linhas.map(l => l.match(/ sobe (\d+) níve(?:l|is) e (?:revela|pega) (\d+) tesouros?\.$/)).find(Boolean) || [];
+    Som.venceuLuta(js.map(j => [Sabor.somArma(E.jog[j]), Math.min(1, Math.max(F[j], ev.a.luta.H * .7) / 22)]), Math.max(0, ...mons.map(Sabor.grau)), mons.map(Sabor.vozDe), js.includes(m) ? 1 : 0, ev.fim, { nv: +pr[1] || 1, tes: +pr[2] || 0 });
   } else if (ev.venceu) som('golpe');
   if (ev.linhas.some(l => / entrou na luta para ajudar | aceitou a ajuda de | topou a proposta e vai ajudar |: a serenata conquistou /.test(l))) som('reforco');
   const res = ev.linhas.map(l => l.match(/^✨ .+ descartou (.+) e ressuscitou .+ do descarte\.$/)).find(Boolean), ilu = ev.linhas.map(l => l.match(/^🎭 .+ fez uma ilusão de (.+) \(\+\d+\)!$/)).find(Boolean);
@@ -1169,7 +1170,7 @@ function depoisDeTrocar(ev, m) {
   if (ev.embaralhou) som('embaralhar');
   if (ev.linhas.some(l => /vendeu/.test(l))) som('moedas', 'carta');
   // na luta vencida a vinheta já comemora, menos perto de ganhar o jogo
-  if (perto && !ev.fim && (!bateu || perto >= .8) && !ev.cenas.some(x => x.nv)) setTimeout(() => som('nivel', '', perto), bateu ? 800 : 300);
+  if (perto && !ev.fim && !bateu && !ev.cenas.some(x => x.nv)) setTimeout(() => som('nivel', '', perto), 300);
   if (ev.morri) { som('morte', 'ruim'); anunciar('💀 Você morreu!', 'Perdeu a mão e os itens, mas mantém nível, classe e raça.', 'ruim'); }
   else if (ev.maldicao) { /* a cena da maldição já avisa */ }
   else if (ev.dano) som('ruim');
