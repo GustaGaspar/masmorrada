@@ -109,6 +109,7 @@ const Sabor = (() => {
     'Pisou no Lego': ['', 'O dragão você aguentou calado. Isto aqui acordou o prédio.'],
     'Chapéu Encantado': ['', 'Procurou dentro da sua cabeça, não achou nada e levou só o chapéu.'],
     'Sono Profundo': ['', 'Dormiu no turno de vigia. Acordou com menos amigos.'],
+    'Dev Maldito': ['', 'Não é trapaça, é atualização. Reclame com o suporte: é ele mesmo.'],
     'Segunda-Feira': ['', 'A única maldição com hora marcada e cartão de ponto.'],
     'Pato da Desgraça': ['', 'Alguém tinha que pagar o pato. O pato escolheu você.'],
     'Esquecimento': ['', 'Esqueceu a profissão. O grupo garante que você nunca soube.'],
@@ -272,7 +273,7 @@ const Sabor = (() => {
   };
   // som de cada carta usada na luta, de cada arma e de cada peça de roupa
   const SOM = {
-    'Poção de Fogo': 'c_fogo', 'Cajuína Gelada': 'c_bebida', 'Granada de Purpurina': 'c_confete', 'Pimenta Baiana': 'c_fogo', 'Poção Esquisita': 'c_veneno', 'Pedra Afiada': 'c_pedra', 'Banana Escorregadia': 'c_escorrega',
+    'Dev Maldito': 'c_raio', 'Poção de Fogo': 'c_fogo', 'Cajuína Gelada': 'c_bebida', 'Granada de Purpurina': 'c_confete', 'Pimenta Baiana': 'c_fogo', 'Poção Esquisita': 'c_veneno', 'Pedra Afiada': 'c_pedra', 'Banana Escorregadia': 'c_escorrega',
     'Spray de Água Benta': 'c_agua', 'Torta na Cara': 'c_torta', 'Bomba de Fedor': 'c_veneno', 'Moqueca Capixaba': 'c_comida', 'Caldinho de Sururu': 'c_comida', 'Tereré Gelado': 'c_gelo', 'Rapadura Cearense': 'c_comida',
     'Pó de Fumaça': 'c_vento', 'Fervedouro do Jalapão': 'c_agua', 'Rojão de Festa Junina': 'c_explosao', 'Chimarrão da Amizade': 'c_bebida', 'Apito do Juiz': 'c_apito', 'Lâmpada do Gênio': 'c_magia', 'Poção de Virar Pato': 'c_clone', 'Varinha de Sapo': 'c_magia',
     'Espelho Clonador': 'c_clone', 'Anel do Desejo': 'c_sagrado', 'Olho Grego': 'c_sagrado', 'Pizza da Vitória': 'c_comida', 'Açaí de Verdade': 'c_comida', 'Pão de Queijo Quentinho': 'c_comida', 'Casal de Monstros': 'c_clone', 'Monstro Gaúcho': 'c_bebida',

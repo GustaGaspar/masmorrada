@@ -103,13 +103,14 @@ function cenaFumaca(j, mon, nome, atraso) {
 function acharMaldicoes(linhas) {
   const L = [];
   linhas.forEach((l, n) => {
-    const porta = l.match(/ abriu a porta e caiu numa maldição: (.+)\.$/), jogou = !porta && / jogou .+ em .+!$/.test(l), masm = jogou && l.includes(' A Masmorra jogou ');
+    const porta = l.match(/ abriu a porta e caiu numa maldição: (.+)\.$/), toda = !porta && l.match(/ jogou (.+) na mesa toda!$/), jogou = !porta && (!!toda || / jogou .+ em .+!$/.test(l)), masm = jogou && l.includes(' A Masmorra jogou ');
     if (!porta && !jogou) return;
-    const alvo = E.jog.findIndex(p => porta ? l.includes(` ${p.nome} abriu a porta`) : l.endsWith(` em ${p.nome}!`)), de = porta ? -1 : masm ? -2 : E.jog.findIndex(p => l.includes(` ${p.nome} jogou `));
+    const alvo = E.jog.findIndex(p => porta ? l.includes(` ${p.nome} abriu a porta`) : toda ? masm || l.includes(` ${p.nome} jogou `) : l.endsWith(` em ${p.nome}!`)), de = porta ? -1 : masm ? -2 : E.jog.findIndex(p => l.includes(` ${p.nome} jogou `));
     if (alvo < 0 || (!porta && !masm && de < 0)) return;
-    const nome = porta ? porta[1] : l.slice(l.indexOf(' jogou ') + 7, l.length - (` em ${E.jog[alvo].nome}!`).length), k = [...E.descPorta, ...(E.descMald || [])].find(c => c.tipo === 'maldicao' && c.nome === nome); if (!k) return;
-    const res = []; for (const x of linhas.slice(n + 1)) { if (!x.includes(E.jog[alvo].nome) || / jogou | abriu a porta|^Vez de/.test(x) || res.length > 2) break; res.push(x); }
-    L.push({ de, alvo, k, res });
+    const nome = porta ? porta[1] : toda ? toda[1] : l.slice(l.indexOf(' jogou ') + 7, l.length - (` em ${E.jog[alvo].nome}!`).length), k = [...E.descPorta, ...(E.descMald || [])].find(c => c.tipo === 'maldicao' && c.nome === nome); if (!k) return;
+    // Dev Maldito: conta o que aconteceu com cada um da mesa
+    const todos = !!k.mal.dev, res = []; for (const x of linhas.slice(n + 1)) { if (todos) { if (/ jogou | abriu a porta|^Vez de|^🏆/.test(x) || res.length > 8) break; res.push(x); continue; } if (!x.includes(E.jog[alvo].nome) || / jogou | abriu a porta|^Vez de/.test(x) || res.length > 2) break; res.push(x); }
+    L.push({ de, alvo, k, res, todos });
   });
   return L;
 }
@@ -117,12 +118,12 @@ function acharMaldicoes(linhas) {
 const malPend = new Set();
 function cenaMaldicao(x, atraso) {
   // casca grossa do Orc: o dado rola aqui, para todos verem, e só depois sai o resultado
-  const orc = x.res.map(l => l.match(/tirou (\d): a casca grossa/)).find(Boolean), dV = orc && +orc[1], segurou = dV >= 5, resto = x.res.filter(l => !/a casca grossa/.test(l)), rola = orc ? 1500 : 0, espera = orc ? 900 : 0;
+  const orc = !x.todos && x.res.map(l => l.match(/tirou (\d): a casca grossa/)).find(Boolean), dV = orc && +orc[1], segurou = dV >= 5, resto = x.res.filter(l => x.todos ? !/não segurou\.$/.test(l) : !/a casca grossa/.test(l)), rola = orc ? 1500 : 0, espera = orc ? 900 : 0;
   const T = 5600 * Math.max(.75, Math.min(1.5, fator())) + rola + espera, m = meu(), p = E.jog[x.alvo], nm = i => i === m ? 'você' : esc(E.jog[i].nome), mai = t => t[0].toUpperCase() + t.slice(1);
-  const quem = x.de === -2 ? `A Masmorra amaldiçoou ${nm(x.alvo)}` : x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e caiu numa maldição` : x.de === x.alvo ? `${mai(nm(x.de))} jogou a maldição em si` : `${mai(nm(x.de))} amaldiçoou ${nm(x.alvo)}`;
+  const quem = x.todos ? (x.de === -2 ? 'A Masmorra amaldiçoou a mesa toda' : x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e amaldiçoou a mesa toda` : `${mai(nm(x.de))} amaldiçoou a mesa toda`) : x.de === -2 ? `A Masmorra amaldiçoou ${nm(x.alvo)}` : x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e caiu numa maldição` : x.de === x.alvo ? `${mai(nm(x.de))} jogou a maldição em si` : `${mai(nm(x.de))} amaldiçoou ${nm(x.alvo)}`;
   const html = `<div class="malQ">${cartaHTML(x.k, 'g')}<div class="malT"><small>🔮 Maldição!</small><b>${quem}</b><p><i>O que ela faz</i>${esc(x.k.txt)}</p>${orc ? `<div class="orcD"><div class="dpalco"><div class="cubo3d"></div></div><span><b>👊 Casca grossa de Orc</b><em>Com 5 ou 6, a maldição não faz nada…</em></span></div>` : ''}<p class="malR"><i>O que aconteceu</i>${resto.map(l => esc(l.replace(/^[^\p{L}\p{N}]+/u, ''))).join('<br>') || 'Nada mudou.'}</p></div>${figHTML(p, x.alvo, 'malF')}</div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
   const pend = { quando: Date.now() + atraso, fn: () => {
-    malPend.delete(pend); if (!E) return; som('maldicao', 'ruim'); if (x.alvo === m) { tremor(); vibrar([120, 60, 120, 60, 260]); }
+    malPend.delete(pend); if (!E) return; som('maldicao', 'ruim'); if (x.alvo === m || x.todos) { tremor(); vibrar([120, 60, 120, 60, 260]); }
     const el = document.createElement('div'); el.className = 'malG'; el.innerHTML = ic(html); document.body.appendChild(el);
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' });
     const c = el.querySelector('.carta'); if (c && !CALMO.matches) c.animate([{ transform: 'rotateY(180deg) scale(.4)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 700, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' });

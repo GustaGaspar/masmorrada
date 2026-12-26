@@ -680,6 +680,7 @@ function acoesMonstro(i) {
     if (k.tipo === 'reforco') carta(k, k.dobra ? 'chega outro igual' : `${v(k.bonus)} em ${nome}`, { t: 'jogar', id: k.id, alvo: i, mid: x.carta.id }, k.bonus < 0 ? 'pri' : 'perigo');
     else if (k.tipo === 'errante') p.mao.filter(q => q.tipo === 'monstro').forEach(q => carta(k, `solta ${esc(q.nome)} (${q.nivel})`, { t: 'jogar', id: k.id, id2: q.id }, 'perigo'));
     else if (k.tipo === 'nivel' && part) carta(k, 'sobe 1 nível: +1 de força', { t: 'jogar', id: k.id }, 'pri');
+    else if (k.tipo === 'maldicao' && k.mal.dev) carta(k, 'amaldiçoa a mesa toda', { t: 'jogar', id: k.id }, 'perigo');
     else if (k.tipo === 'maldicao') R.participantes(c).filter(j => j !== m).forEach(j => carta(k, `maldição em ${esc(E.jog[j].nome)}`, { t: 'jogar', id: k.id, alvo: j }, 'perigo'));
     else if (k.tipo === 'uso') {
       if (k.ef === 'lampada' || k.ef === 'polimorfo') carta(k, `some com ${nome}`, { t: 'jogar', id: k.id, alvo: i, mid: x.carta.id }, 'pri');
@@ -1060,7 +1061,7 @@ function eventos(a, m) {
     const re = new RegExp(`^(\\S+ )?${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (perdeu|morreu|descartou a mão|descartou \\d+ cartas? ao acaso|esqueceu|deixou de ser|trocou de sexo)`);
     ev.dano = (ev.niv.some(([i, d]) => i === m && d < 0)) || eqPerdeu || ev.linhas.some(l => re.test(l) || l.includes(`cabeça de ${nome}`));
     ev.morri = ev.linhas.some(l => l.includes(`${nome} morreu`));
-    ev.maldicao = ev.maldicoes.some(x => x.alvo === m);
+    ev.maldicao = ev.maldicoes.some(x => x.alvo === m || x.todos);
     ev.anel = ev.linhas.find(l => l.includes('cancelou a maldição') && l.includes(nome));
     if (c && c.quem === m) ev.ofertaNova = Object.keys(c.ofertas).find(k => !a.ofertas.split(',').includes(k));
     ev.contraNova = c && c.contras && c.contras[m] != null && a.contra !== c.contras[m] ? c.contras[m] : null;
@@ -1326,6 +1327,7 @@ function textoAcao(a) {
     case 'jogar':
       if (!k) return 'joga uma carta.';
       if (k.tipo === 'monstro' && !c) return `procura encrenca com ${nm}!`;
+      if (k.tipo === 'maldicao' && k.mal.dev) return `joga ${nm} na mesa toda!`;
       if (k.tipo === 'maldicao') return `joga ${nm} em ${quem(a.alvo != null ? a.alvo : a.j)}!`;
       if (k.tipo === 'reforco') return `joga ${nm} em ${seu} (${k.bonus > 0 ? '+' : ''}${k.bonus})!`;
       if (k.tipo === 'errante') return 'solta um monstro errante na luta!';
@@ -1522,6 +1524,7 @@ function jogadaSolta(k, chave, mid) {
     if (c && k.ef === 'duplicador') return { t: 'jogar', id: k.id };
     return null;
   }
+  if (k.mal && k.mal.dev && k.tipo === 'maldicao') return { t: 'jogar', id: k.id };
   if (z === 'jog') return k.tipo === 'maldicao' || k.ef === 'roubaNivel' ? { t: 'jogar', id: k.id, alvo: i } : null;
   if (z === 'arena' && k.tipo === 'masmorra') return minha ? { t: 'jogar', id: k.id } : null;
   if (z === 'arena') return E.fase === 'porta2' && k.tipo === 'monstro' ? { t: 'jogar', id: k.id } : null;
@@ -1641,7 +1644,7 @@ function telaRoubo(item, i) {
 }
 function verJogador(i) {
   const p = E.jog[i], amp = k => `onclick="verCartaJog('${k.id}',${i})" title="Toque para ampliar"`;
-  abrir(`<div class="perfilJ"><button class="figBt" onclick="verSkin(${i})" title="Ver o personagem em tamanho grande">${figHTML(p, i, 'gr')}<small>🔍 ampliar</small></button><div><h3>${esc(p.nome)} ${p.sexo === 'f' ? '♀' : '♂'} — nível ${p.nivel}</h3><p class="sub">💪 ${esc(contaForca(i) || 'Força ' + R.forcaJog(E, i))}<br>${p.mao.length} ${p.mao.length === 1 ? 'carta' : 'cartas'} na mão${p.bot && !p.ausente ? `<br>${Sabor.perso(R.personalidade(p))[0]} Bot ${Sabor.perso(R.personalidade(p))[1]}. ${Sabor.perso(R.personalidade(p))[2]}` : ''}</p></div></div>
+  abrir(`<div class="perfilJ"><button class="figBt" onclick="verSkin(${i})" title="Ver o personagem em tamanho grande">${figHTML(p, i, 'gr')}<small>🔍 ampliar</small></button><div><h3>${esc(p.nome)} ${p.sexo === 'f' ? '♀' : '♂'} — nível ${p.nivel}</h3><p class="sub">💪 ${esc(contaForca(i) || 'Força ' + R.forcaJog(E, i))}<br>${p.mao.length} ${p.mao.length === 1 ? 'carta' : 'cartas'} na mão${R.ehDev(p) ? '<br>💻 Dev do jogo' : ''}${p.bot && !p.ausente ? `<br>${Sabor.perso(R.personalidade(p))[0]} Bot ${Sabor.perso(R.personalidade(p))[1]}. ${Sabor.perso(R.personalidade(p))[2]}` : ''}</p></div></div>
   <div class="grade">${[...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : [])].map(k => cartaHTML(k, 'clic', amp(k))).join('')}
     ${p.equip.map(k => `<div class="itemSlot">${cartaHTML(k, 'clic' + (R.reqOk(p, k) ? '' : ' inativo'), amp(k))}<small>${slotDe(k)}${R.reqOk(p, k) ? '' : ' · não conta'}</small></div>`).join('')}
     ${!p.classes.length && !p.racas.length && !p.super && !p.mestico && !p.equip.length ? '<p class="tag">Nada na mesa.</p>' : ''}</div>
@@ -1734,7 +1737,7 @@ function menuMao(id) {
     case 'classe': case 'raca': b += duasCheias(p, k) ? '<p class="sub">Você já tem duas. Qual sai?</p>' + duasCheias(p, k).map(x => botao(`Assumir e largar ${esc(x.nome)}`, { t: 'jogar', id, troca: x.id }, 'pri')).join('') : botao('Assumir', { t: 'jogar', id }, 'pri'); break;
     case 'masmorra': if (minha && !c && !E.partilha) b += botao('Levar todo mundo para lá', { t: 'jogar', id }, 'pri'); else motivo = 'Só dá para mudar de lugar no seu turno, fora das lutas.'; break;
     case 'nivel': { const ns = R.naoSobe(E, m, 'Carta de nível não serve para chegar ao nível'); if (ns) motivo = ns[0].toUpperCase() + ns.slice(1) + '.'; else b += botao('Subir 1 nível', { t: 'jogar', id }, 'pri'); break; }
-    case 'maldicao': b += `<p class="sub">Amaldiçoar quem?</p>` + E.jog.map((q, i) => R.aliados(E, m, i) ? '' : botao(esc(q.nome) + (i === m ? ' (você)' : ''), { t: 'jogar', id, alvo: i }, i === m ? '' : 'perigo')).join(''); break;
+    case 'maldicao': b += k.mal.dev ? botao('💻 Amaldiçoar a mesa toda', { t: 'jogar', id }, 'perigo') : `<p class="sub">Amaldiçoar quem?</p>` + E.jog.map((q, i) => R.aliados(E, m, i) ? '' : botao(esc(q.nome) + (i === m ? ' (você)' : ''), { t: 'jogar', id, alvo: i }, i === m ? '' : 'perigo')).join(''); break;
     case 'monstro': if (minha && E.fase === 'porta2' && !c) b += botao('Procurar encrenca', { t: 'jogar', id }, 'pri'); else if (c && !testar({ t: 'ilusao', id })) b += botao(`🎭 Fazer uma ilusão (+${k.nivel} de força)`, { t: 'ilusao', id }, 'pri'); else motivo = 'Monstros da mão servem para procurar encrenca no seu turno ou para jogar com Monstro Errante.'; break;
     case 'errante': if (c) { const ms = p.mao.filter(x => x.tipo === 'monstro'); b += ms.length ? '<p class="sub">Qual monstro entra na luta?</p>' + ms.map(x => botao(`${mini(x)} ${esc(x.nome)} (${x.nivel})`, { t: 'jogar', id, id2: x.id }, 'perigo')).join('') : ''; if (!ms.length) motivo = 'Você precisa de um monstro na mão.'; } else motivo = 'Só serve durante um combate.'; break;
     case 'reforco': if (c) b += c.monstros.map((x, i) => botao(`Jogar em ${esc(x.carta.nome)}`, { t: 'jogar', id, alvo: i, mid: x.carta.id }, k.bonus < 0 ? 'pri' : 'perigo')).join(''); else motivo = 'Só serve durante um combate.'; break;

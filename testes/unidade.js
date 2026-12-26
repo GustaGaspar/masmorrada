@@ -525,7 +525,7 @@ for (const n of [0, 1]) {
   const nv = pegar(E, k => k.tipo === 'nivel'); E.jog[0].mao.push(nv);
   ok(R.aplicar(E, { t: 'jogar', j: 0, id: nv.id }, 0) !== '' && E.jog[0].nivel === 9, 'duplas: carta de nível não dá o último nível');
   // maldição e punhalada: não no parceiro
-  const mal = pegar(E, k => k.tipo === 'maldicao'); E.jog[0].mao.push(mal);
+  const mal = pegar(E, k => k.tipo === 'maldicao' && !k.mal.dev); E.jog[0].mao.push(mal);
   ok(R.aplicar(E, { t: 'jogar', j: 0, id: mal.id, alvo: 2 }, 0) !== '', 'duplas: não amaldiçoa o parceiro');
   // presente para o parceiro entra na hora; para adversário vira proposta
   const it = pegar(E, k => k.nome === 'Espada de Isopor'), it2 = pegar(E, k => k.nome === 'Capacete de Panela'); E.jog[0].mao.push(it, it2);
@@ -562,7 +562,7 @@ for (const n of [0, 1]) {
   const novo = (n, op) => { const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'H' + i, sexo: 'm' })), { modo: 'coop', ...op }); E.vez = 0; E.fase = 'inicio'; for (const p of E.jog) { for (const k of p.mao.filter(k => k.ef === 'anel' || k.ef === 'dado' || k.ef === 'fumaca')) { p.mao.splice(p.mao.indexOf(k), 1); E.descTes.push(k); } } return E; };
   const E = novo(3, { chefe: 'Golem do Cartório' });
   ok(E.modo === 'coop' && E.vidas === 5 && E.chefeAlvo === 21 && E.chefe.nome === 'Golem do Cartório' && E.chefe.nivel === 54, 'coop: vidas, alvo e chefão');
-  ok(!E.portas.some(R.hostil) && !E.jog.some(p => p.mao.some(R.hostil)) && E.maldades.length === 34 + R.DIFS.normal.cochilos, 'coop: cartas ruins viram o baralho da Masmorra');
+  ok(!E.portas.some(R.hostil) && !E.jog.some(p => p.mao.some(R.hostil)) && E.maldades.length === 35 + R.DIFS.normal.cochilos, 'coop: cartas ruins viram o baralho da Masmorra');
   ok(R.aliados(E, 0, 2) && R.teto(E, 0, false) === 10 && !R.quaseVence(E, 0), 'coop: todos aliados, nível máximo 10');
   // a Masmorra joga antes de a luta andar
   const poe = nome => { const i = E.maldades.findIndex(k => k.nome === nome); E.maldades.unshift(E.maldades.splice(i, 1)[0]); };
@@ -663,6 +663,15 @@ for (const caso of ['um', 'ultimo', 'escolhe', 'lampada']) {
   p.nivel = 9; ok(R.botAgir(E, 1e6).t !== 'vender', 'bot no nível 9 não tenta vender');
   p.nivel = 1; p.mao = [it(1, 500, 3), it(2, 300, 2)]; p.equip = [{ ...it(4, 300, 1), req: null }]; ok(R.botAgir(E, 1e6).t === 'vender', 'bot completa o ouro com item fraco equipado');
   p.equip = [{ ...it(4, 300, 5), req: null }]; ok(R.botAgir(E, 1e6).t !== 'vender', 'bot não vende o item bom');
+}
+// Dev Maldito: todos perdem 1, o dev sobe 1 e pode vencer
+{
+  const nova = (n, op) => { const E = R.novoEstado(n.map((nome, i) => ({ nome, time: i % 2 })), op), k = R.baralhos().portas.find(x => x.nome === 'Dev Maldito'); E.jog.forEach(p => { p.nivel = 5; p.racas = []; p.mao = p.mao.filter(x => x.ef !== 'anel'); }); E.masm = null; E.vez = 0; E.jog[0].mao.push(k); return [E, k]; };
+  { const [E, k] = nova(['A', 'kirito ', 'C']); E.jog[2].nivel = 1; ok(R.aplicar(E, { t: 'jogar', j: 0, id: k.id }, 0) === '' && E.jog.map(p => p.nivel).join() === '4,6,1' && !E.fim, 'dev maldito: ' + E.jog.map(p => p.nivel)); }
+  { const [E, k] = nova(['A', 'Kirito']); E.jog[1].nivel = 9; R.aplicar(E, { t: 'jogar', j: 0, id: k.id }, 0); ok(E.fim && E.venceu === 1 && E.fase === 'fim', 'dev maldito dá a vitória'); }
+  { const [E, k] = nova(['Kirito', 'B']); E.jog[0].nivel = 9; E.jog[0].mao.pop(); E.fase = 'inicio'; E.portas.unshift(k); R.aplicar(E, { t: 'porta', j: 0 }, 0); ok(E.fim && E.fase === 'fim' && E.venceu === 0, 'dev maldito pela porta: ' + E.fase); }
+  { const [E, k] = nova(['A', 'B', 'C']); R.aplicar(E, { t: 'jogar', j: 0, id: k.id }, 0); ok(E.jog.every(p => p.nivel === 4), 'dev maldito sem dev na mesa'); }
+  { const [E, k] = nova(['Kirito', 'B', 'C', 'D'], { modo: 'duplas', alvo: 18 }); E.jog[0].nivel = 8; E.jog[2].nivel = 8; R.aplicar(E, { t: 'jogar', j: 0, id: k.id }, 0); ok(!E.fim && E.jog[0].nivel === 9 && E.jog[2].nivel === 7, 'dev maldito nas duplas: o parceiro também perde'); }
 }
 // mostrar uma carta: todos veem, ela não sai da mão, e não dá para repetir sem parar
 {

@@ -81,7 +81,11 @@ const MALDICOES = [
   ['Preço de Noronha', { imposto: true }, '🏝️'],
   ['Ladeira de Ouro Preto', { niveis: 1 }, '🫠'],
   ['Chuva de Belém', { slot: 'pes' }, '🌧️'],
+  ['Dev Maldito', { dev: true }, '💻'],
 ];
+// quem faz o jogo, reconhecido pelo nick
+const DEVS = ['kirito'];
+const ehDev = p => DEVS.includes(String(p.nome).trim().toLowerCase());
 const CLASSES = {
   barbaro: ['Guerreiro', '🪓', 'Fúria: em combate, descarte até 3 cartas, +1 de força cada. Vence os empates.'],
   feiticeiro: ['Mago', '🔮', 'Voo: descarte até 3 cartas, +1 em cada fuga por carta. Encanto: na sua luta, descarte a mão inteira (3+) para encantar um monstro e ficar com os tesouros dele (sem nível).'],
@@ -248,6 +252,7 @@ const SLOT_DA = { cabeca: 'da cabeça', armadura: 'da armadura', pes: 'dos pés'
 const nomeReq = r => r.classe ? CLASSES[r.classe][0] : r.raca ? RACAS[r.raca][0] : (r.sexo === 'f' ? 'heroína' : 'herói');
 function textoMal(m) {
   if (m.morte) return 'Você morre: perde todos os itens e a mão.';
+  if (m.dev) return 'Todo mundo perde 1 nível, menos os devs do jogo, que sobem 1 (serve até para vencer).';
   const t = [];
   if (m.niveis) t.push(`perde ${m.niveis} ${m.niveis > 1 ? 'níveis' : 'nível'}`);
   if (m.slot) t.push(`perde o item ${SLOT_DA[m.slot]}`);
@@ -547,7 +552,7 @@ function maldade(E) {
   if (!x) return;
   const forte = c.monstros.reduce((b, m) => forcaMonstro(E, m) > forcaMonstro(E, b) ? m : b, c.monstros[0]);
   if (x.tipo === 'cochilo') { E.descMald.push(x); log(E, '😴 A Masmorra cochilou: nada de maldade nesta luta.'); }
-  else if (x.tipo === 'maldicao') { log(E, `${x.e} A Masmorra jogou ${x.nome} em ${p.nome}!`); aplicarMal(E, q, x.mal, true, x); E.descMald.push(x); }
+  else if (x.tipo === 'maldicao') { if (x.mal.dev) { log(E, `${x.e} A Masmorra jogou ${x.nome} na mesa toda!`); devMaldito(E, x); } else { log(E, `${x.e} A Masmorra jogou ${x.nome} em ${p.nome}!`); aplicarMal(E, q, x.mal, true, x); } E.descMald.push(x); }
   else if (x.tipo === 'errante') {
     const i = E.portas.findIndex(k => k.tipo === 'monstro'), m = i < 0 ? null : E.portas.splice(i, 1)[0];
     c.usados.push(x); if (!m) return log(E, '🚪 A Masmorra procurou um monstro errante, mas não achou nenhum.');
@@ -674,6 +679,14 @@ function aplicarMal(E, j, mal, ehMaldicao, carta) {
   // guarda a carta do efeito que fica no jogador, para mostrar depois
   if (carta) for (const [k, tem] of [['galinha', mal.galinha && p.galinha], ['espelho', mal.espelho && p.espelho], ['penal', mal.sexo && p.penal]]) if (tem) (p.marcas = p.marcas || {})[k] = carta;
   if (marca(p) === antes) log(E, `Não aconteceu nada com ${p.nome}.`);
+}
+// Dev Maldito: pega a mesa inteira
+function devMaldito(E, x) {
+  if (daMasm(E, 'blinda')) return log(E, '🍕 Acabou em pizza: a maldição não pegou em ninguém.');
+  const devs = E.jog.map((p, i) => i).filter(i => ehDev(E.jog[i]));
+  E.jog.forEach((p, i) => { if (!devs.includes(i) && p.nivel > 1) aplicarMal(E, i, { niveis: 1 }, true, x); });
+  devs.forEach(i => { const p = E.jog[i], a = p.nivel; subir(E, i, 1, true, true); if (p.nivel > a) log(E, `💻 ${p.nome} é dev do jogo e subiu 1 nível.`); });
+  coroar(E, devs);
 }
 // a maldição mudaria alguma coisa neste jogador?
 function malAfeta(p, mal) {
@@ -871,7 +884,11 @@ function aplicar0(E, a, agora) {
         if (paga) descartar(E, paga);
         E.aberta = { c: x, n: E.n + 1 };
         if (x.tipo === 'monstro') { log(E, `🚪 ${p.nome} abriu a porta: ${x.nome} (nível ${x.nivel})!`); iniciarCombate(E, j, x, agora); }
-        else if (x.tipo === 'maldicao') { log(E, `🚪 ${p.nome} abriu a porta e caiu numa maldição: ${x.nome}.`); aplicarMal(E, j, x.mal, true, x); descartar(E, x); E.fase = 'porta2'; }
+        else if (x.tipo === 'maldicao') { log(E, `🚪 ${p.nome} abriu a porta e caiu numa maldição: ${x.nome}.`);
+          if (x.mal.dev) devMaldito(E, x); else aplicarMal(E, j, x.mal, true, x);
+          // ressuscitada, vai para o fundo do descarte, como o Milagre
+          if (paga && x.mal.dev && E.descPorta.length) E.descPorta.unshift(x); else descartar(E, x);
+          E.fase = E.fim ? 'fim' : 'porta2'; }
         else if (x.tipo === 'masmorra') { log(E, `🚪 ${p.nome} abriu a porta e saiu em outro lugar: ${x.nome}.`); trocarMasm(E, x); E.fase = 'porta2'; }
         else if (x.ef === 'milagre') { log(E, `🚪 ${p.nome} abriu a porta: ${x.nome}!`); milagre(); // ressuscitado, o Milagre vai para o fundo: no topo ele seria usado sem fim
           if (!paga) descartar(E, x); else if (E.descPorta.length) E.descPorta.unshift(x); else E.portas.push(x);
@@ -1261,6 +1278,7 @@ function aplicar0(E, a, agora) {
         usar(); descartar(E, x); subir(E, j, 1, false); log(E, `${x.e} ${p.nome} usou ${x.nome} e subiu para o nível ${p.nivel}.`); return '';
       }
       case 'maldicao': {
+        if (x.mal.dev) { usar(); log(E, `${x.e} ${p.nome} jogou ${x.nome} na mesa toda!`); devMaldito(E, x); descartar(E, x); if (c) c.janela = null; return ''; }
         const alvo = E.jog[a.alvo]; if (!alvo) return 'escolha alguém';
         if (aliados(E, j, a.alvo)) return 'não dá para amaldiçoar quem é do seu time';
         usar(); log(E, `${x.e} ${p.nome} jogou ${x.nome} em ${alvo.nome}!`); aplicarMal(E, a.alvo, x.mal, true, x); descartar(E, x);
@@ -1717,6 +1735,10 @@ function prontoChefe(E) {
   const pressa = Math.max(0, E.turnos - (E.chefeDesde || 0) - E.jog.length);
   return forcaTurma(E) + extra + pressa >= forcaChefe(E) + maldade;
 }
+// Dev Maldito compensa para o bot? níveis que os rivais perdem, menos os do time dele; dev rival na mesa atrapalha
+function valeDev(E, j) {
+  return soma(E.jog.map((q, i) => i), i => { const meu = i === j || aliados(E, i, j), d = ehDev(E.jog[i]) ? 2 : E.jog[i].nivel > 1 ? -1 : 0; return meu ? d : -d; });
+}
 // bot na vez dele, fora de luta
 function botTurno(E, j) {
   const p = E.jog[j], mt = meta(E), outros = inimigos(E, j), sobe = !naoSobe(E, j, '');
@@ -1745,6 +1767,7 @@ function botTurno(E, j) {
   const ven = vendaBot(E, j); if (ven) return ven;
   // maldições: em quem está perto de vencer; as de luta ficam guardadas para a hora
   for (const k of p.mao.filter(k => k.tipo === 'maldicao')) {
+    if (k.mal.dev) { if (valeDev(E, j) >= 1 && (sobra || p.nivel < 2 || (alvoRuim != null && !ehDev(E.jog[alvoRuim])))) return { t: 'jogar', j, id: k.id }; continue; }
     const deLuta = k.mal.espelho || k.mal.sexo;
     if (alvoRuim != null && (!deLuta || sobra) && (sobra || Math.random() < 0.3) && estragoMal(E, alvoRuim, k.mal) > 0) return { t: 'jogar', j, id: k.id, alvo: alvoRuim };
     if (alvoRuim == null && l != null && (E.jog[l].nivel > p.nivel || sobra) && (!deLuta || sobra) && estragoMal(E, l, k.mal) > 0) return { t: 'jogar', j, id: k.id, alvo: l };
@@ -1825,7 +1848,7 @@ function botAgir(E, agora) {
   return botTurno(E, v);
 }
 
-const R = { LIGAR_ESPERA, ehBr, BRASIL, maxRessus, baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
+const R = { ehDev, LIGAR_ESPERA, ehBr, BRASIL, maxRessus, baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
   meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, bonusLotada, nomesE, acharItem, listaIds, opcoesPerda, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);
