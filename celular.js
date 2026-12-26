@@ -9,14 +9,17 @@ G.LEVE = celular; // imagens menores e menos efeitos
 if (celular) H.classList.add('leve');
 
 // deitado: a página é desenhada com 430 de altura e o navegador ajusta ao tamanho real, então cabe igual em todo aparelho
-const ALTO = 430, meta = D.querySelector('meta[name=viewport]'); let agora = '';
+const ALTO = 430, meta = D.querySelector('meta[name=viewport]'); let agora = '', larguraAtual = 0;
 function ajustar() {
   if (!celular || !meta) return;
   const f = D.activeElement; if (f && /INPUT|TEXTAREA/.test(f.tagName) && !/checkbox|range/.test(f.type)) return; // teclado aberto
   const deitado = mq('(orientation:landscape)'), larg = Math.max(screen.width, screen.height), prop = innerWidth / innerHeight;
   H.classList.toggle('deitado', deitado);
-  const w = deitado ? Math.max(720, Math.round(ALTO * prop / 8) * 8) : 0;
-  const c = deitado && larg / prop < 520 ? `width=${w},viewport-fit=cover,user-scalable=no` : 'width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover';
+  // o ajuste muda um pouco a própria medida: diferença pequena não conta, senão a tela fica crescendo e encolhendo sem parar
+  let w = deitado && larg / prop < (larguraAtual ? 545 : 520) ? Math.max(720, Math.round(ALTO * prop / 8) * 8) : 0;
+  if (w && larguraAtual && Math.abs(w - larguraAtual) <= 16) w = larguraAtual;
+  larguraAtual = w;
+  const c = w ? `width=${w},viewport-fit=cover,user-scalable=no` : 'width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover';
   if (c !== agora) { agora = c; meta.content = c; }
 }
 ajustar();

@@ -1,5 +1,5 @@
 /* Celular: menos efeitos pesados e mesa própria para a tela deitada (html.deitado tem sempre 430 de altura) */
-html{overscroll-behavior:none;touch-action:manipulation}
+html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 [hidden]{display:none!important}
 .passos{text-align:left;font-size:18px;line-height:1.5;margin:10px auto;max-width:460px}
 .vire{display:none}
