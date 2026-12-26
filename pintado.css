@@ -577,3 +577,7 @@ button.apagado{opacity:.6}
   .varios .ringue>.lado.mon:has(.mon:nth-child(3)){flex-grow:3.4}.varios .ringue:has(.mon:nth-child(3)) .vs{left:25%}
   .cmb.varios .mons:has(.mon:nth-child(3)){gap:6px}.cmb.varios .mons:has(.mon:nth-child(3)) .qnome{font-size:11.5px}.cmb.varios .mons:has(.mon:nth-child(3)) .qi{padding-left:5px;padding-right:3px}.cmb.varios .mons:has(.mon:nth-child(3)) .qtags{font-size:11px}
 }
+/* quem escapou corre para fora da luta e não volta */
+@keyframes heroiSai{25%{transform:translateX(-12%) rotate(-7deg) scaleX(-1);opacity:1}100%{transform:translateX(-95%) rotate(-10deg) scaleX(-1);opacity:0}}
+.heroi.fora .fig{animation:heroiSai .9s ease-in forwards}.heroiSai{position:fixed;z-index:33;pointer-events:none;animation:heroiSai .9s ease-in forwards}
+@media (prefers-reduced-motion:reduce){.heroi.fora .fig{animation:none;opacity:0}}

@@ -14,7 +14,7 @@ function retrato(p) { return `background-image:url('${Vestir.retrato(p)}'),radia
 const REAG = {
   feliz: [[{ transform: 'none' }, { transform: 'translateY(-16%) rotate(-5deg)' }, { transform: 'none' }, { transform: 'translateY(-12%) rotate(5deg)' }, { transform: 'none' }], 900],
   dor: [[{ transform: 'none', filter: 'none' }, { transform: 'translateX(-9%) rotate(-9deg)', filter: 'brightness(1.7) sepia(1) hue-rotate(-40deg) saturate(4)' }, { transform: 'translateX(8%) rotate(7deg)' }, { transform: 'translateX(-4%)' }, { transform: 'none', filter: 'none' }], 700],
-  foge: [[{ transform: 'none', opacity: 1 }, { transform: 'translateX(-14%) rotate(-7deg) scaleX(-1)', opacity: 1, offset: .25 }, { transform: 'translateX(-70%) rotate(-10deg) scaleX(-1)', opacity: 0, offset: .7 }, { transform: 'none', opacity: 0, offset: .71 }, { transform: 'none', opacity: 1 }], 1400],
+  esquiva: [[{ transform: 'none' }, { transform: 'translateX(-14%) rotate(-7deg)', offset: .4 }, { transform: 'none' }], 600],
   fantasma: [[{ transform: 'none', opacity: 1, filter: 'none' }, { transform: 'translateY(-10%)', opacity: .45, filter: 'grayscale(1) brightness(1.8)', offset: .25 }, { transform: 'translateY(-26%) rotate(4deg)', opacity: .35, filter: 'grayscale(1) brightness(1.8)', offset: .75 }, { transform: 'none', opacity: 1, filter: 'none' }], 2800],
   ataca: [[{ transform: 'none' }, { transform: 'translateX(-10%) rotate(-6deg)', offset: .3 }, { transform: 'translateX(26%) rotate(10deg)', offset: .5 }, { transform: 'none' }], 650],
 };
@@ -22,6 +22,9 @@ function reagir(i, tipo) {
   const r = REAG[tipo]; if (!r || CALMO.matches) return;
   document.querySelectorAll(`[data-fig="${i}"]`).forEach(el => el.animate(r[0], { duration: r[1], easing: 'ease-in-out' }));
 }
+
+// escapou de um monstro, mas ainda falta outro: só desvia
+function esquivar(i) { const c = E.combate; if (c && c.fuga && R.quemCorre(c) === i && R.faltaFugir(c).length) reagir(i, 'esquiva'); }
 
 // ===== Sala da masmorra =====
 let salaAtual = '', camada = 0;
@@ -229,10 +232,10 @@ function clima(ev, m) {
     }
     else if ((x = l.match(/^🎲 .+ contra (.+): (não )?escapou[!.]$/) || l.match(/^😵 .+ não escapou de (.+)\.$/)) && i >= 0) {
       if (x[2] || l.startsWith('😵')) { c_(i).pego++; ruimEm = i; mal = acharMonstro(x[1]); diz('pego', { p: N, m: x[1] }, 5); falaBot(i, 'apanhou', 2900); }
-      else { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); reagir(i, 'foge'); falaBot(i, 'fugiu', 1100); if (i === m) conquista('fugas', 1); }
+      else { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); esquivar(i); falaBot(i, 'fugiu', 1100); if (i === m) conquista('fugas', 1); }
     }
     else if ((x = l.match(/^💨 .+ usou (.+) e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[2] }, 4); falaBot(i, 'fugiu', 2400); if (i === m) conquista('fugas', 1); fum = { i, mon: acharMonstro(x[2]), nome: x[1] }; }
-    else if ((x = l.match(/^🔮 .+ voou e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); reagir(i, 'foge'); if (i === m) conquista('fugas', 1); }
+    else if ((x = l.match(/^🔮 .+ voou e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); esquivar(i); if (i === m) conquista('fugas', 1); }
     else if ((x = l.match(/^🫡 .+ deixou .+ no lugar e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); if (i === m) conquista('fugas', 1); }
     else if (/💀 .+ morreu!/.test(l) && i >= 0) { c_(i).morreu++; diz('morte', { p: N }, 8); setTimeout(() => reagir(i, 'fantasma'), ruimEm >= 0 ? 2700 : 300); }
     else if ((x = l.match(/ A Masmorra jogou .+ em (.+)!$/))) { const alvo = E.jog.findIndex(p => p.nome === x[1]); if (alvo >= 0) { c_(alvo).mal++; setTimeout(() => reagir(alvo, 'dor'), 900); } }

@@ -583,7 +583,7 @@ function htmlCombate(m) {
   const c = E.combate, H = R.forcaHerois(E), M = R.forcaMonstros(E), v = R.vence(E), part = R.emCombate(E, m), quem = E.jog[c.quem];
   // modos de time: aliado entra de graça; a Masmorra joga antes de qualquer golpe
   const time = R.emTime(E), ali = m >= 0 && R.aliados(E, m, c.quem), espM = c.maldades > 0 && !c.fuga;
-  const her = R.participantes(c).map(j => `<div class="heroi" data-k="her${j}">${figHTML(E.jog[j], j)}<div class="hinfo" title="${esc(contaForca(j))}"><b>${esc(E.jog[j].nome)}</b> <span class="fz">${R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}</div>${E.jog[j].equip.length ? `<div class="heq">${E.jog[j].equip.slice(0, 7).map(k => miniItem(k, E.jog[j])).join('')}</div>` : ''}</div>`).join('');
+  const her = R.participantes(c).map(j => `<div class="heroi ${R.jaSaiu(c, j) ? 'fora' : ''}" data-k="her${j}">${figHTML(E.jog[j], j)}<div class="hinfo" title="${esc(contaForca(j))}"><b>${esc(E.jog[j].nome)}</b> <span class="fz">${R.jaSaiu(c, j) ? '💨' : R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}</div>${E.jog[j].equip.length ? `<div class="heq">${E.jog[j].equip.slice(0, 7).map(k => miniItem(k, E.jog[j])).join('')}</div>` : ''}</div>`).join('');
   const dupla = R.bonusDupla(E), efH = [...(c.ef || []).filter(x => x.lado === 'her'), ...(dupla ? [{ rotulo: E.masm.nome, valor: dupla }] : [])], lot = R.bonusLotada(E), efM = [...(c.ef || []).filter(x => x.lado === 'mon'), ...(lot ? [{ rotulo: '😤 Luta lotada', valor: lot }] : [])];
   const efTxt = (L, tot) => L.length ? L.map(x => `${esc(x.rotulo)} ${x.valor > 0 ? '+' : ''}${x.valor}`).join(' · ') : (tot ? `cartas e poderes ${tot > 0 ? '+' : ''}${tot}` : '');
   const eh = efTxt(efH, c.her), em = efTxt(efM, c.mon);
@@ -1073,6 +1073,12 @@ function eventos(a, m) {
 function antesDeTrocar(ev) {
   const sair = ev.combateFim ? ev.a.mons : ev.monsSairam;
   if (!sair || !sair.length) return;
+  // o último a escapar corre para fora da luta e não volta
+  if (ev.combateFim && !ev.venceu && !CALMO.matches) for (const l of ev.linhas) if (/^🎲 .+ contra .+: escapou!$/.test(l)) {
+    const f = document.querySelector(`#arena .heroi[data-k="her${acharAtor([l])}"]:not(.fora) .fig`); if (!f) continue;
+    const r = f.getBoundingClientRect(), g = f.cloneNode(); g.removeAttribute('data-fig'); g.className = 'heroiSai';
+    Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); $('fx').appendChild(g); setTimeout(() => g.remove(), 950);
+  }
   sair.forEach((id, k) => {
     const el = document.querySelector(`#arena .mon[data-mid="${id}"] .quadro`); if (!el) return;
     const r = el.getBoundingClientRect(), g = el.cloneNode(true);

@@ -726,6 +726,8 @@ function aplicarMal0(E, j, mal, ehMaldicao) {
 // fuga: um monstro por vez, na ordem que quem corre escolher
 // combate.fuga = { ordem: quem corre, k: de quem é a vez, feito: monstros já resolvidos por ele, pend: dado que falhou e espera decisão }
 const quemCorre = c => c && c.fuga ? c.fuga.ordem[c.fuga.k] : null;
+// já terminou de correr e nenhum monstro pegou: saiu da luta
+const jaSaiu = (c, j) => { const f = c.fuga, i = f ? f.ordem.indexOf(j) : -1; return i >= 0 && i < f.k && !(f.preso || {})[j]; };
 const faltaFugir = c => c.monstros.filter(m => !c.fuga.feito.includes(m.carta.id));
 // o dado falhou: cartas de fuga, descarte do Halfling e voo do Feiticeiro que ainda salvam
 const capangas = p => p.equip.filter(k => k.slot === 'capanga' && reqOk(p, k));
@@ -748,7 +750,7 @@ function poupados(E) {
 }
 function livrou(E, m) { const f = E.combate.fuga; f.pend = null; if (!f.feito.includes(m.carta.id)) f.feito.push(m.carta.id); }
 function pegou(E, j, m) {
-  const c = E.combate;
+  const c = E.combate; (c.fuga.preso || (c.fuga.preso = {}))[j] = 1;
   log(E, `${m.carta.nome}: ${m.carta.txt}`); aplicarMal(E, j, m.carta.mal, false, m.carta); livrou(E, m);
   // quem morreu não corre de mais ninguém
   if (m.carta.mal.morte) c.fuga.feito = c.monstros.map(x => x.carta.id);
@@ -1848,7 +1850,7 @@ function botAgir(E, agora) {
   return botTurno(E, v);
 }
 
-const R = { ehDev, LIGAR_ESPERA, ehBr, BRASIL, maxRessus, baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
+const R = { jaSaiu, ehDev, LIGAR_ESPERA, ehBr, BRASIL, maxRessus, baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
   meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, bonusLotada, nomesE, acharItem, listaIds, opcoesPerda, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);
