@@ -139,9 +139,35 @@ const Sabor = (() => {
     valentao: { venceu: ['PRÓXIMO!'], fugiu: ['Fui só me aquecer!'], apanhou: ['Nem doeu. Doeu.'], recusou: ['Essa eu deixo para você.'], ajudou: ['Sai que eu bato!'] },
     esperto: { venceu: ['Como calculado.'], fugiu: ['A conta não fechava.'], apanhou: ['Erro de arredondamento.'], recusou: ['Não compensa.'], ajudou: ['É vantajoso para os dois.'] },
   };
+  // som de cada carta usada na luta, de cada arma e de cada peça de roupa
+  const SOM = {
+    'Poção de Fogo': 'c_fogo', 'Cajuína Gelada': 'c_bebida', 'Granada de Purpurina': 'c_confete', 'Pimenta Baiana': 'c_fogo', 'Poção Esquisita': 'c_veneno', 'Pedra Afiada': 'c_pedra', 'Banana Escorregadia': 'c_escorrega',
+    'Spray de Água Benta': 'c_agua', 'Torta na Cara': 'c_torta', 'Bomba de Fedor': 'c_veneno', 'Moqueca Capixaba': 'c_comida', 'Caldinho de Sururu': 'c_comida', 'Tereré Gelado': 'c_gelo', 'Rapadura Cearense': 'c_comida',
+    'Pó de Fumaça': 'c_vento', 'Fervedouro do Jalapão': 'c_agua', 'Rojão de Festa Junina': 'c_explosao', 'Chimarrão da Amizade': 'c_bebida', 'Apito do Juiz': 'c_raio', 'Lâmpada do Gênio': 'c_magia', 'Poção de Virar Pato': 'c_clone', 'Varinha de Sapo': 'c_magia',
+    'Espelho Clonador': 'c_clone', 'Anel do Desejo': 'c_sagrado', 'Olho Grego': 'c_sagrado', 'Pizza da Vitória': 'c_comida', 'Açaí de Verdade': 'c_comida', 'Pão de Queijo Quentinho': 'c_comida', 'Casal de Monstros': 'c_clone', 'Monstro Gaúcho': 'c_fogo',
+    'Lençóis Maranhenses': 'c_vento', 'Floresta Amazônica': 'c_vento', 'Geada de São Joaquim': 'c_gelo', 'Churrascada Gaúcha': 'c_fogo', 'São João de Campina Grande': 'c_explosao', 'Carnaval de Salvador': 'c_confete', 'Pizzaria de Brasília': 'c_comida', 'Feira de Caruaru': 'moedas',
+    guerreiro: 'eq_espada', barbaro: 'eq_espada', feiticeiro: 'c_magia', ladino: 'corte', clerigo: 'c_sagrado', bardo: 'reforco',
+  };
+  const ARMA = {
+    'Espada de Isopor': 'corte', 'Adaga Sorrateira': 'corte', 'Machado Enorme': 'corte', 'Lança Comprida': 'corte', 'Guarda-Chuva Pontudo': 'corte', 'Arco de Folhas': 'flecha', 'Estilingue de Bolso': 'flecha', 'Bumerangue': 'flecha',
+    'Varinha Rachada': 'magia', 'Vela Abençoada': 'magia', 'Cajado de Vassoura': 'magia',
+  };
+  const VESTE = {
+    'Capacete de Panela': 'eq_elmo', 'Elmo de Chifre': 'eq_elmo', 'Peruca Mágica': 'eq_magico', 'Tiara de Princesa': 'eq_magico', 'Armadura de Papelão': 'eq_pano', 'Moletom do Herói': 'eq_pano', 'Túnica Sagrada': 'eq_magico', 'Colete de Couro Velho': 'eq_pano',
+    'Frigideira de Combate': 'eq_metal', 'Escudo de Tampa de Lixo': 'eq_metal', 'Canhão de Confete': 'c_confete', 'Anel Bonitinho': 'eq_magico', 'Capa da Sombra': 'eq_pano', 'Amuleto da Sorte': 'eq_magico', 'Carrinho de Mão Blindado': 'eq_metal', 'Escada Dobrável': 'eq_madeira', 'Buggy das Dunas': 'eq_metal',
+  };
+  // quanto o monstro assusta: 0 fraco, 1 médio, 2 forte, 3 chefe
+  const grau = c => c.chefe || c.nivel >= 14 ? 3 : c.nivel >= 10 ? 2 : c.nivel >= 5 ? 1 : 0;
+  const somArma = p => {
+    const L = p.equip.filter(k => k.slot === 'mao').sort((a, b) => (b.bonus || 0) - (a.bonus || 0));
+    return L.length ? ARMA[L[0].nome] || 'pancada' : p.classes.some(k => k.cl === 'feiticeiro') ? 'magia' : p.classes.some(k => k.cl === 'ladino') ? 'corte' : 'pancada';
+  };
+  const somVeste = k => VESTE[k.nome] || { cabeca: 'eq_pano', armadura: 'eq_armadura', pes: 'eq_bota', montaria: 'eq_montaria', capanga: 'reforco', mao: { corte: 'eq_espada', magia: 'eq_magico' }[ARMA[k.nome]] || 'eq_madeira' }[k.slot] || 'eq_pano';
   const ult = {};
   const sorteia = (L, k) => { if (!L || !L.length) return ''; let i = Math.random() * L.length | 0; if (L.length > 1 && i === ult[k]) i = (i + 1) % L.length; ult[k] = i; return L[i]; };
   return {
+    grau, somArma, somVeste, mapaSom: () => [SOM, ARMA, VESTE].flatMap(Object.keys), somCarta: k => k ? SOM[k.nome] || SOM[k.cl] || '' : '',
+    vozDe: c => c.chefe ? (/Sogra/.test(c.nome) ? 'fantasma' : 'gigante') : (MON[c.nome] || [, 'fera'])[1],
     frase: n => (MON[n] || [(GRACA[n] || [])[1] || ''])[0], estado: n => (MON[n] || [])[3] || (GRACA[n] || [''])[0] || (n === 'Mula sem Cabeça' ? 'Folclore brasileiro' : ''), familia: n => (MON[n] || [, 'fera'])[1], casa: n => (MON[n] || [])[2], MON,
     narrar: (k, d) => sorteia(NAR[k], k).replace(/\{(\w)\}/g, (_, x) => d[x] || 'alguém'),
     perso: k => PERSO[k], falar: (k, s) => sorteia((FALA[k] || {})[s], k + s),

@@ -518,3 +518,30 @@ body.lutaChefe .op-j .selo{display:none}body.mesaCheia .mleque{width:26px}body.m
 .pdC .op{position:sticky;bottom:-16px;padding:8px 0 4px;margin:0;background:linear-gradient(transparent,rgba(20,8,5,.95) 30%)}
 .pdEsp{padding:9px 18px;border:2px solid #b8842e;border-radius:22px;background:rgba(30,14,8,.95);box-shadow:0 6px 20px rgba(0,0,0,.7);color:#ffe9b0}
 .mosL{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.mosL button{min-width:0;padding:5px 6px;margin:0}.mosQ{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.92em}
+
+/* toque no monstro: carta grande e lista do que dá para fazer */
+.menuMon .menuOp{flex:1 1 300px;max-width:420px}
+.menuMon h4{margin:12px 0 4px;font-size:15px;letter-spacing:.04em;opacity:.85;text-align:left}
+.menuMon .op{margin-top:4px}
+.menuMon .op button{width:100%}
+.menuMon .op small{opacity:.85}
+.mmF{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 6px;font-size:16px}
+.mmF b{font-size:24px}
+.mmF i{opacity:.6;font-style:normal}
+button.apagado{opacity:.6}
+@media (max-width:700px) and (orientation:portrait){.menuMon .carta.g{--w:min(200px,48vw)}.menuMon .menuOp{max-width:none}}
+@media (max-height:500px){.menuMon{flex-wrap:nowrap}.menuMon .carta.g{--w:min(190px,30vw)}}
+
+/* casca grossa do Orc: dado dentro da cena da maldição */
+.orcD{--d:76px;display:flex;align-items:center;gap:20px;margin:0 0 10px;padding:14px 18px;border-radius:10px;background:rgba(0,0,0,.38);text-align:left}
+.orcD .dpalco{flex:none;width:var(--d);height:var(--d)}
+.orcD{min-width:min(370px,88vw);box-sizing:border-box}
+.orcD.rolando .dpalco{animation:quicaO 1.25s cubic-bezier(.3,0,.4,1)}
+@keyframes quicaO{0%,100%{transform:none}20%{transform:translateY(-26%) scale(1.1)}45%{transform:none}62%{transform:translateY(-14%) scale(1.05)}80%{transform:none}90%{transform:translateY(-5%)}}
+.orcD b{display:block;font:700 20px/1.15 var(--tit)}
+.orcD span em,.malG .orcD em{position:static;display:block;margin:3px 0 0;font-style:normal;font-size:17px;opacity:1;animation:none;color:#f6e9ff;transform:none}
+.orcD.ok .face{box-shadow:inset 0 0 0 4px #5fbf5f,inset -5px -7px 0 rgba(0,0,0,.13)}.orcD.nao .face{box-shadow:inset 0 0 0 4px var(--sangue),inset -5px -7px 0 rgba(0,0,0,.13)}
+.malG .orcD.ok em{color:#a8f0a8}.malG .orcD.nao em{color:#ffb0a2}
+@media (max-width:700px){.orcD{--d:60px;gap:16px;padding:10px 14px}}
+@media (max-height:500px){.orcD{--d:52px;padding:8px 14px}}
+@media (prefers-reduced-motion:reduce){.orcD .cubo3d{transition-duration:1.25s!important}}

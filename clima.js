@@ -62,10 +62,9 @@ function atualizarSala() {
   $('placaSala').classList.toggle('lugar', !!E.masm);
   set($('placaSala'), E.masm ? `<button onclick="verMasm()" title="${esc(E.masm.txt)}"><b>${esc(E.masm.nome)}</b> <span>${Object.entries(E.masm.regra).map(([k, v]) => CURTO_MASM[k](v)).join(' · ')}</span></button>` : `<b>${S.nome}</b> · ${a}º andar`);
   // música conforme a situação
-  const c = E.combate, chefe = c && c.monstros.some(x => x.carta.nivel >= 14), quase = E.modo === 'coop' ? E.vidas <= 2 || R.chefeLivre(E) : E.jog.some((p, i) => R.quaseVence(E, i));
-  // a carta de masmorra em jogo traz a música dela
-  if (typeof Som !== 'undefined' && Som.tema) Som.tema(E.masm ? E.masm.nome : '');
-  if (typeof Som !== 'undefined' && Som.clima) Som.clima(E.fim ? 'explora' : chefe ? 'chefe' : c ? 'luta' : quase ? 'tensao' : 'explora');
+  const c = E.combate, chefe = c && c.monstros.some(x => Sabor.grau(x.carta) > 2);
+  // monstro forte ganha tambores; chefe, tambores e coro
+  if (typeof Som !== 'undefined' && Som.clima) { const fz = c ? R.forcaMonstros(E) : 0; Som.clima(c && !E.fim ? 'luta' : 'explora', chefe || fz >= 18 ? 2 : fz >= 10 ? 1 : 0); }
 }
 
 // a coisa ruim acontecendo
@@ -80,7 +79,7 @@ function cenaRuim(j, mon, txt, atraso) {
     el.querySelector('.qm').animate([{ transform: 'none' }, { transform: 'scale(.94) translateY(2%)', offset: .26 }, { transform: 'scale(1.5) translate(-7%,3%) rotate(-4deg)', offset: .4 }, { transform: 'scale(1.06)', offset: .62 }, { transform: 'none' }], { duration: T, easing: 'ease-in-out' });
     el.querySelector('.rverm').animate([{ opacity: 0 }, { opacity: 0, offset: .37 }, { opacity: .85, offset: .41 }, { opacity: 0, offset: .7 }, { opacity: 0 }], { duration: T, fill: 'both' });
     el.querySelector('.rh').animate([{ transform: 'none', filter: 'none', offset: .36 }, { transform: 'translateX(-24%) rotate(-24deg)', filter: 'brightness(2) sepia(1) hue-rotate(-40deg) saturate(4)', offset: .46 }, { transform: 'translate(-20%,8%) rotate(-70deg)', filter: 'none', offset: .7 }, { transform: 'translate(-20%,8%) rotate(-74deg)' }], { duration: T, fill: 'forwards' });
-    setTimeout(() => { som('golpe'); if (j === meu()) { tremor(); vibrar([120, 50, 80]); } }, T * .4);
+    setTimeout(() => { if (typeof Som !== 'undefined' && Som.perdeuLuta) Som.perdeuLuta(Sabor.vozDe(mon), j === meu() ? 1 : 0); if (j === meu()) { tremor(); vibrar([120, 50, 80]); } }, T * .4);
   }, atraso);
 }
 // carta de fuga: o herói some numa nuvem na frente do monstro
@@ -97,7 +96,7 @@ function cenaFumaca(j, mon, nome, atraso) {
     el.querySelector('.fumH img').animate([{ opacity: 1, transform: 'none' }, { opacity: 1, transform: 'translateY(-4%)', offset: .3 }, { opacity: 0, transform: 'translate(-30%,-4%) scale(.9)', offset: .5 }, { opacity: 0, transform: 'translate(-30%,-4%) scale(.9)' }], { duration: T, fill: 'both' });
     el.querySelectorAll('.fumH u').forEach((u, n) => u.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: .96, transform: 'scale(1)', offset: .35 }, { opacity: .8, transform: 'scale(1.25) translateY(-8%)', offset: .7 }, { opacity: 0, transform: 'scale(1.6) translateY(-22%)' }], { duration: T * .62, delay: T * .22 + n * 45, fill: 'both', easing: 'ease-out' }));
     el.querySelector('.mq').animate([{ transform: 'none' }, { transform: 'none', offset: .45 }, { transform: 'rotate(-7deg) translateX(-4%)', offset: .58 }, { transform: 'rotate(7deg) translateX(4%)', offset: .72 }, { transform: 'none' }], { duration: T, easing: 'ease-in-out' });
-    setTimeout(() => { som('fumaca', 'fraqueza'); if (eu_) vibrar([40, 40, 120]); }, T * .22);
+    setTimeout(() => { som('fumaca', 'fraqueza'); som('fx:' + (Sabor.somCarta(k) || 'c_vento')); if (eu_) vibrar([40, 40, 120]); }, T * .22);
   }, atraso);
 }
 // maldições nas linhas novas do registro: quem jogou, em quem, qual carta e o que aconteceu
@@ -117,9 +116,11 @@ function acharMaldicoes(linhas) {
 // a carta grande, quem jogou em quem e o que mudou; tocar pula
 const malPend = new Set();
 function cenaMaldicao(x, atraso) {
-  const T = 5600 * Math.max(.75, Math.min(1.5, fator())), m = meu(), p = E.jog[x.alvo], nm = i => i === m ? 'você' : esc(E.jog[i].nome), mai = t => t[0].toUpperCase() + t.slice(1);
+  // casca grossa do Orc: o dado rola aqui, para todos verem, e só depois sai o resultado
+  const orc = x.res.map(l => l.match(/tirou (\d): a casca grossa/)).find(Boolean), dV = orc && +orc[1], segurou = dV >= 5, resto = x.res.filter(l => !/a casca grossa/.test(l)), rola = orc ? 1500 : 0, espera = orc ? 900 : 0;
+  const T = 5600 * Math.max(.75, Math.min(1.5, fator())) + rola + espera, m = meu(), p = E.jog[x.alvo], nm = i => i === m ? 'você' : esc(E.jog[i].nome), mai = t => t[0].toUpperCase() + t.slice(1);
   const quem = x.de === -2 ? `A Masmorra amaldiçoou ${nm(x.alvo)}` : x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e caiu numa maldição` : x.de === x.alvo ? `${mai(nm(x.de))} jogou a maldição em si` : `${mai(nm(x.de))} amaldiçoou ${nm(x.alvo)}`;
-  const html = `<div class="malQ">${cartaHTML(x.k, 'g')}<div class="malT"><small>🔮 Maldição!</small><b>${quem}</b><p><i>O que ela faz</i>${esc(x.k.txt)}</p><p class="malR"><i>O que aconteceu</i>${x.res.map(l => esc(l.replace(/^[^\p{L}\p{N}]+/u, ''))).join('<br>') || 'Nada mudou.'}</p></div>${figHTML(p, x.alvo, 'malF')}</div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
+  const html = `<div class="malQ">${cartaHTML(x.k, 'g')}<div class="malT"><small>🔮 Maldição!</small><b>${quem}</b><p><i>O que ela faz</i>${esc(x.k.txt)}</p>${orc ? `<div class="orcD"><div class="dpalco"><div class="cubo3d"></div></div><span><b>👊 Casca grossa de Orc</b><em>Com 5 ou 6, a maldição não faz nada…</em></span></div>` : ''}<p class="malR"><i>O que aconteceu</i>${resto.map(l => esc(l.replace(/^[^\p{L}\p{N}]+/u, ''))).join('<br>') || 'Nada mudou.'}</p></div>${figHTML(p, x.alvo, 'malF')}</div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
   const pend = { quando: Date.now() + atraso, fn: () => {
     malPend.delete(pend); if (!E) return; som('maldicao', 'ruim'); if (x.alvo === m) { tremor(); vibrar([120, 60, 120, 60, 260]); }
     const el = document.createElement('div'); el.className = 'malG'; el.innerHTML = ic(html); document.body.appendChild(el);
@@ -128,6 +129,15 @@ function cenaMaldicao(x, atraso) {
     el.querySelector('.malBarra i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: T, fill: 'both' });
     let foi = false; const nasceu = Date.now(), sair = () => { if (foi) return; foi = true; clearTimeout(fim); el.style.pointerEvents = 'none'; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => el.remove(); };
     const fim = setTimeout(sair, T); el.onclick = () => { const passou = Date.now() - nasceu; if (foi || passou < 400) return; sair(); pularCena(T - passou); };
+    if (orc) {
+      const d = el.querySelector('.orcD'), res = el.querySelector('.malR'), vivo = fn => () => { if (el.isConnected && !foi) fn(); };
+      res.style.opacity = 0; montarCubo(d.querySelector('.cubo3d'));
+      setTimeout(vivo(() => { som('dado'); d.classList.add('rolando'); girarCubo(d.querySelector('.cubo3d'), dV); }), espera);
+      setTimeout(vivo(() => {
+        d.classList.remove('rolando'); d.classList.add(segurou ? 'ok' : 'nao'); d.querySelector('em').textContent = segurou ? `Tirou ${dV}: segurou a maldição!` : `Tirou ${dV}: não segurou.`;
+        som(segurou ? 'fx:eq_metal' : 'golpe'); res.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: 'forwards' });
+      }), espera + rola);
+    }
   } };
   malPend.add(pend); pend.timer = setTimeout(pend.fn, atraso);
   return T + 350;

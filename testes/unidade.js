@@ -636,11 +636,26 @@ for (const [d, segura] of [[.99, true], [0, false]]) {
   { const F = JSON.parse(JSON.stringify(E)); ok(R.aplicar(F, { t: 'mostrar', j: 1, id: k.id, para: 1 }, 90000) !== '' && R.aplicar(F, { t: 'mostrar', j: 1, id: k.id, para: 0 }, 90000) === '' && F.mostra.para === 0 && !F.log[F.log.length - 1].includes(k.nome), 'mostrar só para uma pessoa: o registro não diz qual carta'); }
   ok(R.aplicar(E, { t: 'mostrar', j: 2, id: q.id }, 3000) !== '' && R.aplicar(E, { t: 'mostrar', j: 2, id: q.id }, 7000) === '', 'mostrar: uma de cada vez');
 }
-// toda masmorra tem música, com os compassos certos
+// Mago encanta um monstro mesmo com outros na luta, e a luta continua
 {
-  const T = require('../temas.js'), nomes = R.baralhos().portas.filter(k => k.tipo === 'masmorra').map(k => k.nome);
-  ok(nomes.length === 8 && nomes.every(T.tem) && T.nomes.length === 8, 'música para cada masmorra');
-  for (const n of nomes) { const x = T._T[n]; ok(x.ac.length === 8 && x.ac.every(Boolean) && x.mel.length === 8 && x.mel.every(c => c.fim === x.n), 'compassos de ' + n); }
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]), p = E.jog[0], P = E.portas, tira = f => P.splice(P.findIndex(f), 1)[0];
+  E.vez = 0; p.classes = [tira(k => k.cl === 'feiticeiro')]; const m1 = tira(k => k.tipo === 'monstro' && k.nivel === 1), m2 = tira(k => k.tipo === 'monstro' && k.nivel === 10);
+  p.mao = [m1, ...E.tesouros.splice(0, 3)]; E.fase = 'porta2'; R.aplicar(E, { t: 'jogar', j: 0, id: m1.id }, 1000); E.combate.monstros.push({ carta: m2, ref: [] });
+  ok(R.aplicar(E, { t: 'encantar', j: 0 }, 2000) !== '', 'encantar: com dois monstros, precisa dizer qual');
+  ok(R.aplicar(E, { t: 'encantar', j: 1, alvo: 1 }, 2000) !== '', 'encantar: só na sua luta');
+  const n = p.nivel; ok(R.aplicar(E, { t: 'encantar', j: 0, alvo: 1 }, 2000) === '' && E.combate && E.combate.monstros.length === 1 && E.combate.monstros[0].carta.id === m1.id && p.mao.length === m2.tes && p.nivel === n, 'encantar: sai só o escolhido, fica o tesouro dele');
+  p.mao = E.tesouros.splice(0, 2); ok(R.aplicar(E, { t: 'encantar', j: 0 }, 3000) !== '', 'encantar: precisa de 3 cartas');
+  p.mao.push(...E.tesouros.splice(0, 1)); ok(R.aplicar(E, { t: 'encantar', j: 0 }, 3000) === '' && !E.combate && p.nivel === n, 'encantar: o último monstro acaba com a luta');
+}
+// todo som citado existe nos dois formatos, e todo nome do mapa é de uma carta de verdade
+{
+  const fs = require('fs'), S = require('../sabor.js'), B = R.baralhos(), cartas = Object.values(B).filter(Array.isArray).flat(), nomes = new Set(cartas.map(c => c.nome));
+  const arq = n => ['.ogg', '.m4a'].every(x => [n, n + '1'].some(k => fs.existsSync(__dirname + '/../sons/' + k + x)));
+  const vazio = { equip: [], classes: [] }, usados = new Set(['corte', 'pancada', 'flecha', 'magia', 'peso', 'golpefinal', 'tremor', 'vulto', 'ent_fraco', 'ent_medio', 'ent_forte', 'ent_chefe', 'reforco', 'traicao', 'nivel_b', 'nivel_c', 'vit_luta', 'derrota_luta', 'vit_jogo', 'musica_explora', 'musica_luta', 'musica_forte', S.somArma(vazio)]);
+  for (const c of cartas) { if (S.somCarta(c)) usados.add(S.somCarta(c)); if (c.tipo === 'monstro') usados.add(S.vozDe(c)); if (c.tipo === 'item') { usados.add(S.somVeste(c)); usados.add(S.somArma({ equip: [c], classes: [] })); } }
+  const faltam = [...usados].filter(n => !arq(n)); ok(!faltam.length, 'arquivos de som: ' + faltam);
+  const orfaos = S.mapaSom().filter(n => !nomes.has(n) && !/^[a-z]+$/.test(n)); ok(!orfaos.length, 'som para carta que não existe: ' + orfaos);
+  ok(cartas.filter(c => c.tipo === 'uso').every(c => S.somCarta(c) || ['dado', 'roubaNivel', 'bau'].includes(c.ef)), 'toda carta de uso na luta tem som');
 }
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);

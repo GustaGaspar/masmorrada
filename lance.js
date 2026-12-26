@@ -81,7 +81,7 @@ function descerCarta(x, T, m) {
   Object.assign(el.style, { left: px - w / 2 + 'px', top: py - h / 2 + 'px' });
   const de = x.i === -2 ? $('modoP') : x.i === m ? $('leque') : $('op' + x.i), rd = de && de.getBoundingClientRect(), D = T.vem + T.segura + T.bate, a = T.vem / D, b = (T.vem + T.segura) / D;
   const ini = rd && rd.width ? `translate(${rd.left + rd.width / 2 - px}px,${rd.top + rd.height / 2 - py}px) scale(.25) rotate(-14deg)` : 'translateY(-60vh) scale(.7)', dx = cx - px, dy = cy - py, s = Math.max(.32, Math.min(.72, ra.width * .5 / w));
-  som('carta');
+  som('carta'); setTimeout(() => som('fx:vulto'), Math.max(0, T.vem + T.segura - 60));
   el.animate([
     { transform: ini, opacity: 0, easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: 'none', opacity: 1, offset: a, easing: 'ease-in-out' },
     { transform: 'translateY(6px) rotate(1deg)', opacity: 1, offset: a + (b - a) * .75, easing: 'ease-out' }, { transform: 'translateY(-26px) scale(1.12) rotate(-5deg)', opacity: 1, offset: b, easing: 'cubic-bezier(.7,0,1,.6)' },
@@ -95,8 +95,11 @@ function descerCarta(x, T, m) {
 function reacaoLuta(x, T) {
   const alvo = alvoLance(x); if (!E || !E.combate || !alvo) return;
   const furia = x.tom === 'furia', mon = x.lado === 'mon', r = alvo.getBoundingClientRect(), umSo = !mon && x.j != null && document.querySelector(`#arena .heroi[data-k="her${x.j}"]`), ru = umSo ? umSo.getBoundingClientRect() : r;
-  som('golpe'); setTimeout(() => som(furia ? 'furia' : 'fraqueza'), 90);
-  if (mon && furia) { const c = E.combate.monstros.find(q => q.carta.id === x.mid) || E.combate.monstros[0]; if (c && typeof Som !== 'undefined' && Som.fera) setTimeout(() => Som.fera(Sabor.familia(c.carta.nome)), 220); }
+  // o som da própria carta, depois a reação; quem atrapalha de fora ganha o som de traição
+  const sc = Sabor.somCarta(x.k), trai = !x.mal && mon === furia && !R.participantes(E.combate).includes(x.i);
+  som(sc ? 'fx:' + sc : 'golpe', 'golpe'); if (furia && !sc) som('fx:peso');
+  if (trai) setTimeout(() => som('traicao'), 260); else if (!mon || !furia) setTimeout(() => som(furia ? 'furia' : 'fraqueza'), sc ? 320 : 90);
+  if (mon && furia) { const c = E.combate.monstros.find(q => q.carta.id === x.mid) || E.combate.monstros[0]; if (c && typeof Som !== 'undefined' && Som.fera) setTimeout(() => Som.fera(Sabor.vozDe(c.carta), { v: 1.1, ate: 2.4 }), trai ? 620 : 260); }
   // o quadro treme com a pancada
   const k = furia ? 1 : .5;
   alvo.animate([[0, 0], [-9, 7], [8, -6], [-6, 4], [4, -2], [0, 0]].map(([a, b]) => ({ transform: `translate(${a * k}px,${b * k}px)` })), { duration: 380 });

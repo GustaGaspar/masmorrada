@@ -1,9 +1,9 @@
 // ===== Cenas das cartas que resolvem algo sozinhas: gênio, pato, chá, dado, níveis, baú... =====
 // cor do fundo, duração e som de cada cena
 const CENA_CARTA = {
-  genio: ['110,60,170', 3000, 'fumaca'], pato: ['60,130,120', 3000, 'fumaca'], cha: ['90,120,60', 3000, 'fraqueza'], encanto: ['120,60,160', 3000, 'nivel'],
-  capanga: ['90,70,130', 3000, 'fumaca'], lugar: ['130,60,100', 3800, 'nivel'], dado: ['150,60,50', 2700, 'dado'], voo: ['60,90,170', 2700, 'fumaca'], anel: ['60,120,170', 2700, 'nivel'], nivel: ['160,120,40', 2300, 'nivel'], bau: ['160,110,40', 2600, 'tesouro'],
-  nivelDe: ['150,90,50', 2700, 'nivel'], jeito: ['60,130,80', 2500, 'nivel'], virou: ['80,110,150', 2200, 'nivel'], duplo: ['120,90,160', 2500, 'nivel'], milagre: ['180,150,80', 2700, 'nivel'],
+  genio: ['110,60,170', 3000, 'fumaca'], pato: ['60,130,120', 3000, 'fumaca'], cha: ['90,120,60', 3000, 'fraqueza'], encanto: ['120,60,160', 3000, 'fx:c_magia'],
+  capanga: ['90,70,130', 3000, 'fumaca'], lugar: ['130,60,100', 3800, 'fx:c_vento'], dado: ['150,60,50', 2700, 'dado'], voo: ['60,90,170', 2700, 'fx:c_vento'], anel: ['60,120,170', 2700, 'fx:c_sagrado'], nivel: ['160,120,40', 2300, 'nivel'], bau: ['160,110,40', 2600, 'tesouro'],
+  nivelDe: ['150,90,50', 2700, 'nivel'], jeito: ['60,130,80', 2500, 'nivel'], virou: ['80,110,150', 2200, 'fx:eq_magico'], duplo: ['120,90,160', 2500, 'fx:c_clone'], milagre: ['180,150,80', 2700, 'fx:c_sagrado'],
 };
 // lê as linhas novas do registro e monta as cenas; vale para todo mundo da mesa
 function acharCenas(a, ev) {
@@ -57,7 +57,7 @@ function cenaCarta(x, atraso) {
     const some = el.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .9 }, { opacity: 0 }], { duration: T, fill: 'both' }), nasceu = Date.now(); let foi = false;
     some.onfinish = () => el.remove();
     el.onclick = () => { const p = Date.now() - nasceu; if (foi || p < 400 || p > T * .88) return; foi = true; el.style.pointerEvents = 'none'; some.currentTime = T * .9; pularCena(T * .9 - p); };
-    setTimeout(() => { if (el.isConnected && !foi) { som(sm, 'nivel'); if (x.i === meu()) vibrar([40, 40, 100]); } }, T * .25);
+    setTimeout(() => { if (el.isConnected && !foi) { const sc = Sabor.somCarta(x.k); if (x.nv) som('nivel', '', x.nv / Math.max(1, meta() - 1)); else som(sc && sm !== 'fumaca' ? 'fx:' + sc : sm, 'nivel'); if (sc && (x.nv || sm === 'fumaca')) som('fx:' + sc); if (x.i === meu()) vibrar([40, 40, 100]); } }, T * .25);
     if (!CALMO.matches) animarCena(el, x.tipo, T);
   } };
   malPend.add(pend); pend.timer = setTimeout(pend.fn, atraso);

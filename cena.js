@@ -114,7 +114,9 @@ function temposCena(c, porta) {
 }
 let cenaAtual = null;
 function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
-  const mon = c.tipo === 'monstro', ruim = c.tipo === 'maldicao', t = temposCena(c, porta), rugido = () => { if (!ruim) som(mon ? 'monstro' : 'nivel', 'porta'); if (mon && typeof Som !== 'undefined' && Som.fera) Som.fera(Sabor.familia(c.nome)); };
+  const mon = c.tipo === 'monstro', ruim = c.tipo === 'maldicao', t = temposCena(c, porta), grau = mon ? Sabor.grau(c) : 0, temSom = typeof Som !== 'undefined' && Som.impacto,
+    rugido = () => { if (mon) { if (temSom) Som.impacto(grau, Sabor.vozDe(c)); } else if (!ruim) som(c.tipo === 'masmorra' || c.tipo === 'classe' ? 'fx:' + (Sabor.somCarta(c) || 'eq_magico') : 'nivel'); };
+  if (mon && temSom) Som.entrada(grau, t.total ? Math.max(0, t.entra - (porta ? 60 : 0)) : 0);
   if (!t.total) { if (porta) som('porta'); rugido(); return 0; }
   if (cenaAtual) cenaAtual();
   const r = { left: 0, top: 0, width: innerWidth, height: innerHeight }, W = r.width, H = r.height, f = t.f, chefe = mon && c.nivel >= 14;
@@ -142,7 +144,7 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
       an('.cCam', [{ transform: 'none' }, { transform: `translate(${4 * k}px,${-3 * k}px) scale(${1 + .012 * k})`, offset: .3 }, { transform: `translate(${-3 * k}px,2px)`, offset: .6 }, { transform: 'none' }], 230);
       for (const [s, g] of [['.cFolha.e', 1], ['.cFolha.d', -1]]) an(s, [{ transform: 'none' }, { transform: `rotateY(${-g * 5 * k}deg)`, offset: .3 }, { transform: 'none' }], 260);
       an('.cFresta', [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: .35 }], 300);
-      if (minha) vibrar(mon ? 35 : 15); if (mon) som('golpe');
+      if (minha) vibrar(mon ? 35 : 15); if (mon) som(grau > 1 ? 'fx:peso' : 'golpe', 'golpe');
     });
     if (!ruim) { soco(300 * f, mon ? 1 : .5); soco(580 * f, mon ? 1.6 : .6); } else an('.cFresta', [{ opacity: 0 }, { opacity: 1 }], 700 * f);
     em(t.abre, () => {
@@ -161,7 +163,9 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
     an('.cRev .qm', MOVE[mv], D, { easing: 'ease-in-out' });
     an('.cRev .qm', [{ filter: 'brightness(0)' }, { filter: 'brightness(.15)', offset: .3 }, { filter: 'brightness(1.5)', offset: h }, { filter: 'brightness(1)' }], D);
     particulas($e('.cPart'), fx, cor, t.mostra * .8);
-    em(D * h, () => { an('.cClarao', [{ opacity: .75 }, { opacity: 0 }], 420); if (BATE[mv]) an('.cRev', [{ transform: 'none' }, { transform: 'translate(-12px,9px)' }, { transform: 'translate(10px,-7px)' }, { transform: 'translate(-6px,4px)' }, { transform: 'none' }], chefe ? 560 : 340); });
+    em(D * h, () => { an('.cClarao', [{ opacity: .75 }, { opacity: 0 }], 420); if (BATE[mv] && grau < 2) an('.cRev', [{ transform: 'none' }, { transform: 'translate(-12px,9px)' }, { transform: 'translate(10px,-7px)' }, { transform: 'translate(-6px,4px)' }, { transform: 'none' }], 340); });
+    // monstro forte: a tela treme junto com o estrondo, do mais forte ao mais fraco
+    if (grau > 1) an('.cRev', Array.from({ length: 14 }, (_, i) => { const k = (grau > 2 ? 15 : 10) * (1 - i / 13) ** 1.4; return { transform: `translate(${(i % 2 ? -1 : 1) * k}px,${(i % 3 - 1) * k * .8}px)` }; }), grau > 2 ? 1100 : 750, { easing: 'linear' });
     an('.cNome', [{ opacity: 0, transform: 'translateY(40px) scale(1.5)' }, { opacity: 1, transform: 'none' }], 330 * f, { delay: D * .55, easing: 'cubic-bezier(.2,1.5,.5,1)' });
   });
   // encaixa o quadro no lugar dele na mesa

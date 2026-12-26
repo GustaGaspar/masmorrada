@@ -1,11 +1,11 @@
 Sons da Masmorrada - origem e licença
 Todos os arquivos desta pasta são CC0 1.0 (domínio público, uso comercial livre, crédito não obrigatório).
 https://creativecommons.org/publicdomain/zero/1.0/
-Os arquivos foram convertidos para OGG mono 32 kHz, normalizados e às vezes cortados.
+Os arquivos foram convertidos para OGG mono, normalizados e às vezes cortados.
 
 Kenney (kenney.nl) - CC0
   RPG Audio        https://kenney.nl/assets/rpg-audio
-    porta1/2 (doorOpen_1/2), rangido1/2 (creak1/3), lamina1/2 (drawKnife1/2), golpe3 (chop),
+    porta1/2 (doorOpen_1/2), rangido1/2 (creak1/3), golpe3 (chop),
     moedas1/2 (handleCoins, handleCoins2), trinco (metalLatch)
   Casino Audio     https://kenney.nl/assets/casino-audio
     carta1-3 (card-place-1/2/3), carta4 (card-slide-2), embaralhar1 (card-shuffle, cortado),
@@ -20,10 +20,24 @@ Kenney (kenney.nl) - CC0
     ruim1 (jingles_PIZZI09), ruim2 (jingles_STEEL09),
     morte (jingles_STEEL01), vez (jingles_PIZZI08)
 
-rubberduck - "80 CC0 creature SFX" - CC0
-  https://opengameart.org/content/80-cc0-creature-sfx
-    monstro1-3 (roar_01/02/03), monstro4 (monster_01)
+Pacotes usados nas vozes, golpes, equipamentos e cartas (sons cortados, misturados e com altura mudada) - CC0
+  rubberduck       "80 CC0 creature SFX"      https://opengameart.org/content/80-cc0-creature-sfx
+  rubberduck       "80 CC0 creture SFX #2"    https://opengameart.org/content/80-cc0-creture-sfx-2
+  rubberduck       "80 CC0 RPG SFX"           https://opengameart.org/content/80-cc0-rpg-sfx
+  artisticdude     "RPG Sound Pack"           https://opengameart.org/content/rpg-sound-pack
+  Ogrebane         "Monster Sound Effects Pack" https://opengameart.org/content/monster-sound-effects-pack
+  trazzz123        "CC0 Deep Monster Roar"    https://opengameart.org/content/cc0-deep-monster-roar
+  untamedpixels    "150 Combat Sound Effects" https://opengameart.org/content/150-combat-sound-effects
+    (reúne CC0 de Cosmo Myzrail Gorynych, Kenney, Kronbits e lentikula)
 
-RandomMind - CC0 (OpenGameArt)
-  musica_taverna    "Medieval: Minstrel Dance" (Loop_Minstrel_Dance)  https://opengameart.org/content/medieval-minstrel-dance
-  musica_exploracao "Medieval: Exploration"                          https://opengameart.org/content/medieval-exploration
+Músicas e vinhetas - CC0
+  musica_explora   RandomMind, "Medieval: Exploration"      https://opengameart.org/content/medieval-exploration
+  musica_luta      "Cynic Battle Loop", da "Battle Theme A" de cynicmusic
+                   https://opengameart.org/content/cynic-battle-loop  https://opengameart.org/content/battle-theme-a
+  musica_forte     tambores e coro feitos para este jogo, para tocar junto com musica_luta
+  vit_luta         RandomMind, "Medieval: Victory Theme"    https://opengameart.org/content/medieval-victory-theme
+  derrota_luta     RandomMind, "Medieval: Defeat Theme"     https://opengameart.org/content/medieval-defeat-theme
+  vit_jogo         "Victory Fanfare Short"                  https://opengameart.org/content/victory-fanfare-short
+  coro em ent_chefe, c_sagrado e nivel_c: "Fantasy Choir"   https://opengameart.org/content/fantasy-choir-3-orchestral-pieces
+
+Tambores, metais, reforco, traicao, tremor e as misturas foram feitos para este jogo.

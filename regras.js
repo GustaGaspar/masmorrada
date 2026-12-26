@@ -84,7 +84,7 @@ const MALDICOES = [
 ];
 const CLASSES = {
   barbaro: ['Guerreiro', '🪓', 'Fúria: em combate, descarte até 3 cartas, +1 de força cada. Vence os empates.'],
-  feiticeiro: ['Mago', '🔮', 'Voo: descarte até 3 cartas, +1 em cada fuga por carta. Encanto: descarte a mão inteira (3+) para encantar um monstro sozinho e ficar com os tesouros dele (sem nível).'],
+  feiticeiro: ['Mago', '🔮', 'Voo: descarte até 3 cartas, +1 em cada fuga por carta. Encanto: na sua luta, descarte a mão inteira (3+) para encantar um monstro e ficar com os tesouros dele (sem nível).'],
   ladino: ['Ladrão', '🗡️', 'Punhalada: descarte 1 carta para dar −2 a quem estiver lutando (uma vez por luta). Roubo: descarte 1 carta e role: 4+ você rouba um item pequeno de alguém; senão perde 1 nível.'],
   clerigo: ['Clérigo', '✨', 'Expulsar: contra mortos-vivos, descarte até 3 cartas, +3 de força cada.'],
   bardo: ['Bardo', '🎵', 'Refrão: em combate, descarte até 3 cartas, +1 de força cada (+2 se houver ajudante na luta). Cachê: quando ajuda a vencer, ganha 1 tesouro a mais, fora do combinado.'],
@@ -963,11 +963,13 @@ function aplicar0(E, a, agora) {
       case 'encantar': {
         if (!c || c.quem !== j || !temCl(p, 'feiticeiro')) return 'agora não';
         if (c.chefe) return 'o Chefão não cai nessa';
-        if (c.monstros.length !== 1) return 'só funciona com um monstro sozinho';
         if (p.mao.length < 3) return 'precisa de pelo menos 3 cartas na mão';
+        const i = c.monstros.length > 1 ? a.alvo : 0, m = c.monstros[i]; if (!m) return 'escolha qual monstro encantar';
         p.mao.forEach(k => descartar(E, k)); p.mao = [];
-        const t = tesourosCombate(E); log(E, `🔮 ${p.nome} encantou ${c.monstros[0].carta.nome} e ficou com ${t} ${t === 1 ? 'tesouro' : 'tesouros'}.`);
-        fimCombate(E); darTesouros(E, j, t); return '';
+        const t = c.monstros.length > 1 ? tesMonstro(m) : tesourosCombate(E); log(E, `🔮 ${p.nome} encantou ${m.carta.nome} e ficou com ${t} ${t === 1 ? 'tesouro' : 'tesouros'}.`);
+        // com mais monstros, só este vai embora e a luta continua
+        if (c.monstros.length > 1) { c.monstros.splice(i, 1); c.janela = null; descartar(E, m.carta); m.ref.forEach(r => descartar(E, r)); } else fimCombate(E);
+        darTesouros(E, j, t); return '';
       }
       case 'punhalada': {
         if (E.modo === 'coop') {
