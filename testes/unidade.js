@@ -833,5 +833,19 @@ for (const paga of ['item', 'masmorra']) {
   const orfaos = S.mapaSom().filter(n => !nomes.has(n) && !/^[a-z]+$/.test(n)); ok(!orfaos.length, 'som para carta que não existe: ' + orfaos);
   ok(cartas.filter(c => c.tipo === 'uso').every(c => S.somCarta(c) || ['dado', 'roubaNivel', 'bau'].includes(c.ef)), 'toda carta de uso na luta tem som');
 }
+// trocar de item de uma vez e desfazer
+{
+  const E = luta('Troll do Comentário'), p = E.jog[0]; limpa(E);
+  const it = (id, slot, maos, x) => ({ id, nome: 'I' + id, tipo: 'item', slot, maos: maos || 0, bonus: 1, fugaB: 0, ...x });
+  const vai = a => R.aplicar(E, { j: 0, ...a }, 0), tem = () => p.equip.map(k => k.id).sort().join();
+  p.equip = [it('a', 'mao', 1), it('b', 'mao', 1), it('c', 'cabeca')]; p.mao = [it('d', 'mao', 2), it('e', 'mao', 1), it('f', 'cabeca'), it('g', 'pes')];
+  const T = i => R.trocasPara(p, p.mao.find(k => k.id === i)).map(L => L.map(k => k.id).join('+')).sort().join();
+  ok(T('d') === 'a+b' && T('e') === 'a,b' && T('f') === 'c' && T('g') === '', 'opções de troca');
+  ok(vai({ t: 'equipar', id: 'd', tira: ['a'] }) !== '' && tem() === 'a,b,c' && p.mao.length === 4, 'troca que não cabe não mexe em nada');
+  ok(vai({ t: 'equipar', id: 'd', tira: ['zz'] }) !== '' && tem() === 'a,b,c', 'não tira o que não está vestido');
+  ok(vai({ t: 'equipar', id: 'd', tira: ['a', 'b'] }) === '' && tem() === 'c,d' && p.mao.length === 5, 'trocou de uma vez');
+  ok(vai({ t: 'desequipar', id: 'd', volta: ['a', 'f'] }) !== '' && tem() === 'c,d' && p.mao.length === 5, 'desfazer inválido não mexe em nada');
+  ok(vai({ t: 'desequipar', id: 'd', volta: ['a', 'b'] }) === '' && tem() === 'a,b,c' && p.mao.length === 4, 'desfez a troca');
+}
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);

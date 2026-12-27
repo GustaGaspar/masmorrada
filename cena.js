@@ -95,7 +95,7 @@ function particulas(cx, fx, cor, T, atraso = 0) {
     else [...g.children].forEach((i, k) => i.animate([{ clipPath: 'inset(0 0 100% 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .25 }, { clipPath: 'inset(0 0 0 0)', opacity: 0 }], { duration: 750, delay: atraso + T * .55 + k * 70, fill: 'both' }));
     return;
   }
-  const [dir, n, a, b] = PART[fx] || PART.faiscas;
+  const [dir, nT, a, b] = PART[fx] || PART.faiscas, n = window.LEVE ? Math.ceil(nT * .45) : nT;
   for (let k = 0; k < n; k++) {
     const i = document.createElement('i'), s = al(a, b) * e; i.className = 'pt pt-' + fx; i.style.width = i.style.height = s + 'px';
     if (fx === 'notas' || fx === 'moedas' || fx === 'raios') i.innerHTML = icone({ notas: 'nota', moedas: 'moeda', raios: 'raio' }[fx]);
@@ -135,6 +135,8 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
     <div class="cNome"><small>${mon ? (c.chefe ? '👑 Chefão da Masmorra · força ' : chefe ? 'Chefão · nível ' : 'Nível ') + c.nivel : TIPO[c.tipo] || ''}</small><b>${esc(c.nome)}</b>${c.tipo === 'masmorra' ? `<span>${esc(c.txt)}</span>` : Sabor.frase(c.nome) ? `<span>“${esc(Sabor.frase(c.nome))}”</span>` : ''}</div>`;
   document.body.appendChild(el);
   const $e = s => el.querySelector(s), em = (ms, fn) => T.push(setTimeout(() => el.isConnected && fn(), ms)), an = (s, q, ms, o = {}) => { const n = $e(s); return n && n.animate(q, { duration: ms, fill: 'both', easing: 'ease-out', ...o }); };
+  // celular: escurecer e desfocar a tela inteira a cada quadro trava; no lugar, só transparência e movimento
+  const leve = !!window.LEVE, sf = q => leve ? q.map(({ filter, ...k }) => k) : q;
   let saiu = false;
   const sair = (ms = 240) => { if (saiu) return; saiu = true; T.forEach(clearTimeout); if (cenaAtual === sair) cenaAtual = null; el.style.pointerEvents = 'none'; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).onfinish = () => el.remove(); };
   cenaAtual = sair;
@@ -153,8 +155,8 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
     if (!ruim) { soco(300 * f, mon ? 1 : .5); soco(580 * f, mon ? 1.6 : .6); } else an('.cFresta', [{ opacity: 0 }, { opacity: 1 }], 700 * f);
     em(t.abre, () => {
       som('porta'); const o = { easing: 'cubic-bezier(.5,.05,.25,1)' };
-      an('.cFolha.e', [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'rotateY(84deg)', filter: 'brightness(.35)' }], 820 * f, o); an('.cFolha.d', [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'rotateY(-84deg)', filter: 'brightness(.35)' }], 820 * f, o);
-      an('.cFresta', [{ opacity: .8 }, { opacity: 0 }], 260); an('.cLuz', [{ opacity: 1 }, { opacity: .25 }], 900 * f); an('.cDentro', [{ filter: 'brightness(.1) blur(5px)', transform: 'scale(1.3)' }, { filter: 'brightness(.75) blur(1px)', transform: 'scale(1.05)' }], 850 * f);
+      an('.cFolha.e', sf([{ transform: 'none', filter: 'brightness(1)' }, { transform: 'rotateY(84deg)', filter: 'brightness(.35)' }]), 820 * f, o); an('.cFolha.d', sf([{ transform: 'none', filter: 'brightness(1)' }, { transform: 'rotateY(-84deg)', filter: 'brightness(.35)' }]), 820 * f, o);
+      an('.cFresta', [{ opacity: .8 }, { opacity: 0 }], 260); an('.cLuz', [{ opacity: 1 }, { opacity: .25 }], 900 * f); an('.cDentro', leve ? [{ opacity: .1, transform: 'scale(1.3)' }, { opacity: .75, transform: 'scale(1.05)' }] : [{ filter: 'brightness(.1) blur(5px)', transform: 'scale(1.3)' }, { filter: 'brightness(.75) blur(1px)', transform: 'scale(1.05)' }], 850 * f);
       an('.cRaios', [{ opacity: 0, transform: 'scale(.5) rotate(0deg)' }, { opacity: .9, offset: .4 }, { opacity: 0, transform: 'scale(1.5) rotate(24deg)' }], 1100 * f);
     });
     // a câmera atravessa a porta
@@ -163,9 +165,9 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
   em(t.entra - (porta ? 60 : 0), () => {
     const D = t.mostra * .62, h = BATE[mv] || .5; rugido(); if (minha) vibrar(chefe ? [60, 40, 140] : [30, 40, 60]);
     an('.cRev', [{ opacity: 0 }, { opacity: 1 }], 240 * f);
-    an('.cRev .qf', [{ filter: 'brightness(.16) blur(16px)', transform: 'scale(1.22)' }, { filter: 'brightness(.3) blur(12px)', transform: 'scale(1.15)', offset: .5 }, { filter: 'brightness(1) blur(0)', transform: 'none' }], D * 1.15, { easing: 'ease-in-out' });
+    an('.cRev .qf', leve ? [{ opacity: .1, transform: 'scale(1.22)' }, { opacity: .25, transform: 'scale(1.15)', offset: .5 }, { opacity: 1, transform: 'none' }] : [{ filter: 'brightness(.16) blur(16px)', transform: 'scale(1.22)' }, { filter: 'brightness(.3) blur(12px)', transform: 'scale(1.15)', offset: .5 }, { filter: 'brightness(1) blur(0)', transform: 'none' }], D * 1.15, { easing: 'ease-in-out' });
     an('.cRev .qm', MOVE[mv], D, { easing: 'ease-in-out' });
-    an('.cRev .qm', [{ filter: 'brightness(0)' }, { filter: 'brightness(.15)', offset: .3 }, { filter: 'brightness(1.5)', offset: h }, { filter: 'brightness(1)' }], D);
+    an('.cRev .qm', leve ? [{ opacity: 0 }, { opacity: .15, offset: .3 }, { opacity: 1, offset: h }, { opacity: 1 }] : [{ filter: 'brightness(0)' }, { filter: 'brightness(.15)', offset: .3 }, { filter: 'brightness(1.5)', offset: h }, { filter: 'brightness(1)' }], D);
     particulas($e('.cPart'), fx, cor, t.mostra * .8);
     em(D * h, () => { an('.cClarao', [{ opacity: .75 }, { opacity: 0 }], 420); if (BATE[mv] && grau < 2) an('.cRev', [{ transform: 'none' }, { transform: 'translate(-12px,9px)' }, { transform: 'translate(10px,-7px)' }, { transform: 'translate(-6px,4px)' }, { transform: 'none' }], 340); });
     // monstro forte: a tela treme junto com o estrondo, do mais forte ao mais fraco
@@ -176,6 +178,11 @@ function cenaPorta(c, { porta = true, minha = true, alvo } = {}) {
   em(t.fim, () => {
     const a = alvo && alvo(), q = a && a.getBoundingClientRect(); if (!q || !q.width) return sair();
     an('.cNome', [{ opacity: 1 }, { opacity: 0 }], 200 * f); an('.cFundo', [{ opacity: 1 }, { opacity: 0 }], 400 * f); an('.cPart', [{ opacity: 1 }, { opacity: 0 }], 200);
+    if (leve) { // encolhe até o lugar dele sem refazer o tamanho da pintura
+      const k = Math.max(q.width / W, q.height / H), dx = q.left - r.left + q.width / 2 - W / 2, dy = q.top - r.top + q.height / 2 - H / 2;
+      an('.cRev', [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(${k})`, opacity: 0 }], 430 * f, { easing: 'cubic-bezier(.4,0,.2,1)' });
+      em(430 * f, () => sair(120)); return;
+    }
     $e('.cRev').classList.add('encaixa');
     an('.cRev', [{ left: 0, top: 0, width: W + 'px', height: H + 'px', borderRadius: '0' }, { left: q.left - r.left + 'px', top: q.top - r.top + 'px', width: q.width + 'px', height: q.height + 'px', borderRadius: '14px' }], 430 * f, { easing: 'cubic-bezier(.4,0,.2,1)' });
     em(430 * f, () => sair(260));

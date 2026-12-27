@@ -197,14 +197,35 @@ function executar(a) {
     if (E.jog[a.j].parado && typeof voltouHumano === 'function') voltouHumano(a.j);
     const r = R.aplicar(E, a, horaJogo());
     if (r) return aviso(r);
-    minhaJogada = Date.now(); desenhar();
+    minhaJogada = Date.now(); desenhar(); podeDesfazer(a, E);
   } else {
     // confere numa cópia antes de mandar para o anfitrião
     const copia = JSON.parse(JSON.stringify(E)), r = R.aplicar(copia, a, horaJogo());
     if (r) return aviso(r);
-    minhaJogada = Date.now();
+    minhaJogada = Date.now(); podeDesfazer(a, copia);
     ON.ref.child('acoes').push({ ...a, uid: eu.uid }).catch(e => aviso('Falha ao enviar: ' + e.message));
   }
+}
+// depois de equipar, o botão Desfazer fica uns segundos na tela
+let desfaz = null;
+function podeDesfazer(a, S) {
+  esconderDesfazer(); if (a.t !== 'equipar') return;
+  const k = S.jog[a.j].equip.find(x => x.id === a.id), volta = { t: 'desequipar', id: a.id, volta: a.tira || [] };
+  if (!k || R.aplicar(JSON.parse(JSON.stringify(S)), { ...volta, j: a.j }, horaJogo())) return;
+  desfaz = volta; const el = $('desfaz');
+  el.innerHTML = ic(`<span>Equipou <b>${esc(k.nome)}</b></span><button onclick="desfazer()">↩ Desfazer</button>`);
+  el.classList.add('on'); podeDesfazer.t = setTimeout(esconderDesfazer, 7000);
+}
+function esconderDesfazer() { clearTimeout(podeDesfazer.t); desfaz = null; $('desfaz').classList.remove('on'); }
+function desfazer() { const a = desfaz; esconderDesfazer(); if (a) executar(a); }
+// item no lugar de outro: mostra o que sai e o que entra, com a força de antes e a de depois
+function telaTrocaItem(id) {
+  const m = meu(), p = E.jog[m], k = p.mao.find(x => x.id === id), L = k ? R.trocasPara(p, k) : []; if (!L.length) return;
+  const conta = sai => { const C = JSON.parse(JSON.stringify(E)), q = C.jog[m], ids = sai.map(x => x.id); q.equip = [...q.equip.filter(x => !ids.includes(x.id)), k]; return [R.forcaJog(C, m), R.bonusFuga(C, m)]; };
+  const f0 = R.forcaJog(E, m), g0 = R.bonusFuga(E, m), s = n => (n < 0 ? '−' : '+') + Math.abs(n), cor = (a, b) => b > a ? 'sobe' : b < a ? 'desce' : '';
+  abrir(`<div class="tItem ${L.length > 1 ? 'varias' : ''}"><h3>${L.length > 1 ? 'Trocar por qual?' : 'Trocar de item?'}</h3>${L.map(sai => { const [f, g] = conta(sai); return `<div class="tiOp"><div class="tiL"><div><small>Sai</small><div class="tiC">${sai.map(x => cartaHTML(x, 'p')).join('')}</div></div><i>➜</i><div><small>Entra</small><div class="tiC">${cartaHTML(k, 'p')}</div></div></div>
+    <p class="tiF">💪 ${f0} ➜ <b class="${cor(f0, f)}">${f}</b>${g !== g0 ? ` · 🏃 ${s(g0)} ➜ <b class="${cor(g0, g)}">${s(g)}</b>` : ''}</p>${botao(L.length > 1 ? 'Trocar por ' + esc(sai.map(x => x.nome).join(' + ')) : '🔄 Trocar', { t: 'equipar', id, tira: sai.map(x => x.id) }, 'pri')}</div>`; }).join('')}
+    <p class="sub">O que sai volta para a sua mão.</p><div class="op"><button onclick="fechar()">Cancelar</button></div></div>`);
 }
 // testa a jogada numa cópia: '' = pode
 function validar(a) { const m = meu(); if (m < 0 || !E) return 'agora não'; try { return R.aplicar(JSON.parse(JSON.stringify(E)), { ...a, j: m }, horaJogo()) || ''; } catch (e) { return 'agora não'; } }
@@ -910,6 +931,7 @@ function desenharRelogio() {
 // ===== Minha área =====
 function desenharEu(m) {
   const p = E.jog[m], minhaVez = E.vez === m && !E.fim;
+  if (desfaz && (E.fim || R.emCombate(E, m))) esconderDesfazer();
   $('eu').classList.toggle('vez', minhaVez);
   if (!Movel.on) $('euFicha').dataset.solta = 'jog:' + m;
   let ac = '';
@@ -931,6 +953,7 @@ function desenharEu(m) {
   const lim = R.limiteMao(p);
   set($('maoRot'), `<b>Mão ${p.mao.length}/${lim}</b>${p.mao.length > lim ? ' <span class="mal">cartas demais</span>' : ''} <span class="dicaMao">arraste até onde quer jogar</span>`);
   set($('leque'), htmlLeque(m, p));
+  if (Movel.on) Movel.refazer();
 }
 function htmlBoneco(p) {
   const slot = (cl, rot, k) => `<div class="slot ${cl} ${k ? 'cheio' : ''}">${k ? cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`) : `<span>${rot}</span>`}</div>`;
@@ -955,7 +978,7 @@ function htmlLeque(m, p) {
   const passo = n > 1 ? Math.max(0, Math.min(w * 1.02, (W - w - 2 * folga) / (n - 1))) : 0;
   return maoOrdenada(p).map((k, i) => {
     const o = i - mo, y = mo ? -6 * (1 - (o * o) / (mo * mo)) : 0;
-    return cartaHTML(k, 'p ' + (destaque(m, p, k) ? 'brilha' : ''), 'tabindex="0"', `--x:${(o * passo).toFixed(1)}px;--y:${y.toFixed(1)}px;--r:${(o * ang).toFixed(2)}deg;z-index:${i + 1}`);
+    return cartaHTML(k, 'p ' + (Movel.on ? Movel.classeMao(m, k) : destaque(m, p, k) ? 'brilha' : ''), 'tabindex="0"', `--x:${(o * passo).toFixed(1)}px;--y:${y.toFixed(1)}px;--r:${(o * ang).toFixed(2)}deg;z-index:${i + 1}`);
   }).join('');
 }
 function cartaLarg() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 118; }
@@ -1482,17 +1505,18 @@ addEventListener('pointermove', e => {
   if (!arr.ativo) {
     if (Math.hypot(e.clientX - arr.x0, e.clientY - arr.y0) < 10) return;
     // celular: com o dedo na faixa da mão, só troca a carta levantada; sair para cima começa a arrastar
-    if (Movel.on) { const c = Movel.naMao(e.clientX, e.clientY); if (c) { if (c !== arr.el) { arr.el = c; arr.id = c.dataset.cid; Movel.espiar(c); } return; } Movel.espiar(null); }
+    if (Movel.on) { const c = Movel.naMao(e.clientX, e.clientY); if (c) { if (c !== arr.el) { arr.el = c; arr.id = c.dataset.cid; Movel.espiar(c); } return; } Movel.largar(); }
     if (!comecarArrasto()) return;
+    if (Movel.on) Movel.avisarSolta(arr.k);
   }
   moverFantasma(e.clientX, e.clientY);
 });
 addEventListener('pointerup', e => {
   if (!arr || e.pointerId !== arr.pid) return; const a = arr; arr = null;
   if (a.ativo) soltar(a, e.clientX, e.clientY);
-  else if (Movel.on) { Movel.espiar(null); acabouArrasto = Date.now(); menuMao(a.id); }
+  else if (Movel.on) { acabouArrasto = Date.now(); Movel.escolher(a.id); }
 });
-addEventListener('pointercancel', () => { if (arr && arr.ativo) devolver(arr); arr = null; if (Movel.on) Movel.espiar(null); });
+addEventListener('pointercancel', () => { if (arr && arr.ativo) devolver(arr); arr = null; if (Movel.on) Movel.largar(); });
 addEventListener('click', e => {
   const el = e.target.closest && e.target.closest('#leque .carta[data-cid]');
   if (el && Date.now() - acabouArrasto > 150) menuMao(el.dataset.cid);
@@ -1534,6 +1558,7 @@ function devolver(a) {
   else g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }).onfinish = () => g.remove();
 }
 function soltar(a, x, y) {
+  if (Movel.on) return Movel.soltar(a, x, y);
   // solta em cima da própria mão: a carta volta para o lugar
   const sob = document.elementsFromPoint(x, y).find(el => el.matches && el.matches('#leque .carta[data-cid]') && el.dataset.cid !== a.id);
   if (sob) return devolver(a);
@@ -1542,7 +1567,7 @@ function soltar(a, x, y) {
   if (!jog || erro) { if (erro) aviso(erro); devolver(a); return; }
   limparArrasto(a);
   a.g.animate([{ opacity: 1 }, { opacity: 0, transform: a.g.style.transform + ' scale(.7)' }], { duration: 240, fill: 'both' }).onfinish = () => a.g.remove();
-  if (jog === 'venda') telaVenda(a.k.id); else if (jog === 'menu') menuMao(a.k.id); else executar(jog);
+  if (jog === 'venda') telaVenda(a.k.id); else if (jog === 'menu') menuMao(a.k.id); else if (jog === 'troca') telaTrocaItem(a.k.id); else executar(jog);
 }
 // que jogada faz soltar a carta k na zona; 'menu' = precisa escolher
 function jogadaSolta(k, chave, mid) {
@@ -1550,7 +1575,7 @@ function jogadaSolta(k, chave, mid) {
   if (z === 'descarte') return E.fase === 'caridade' && minha ? { t: 'dar', id: k.id } : { t: 'descartar', id: k.id };
   if (z === 'vender') return k.valor > 0 && minha && !c ? 'venda' : null;
   if (z === 'equip' || (z === 'jog' && i === m)) {
-    if (k.tipo === 'item') return { t: 'equipar', id: k.id };
+    if (k.tipo === 'item') return !R.emCombate(E, m) && R.trocasPara(p, k).length ? 'troca' : { t: 'equipar', id: k.id };
     if (['classe', 'raca'].includes(k.tipo) && duasCheias(p, k)) return 'menu';
     if (['classe', 'raca', 'nivel'].includes(k.tipo)) return { t: 'jogar', id: k.id };
     if (k.tipo === 'especial') return k.ef === 'jeitinho' ? 'menu' : { t: 'jogar', id: k.id };
@@ -1599,7 +1624,7 @@ const TUTO = [
   { k: 'ultima', alvo: '#ultima', se: (m) => E.combate && E.combate.janela && !R.emCombate(E, m) && !R.aliados(E, m, E.combate.quem), txt: 'Última chance: alguém vai vencer. <b>Atrapalhar!</b> joga cartas contra ele; você também pode <b>oferecer ajuda</b> ou deixar passar.' },
   { k: 'entrar', alvo: '.barra', se: (m) => E.combate && !R.emCombate(E, m) && !E.combate.janela && R.aliados(E, m, E.combate.quem), txt: 'Seu aliado está lutando. Toque em <b>Entrar na luta</b> para somar a sua força (é de graça), ou arraste poções até os heróis.' },
   { k: 'ajudar', alvo: '.barra', se: (m) => E.combate && !R.emCombate(E, m) && !E.combate.janela && !R.emTime(E), txt: 'Outro jogador está lutando. Ofereça <b>ajuda</b> em troca de tesouros, ou arraste cartas até o monstro para atrapalhar.' },
-  { k: 'equipar', alvo: '#euEquip', se: (m, p) => !R.emCombate(E, m) && p.mao.some(k => k.tipo === 'item' && !R.podeEquipar(p, k)), txt: Movel.on ? 'Itens dão força. <b>Toque</b> num item da mão e escolha <b>Equipar</b>. Seus itens ficam na mochila, aqui ao lado.' : 'Itens dão força. <b>Arraste</b> um item da mão até o seu boneco (ou toque no item e escolha Equipar).' },
+  { k: 'equipar', alvo: '#euEquip', se: (m, p) => !R.emCombate(E, m) && p.mao.some(k => k.tipo === 'item' && !R.podeEquipar(p, k)), txt: Movel.on ? 'Itens dão força. <b>Toque</b> num item da mão e depois em <b>Equipar</b>, ou arraste ele para cima. Seus itens ficam na mochila, aqui ao lado.' : 'Itens dão força. <b>Arraste</b> um item da mão até o seu boneco (ou toque no item e escolha Equipar).' },
   { k: 'porta2', alvo: '#acoes', se: (m) => E.vez === m && E.fase === 'porta2' && !E.combate, txt: 'Nenhum monstro? <b>Saqueie a sala</b> para pegar uma carta, ou arraste um monstro da mão até a mesa para procurar encrenca.' },
   { k: 'vender', alvo: '#bVender', pos: '#acoes', se: (m, p) => E.vez === m && !E.combate && !R.naoSobe(E, m, '') && R.totalVenda(p, [...p.mao, ...p.equip].filter(k => k.valor > 0)) >= 1000, txt: 'Seus itens somam 1000 de ouro: <b>venda</b> para subir 1 nível.' },
   { k: 'caridade', alvo: '#leque', se: (m) => E.vez === m && E.fase === 'caridade', txt: 'Cartas demais! Toque nas cartas (ou arraste para o descarte) para <b>doar</b> a quem tem menos cartas na mão.' },
@@ -1769,7 +1794,7 @@ function menuMao(id) {
       <div class="op col">${botao(alvo ? '🎁 Doar' : '🗑️ Descartar', { t: 'dar', id }, 'pri')}${botaoMostrar(id)}<button onclick="fechar()">Cancelar</button></div></div></div>`);
   }
   switch (k.tipo) {
-    case 'item': { const r = R.podeEquipar(p, k), jt = p.mao.find(x => x.ef === 'jeitinho'); if (part) motivo = 'Não dá para trocar de item no meio da luta.'; else if (r) motivo = 'Não dá para equipar: ' + r + '.'; else b += botao('Equipar', { t: 'equipar', id }, 'pri'); if (jt && !k.jeitinho && (part || r)) b += botao('🤞 Equipar com Jeitinho', { t: 'jogar', id: jt.id, item: id }, 'pri'); break; }
+    case 'item': { const r = R.podeEquipar(p, k), jt = p.mao.find(x => x.ef === 'jeitinho'); if (part) motivo = 'Não dá para trocar de item no meio da luta.'; else if (R.trocasPara(p, k).length) b += `<button class="pri" onclick="telaTrocaItem('${id}')">🔄 Equipar no lugar de outro</button>`; else if (r) motivo = 'Não dá para equipar: ' + r + '.'; else b += botao('Equipar', { t: 'equipar', id }, 'pri'); if (jt && !k.jeitinho && (part || r)) b += botao('🤞 Equipar com Jeitinho', { t: 'jogar', id: jt.id, item: id }, 'pri'); break; }
     case 'classe': case 'raca': b += duasCheias(p, k) ? '<p class="sub">Você já tem duas. Qual sai?</p>' + duasCheias(p, k).map(x => botao(`Assumir e largar ${esc(x.nome)}`, { t: 'jogar', id, troca: x.id }, 'pri')).join('') : botao('Assumir', { t: 'jogar', id }, 'pri'); break;
     case 'masmorra': if (minha && !c && !E.partilha) b += botao('Levar todo mundo para lá', { t: 'jogar', id }, 'pri'); else motivo = 'Só dá para mudar de lugar no seu turno, fora das lutas.'; break;
     case 'nivel': { const ns = R.naoSobe(E, m, 'Carta de nível não serve para chegar ao nível'); if (ns) motivo = ns[0].toUpperCase() + ns.slice(1) + '.'; else b += botao('Subir 1 nível', { t: 'jogar', id }, 'pri'); break; }
@@ -1857,7 +1882,7 @@ function marcarVenda(el) {
 }
 
 let abertoEm = 0;
-function abrir(h) { $('caixa').classList.remove('larga'); $('caixa').innerHTML = ic(h); $('fundo').classList.add('on'); abertoEm = Date.now(); esconderTuto(); }
+function abrir(h) { esconderDesfazer(); $('caixa').classList.remove('larga'); $('caixa').innerHTML = ic(h); $('fundo').classList.add('on'); abertoEm = Date.now(); esconderTuto(); }
 function fechar() { $('fundo').classList.remove('on'); setTimeout(tutorial, 300); }
 $('fundo').addEventListener('click', e => { if (e.target === $('fundo') && E && Date.now() - abertoEm > 350) fechar(); });
 function alternarSom() { Som.alternar(); telaMenu(); }

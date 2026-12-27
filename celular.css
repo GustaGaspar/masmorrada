@@ -378,3 +378,35 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 
 /* quem agiu aparece numa faixa só, no alto do palco (sem o balão debaixo do retrato) */
 .cel .balao{display:none}
+
+/* carta escolhida: o que ela faz agora aparece logo acima dela */
+#jogada{display:none}
+.cel #jogada{display:block;position:fixed;left:8px;right:8px;bottom:calc(244px + var(--sb));z-index:30;padding:8px;border-radius:16px;background:rgba(22,11,4,.97);border:2px solid var(--nan);box-shadow:0 0 0 1px #c9973f,0 8px 22px rgba(0,0,0,.8);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .16s,transform .16s}
+.cel #jogada.on{opacity:1;transform:none;pointer-events:auto}
+.cel #jogada.arr{pointer-events:none;bottom:auto;top:calc(56px + var(--st))}
+.cel .jT{margin:0 4px 7px;font-size:14.5px;line-height:1.2;text-align:center;color:#f3e2c2}
+.cel #jogada.arr .jT{margin:0;font-size:17px}
+.cel .jT span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.cel .jT em{display:block;font-style:normal;font-weight:700;color:#ffab98}.cel .jT b{display:block;font:400 17px/1.2 var(--tit);color:#ffdf8c}
+.cel .jB{display:flex;flex-wrap:wrap;gap:7px}
+.cel .jB:not(:has(button:nth-child(4))){flex-wrap:nowrap}.cel .jB:not(:has(button:nth-child(4))) button:not(.jMais){flex:1 1 0;min-width:0}
+.cel .jMais:only-child{flex:1}
+.cel .jB button{flex:1 1 auto;min-width:92px;min-height:50px;padding:4px 10px;font-size:17px;line-height:1.05;border-radius:13px}
+.cel .jB button.pri,.cel .jB button.perigo{flex:1 1 150px;font-size:18px}
+.cel .jB button small{display:block;font-size:12.5px}
+.cel .jB .jMais{flex:0 1 82px;min-width:74px;font-size:15px}
+.cel #leque .carta.apag:not(.espia)::after{content:"";position:absolute;inset:0;z-index:9;border-radius:inherit;background:rgba(10,5,2,.58);pointer-events:none}
+.cel .mop.alvoC{box-shadow:var(--moldP),0 0 0 3px #c77dff,0 0 20px rgba(190,90,255,.95)}
+.cel #desfaz{bottom:calc(252px + var(--sb))}
+
+/* ===== Leveza: nada de filtro ou mistura de cor refeitos a cada quadro ===== */
+.leve .portao.clic,.leve .monte.clic .pilha{animation:none}
+.leve .monte.clic .pilha{outline:2px solid #ffd45a;outline-offset:1px}
+.leve .ico:not(.off .ico),.leve .fig:not([class*=aura-]),.leve .palcoF .fig,.leve .heroi .fig:not([class*=aura-]),.leve .fantasma,.leve .palco,.leve #fuga img,.leve .reac,.leve .ruimG .rh,.leve .malG .malF,.leve .mfig,.leve .cabo::after,.leve .logo{filter:none}
+.leve .fig.aura-platina.aura-platina.aura-platina{animation:none}
+.leve .cRaios,.leve .lrRaios{display:none}
+.leve .cFogo,.leve .cClarao,.leve .pt-fogo,.leve .lrLuz{mix-blend-mode:normal}
+.leve #cenario .po i:nth-child(n+4){display:none}
+.leve body.jogando #capa{visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.leve #leque .carta,.leve .mop,.leve .quadro{contain:layout style}
+.leve .cDentro{filter:none;opacity:.1}

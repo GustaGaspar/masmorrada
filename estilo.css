@@ -877,3 +877,14 @@ a.botao:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
 .trocasV{display:contents}
 /* no computador as propostas flutuam acima do painel, sem empurrar a mesa */
 @media (min-width:701px){.trocasV{display:flex;flex-direction:column;gap:8px;position:absolute;left:12px;bottom:calc(100% + 12px);z-index:8;width:min(400px,42vw)}.trocasV .oferta.troca{max-width:none;background:rgba(30,20,10,.97);font-size:16px;padding:10px 14px}}
+
+/* desfazer o item que acabou de vestir */
+#desfaz{position:fixed;left:50%;bottom:250px;z-index:29;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 16px;border-radius:16px;background:rgba(22,11,4,.96);border:2px solid #c9973f;box-shadow:0 8px 22px rgba(0,0,0,.7);white-space:nowrap;max-width:94vw;opacity:0;pointer-events:none;transform:translate(-50%,10px);transition:opacity .25s,transform .25s}
+#desfaz.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#desfaz span{overflow:hidden;text-overflow:ellipsis}#desfaz button{flex:none;min-height:40px;padding:4px 14px}
+/* trocar um item por outro */
+.tItem{text-align:center}.tiL{display:flex;align-items:center;justify-content:center;gap:16px}.tiL>i{font-style:normal;font-size:30px;color:#ffdf8c}
+.tiL small{display:block;font-weight:700;margin-bottom:5px;color:#e9cf9d}.tiC{display:flex;gap:6px;justify-content:center}
+.tItem .carta{--w:138px}.tItem .tiC:has(.carta+.carta) .carta{--w:104px}.tItem.varias .carta,.tItem.varias .tiC:has(.carta+.carta) .carta{--w:92px}
+.tiF{font-size:19px;font-weight:700;margin:10px 0}.tiF .sobe{color:#8fe07f}.tiF .desce{color:#ff8f7c}
+.tiOp>button{min-height:48px;font-size:18px;min-width:200px}.tiOp+.tiOp{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,226,160,.2)}

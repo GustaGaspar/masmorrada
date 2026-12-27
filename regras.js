@@ -1018,13 +1018,19 @@ function aplicar0(E, a, agora) {
       case 'equipar': {
         if (emCombate(E, j)) return 'não dá para trocar de item no meio da luta';
         const x = p.mao.find(k => k.id === a.id); if (!x) return 'carta não está na mão';
-        const err = podeEquipar(p, x); if (err) return err;
-        tirar(p.mao, x.id); p.equip.push(x); log(E, `${p.nome} equipou ${x.nome}.`); return '';
+        // a.tira: itens vestidos que voltam para a mão para este caber
+        const sai = listaIds(a.tira).map(id => p.equip.find(k => k.id === id)); if (sai.some(k => !k)) return 'esse item não está mais equipado';
+        const err = podeEquipar({ ...p, equip: p.equip.filter(k => !sai.includes(k)) }, x); if (err) return err;
+        sai.forEach(k => { tirar(p.equip, k.id); p.mao.push(k); });
+        tirar(p.mao, x.id); p.equip.push(x); log(E, `${p.nome} equipou ${x.nome}${sai.length ? ` e guardou ${nomesDe(sai)}` : ''}.`); return '';
       }
       case 'desequipar': {
         if (emCombate(E, j)) return 'não dá para trocar de item no meio da luta';
-        const x = tirar(p.equip, a.id); if (!x) return 'item não está equipado';
-        p.mao.push(x); return '';
+        const x = p.equip.find(k => k.id === a.id); if (!x) return 'item não está equipado';
+        // a.volta: desfazer uma troca, o que tinha saído volta para o corpo
+        const eq = p.equip.filter(k => k !== x), volta = listaIds(a.volta).map(id => p.mao.find(k => k.id === id));
+        for (const k of volta) { const err = k ? podeEquipar({ ...p, equip: eq }, k) : 'carta não está na mão'; if (err) return err; eq.push(k); }
+        volta.forEach(k => tirar(p.mao, k.id)); p.equip = eq; p.mao.push(x); return '';
       }
       case 'abandonar': { // largar classe ou raça
         if (emCombate(E, j)) return 'não no meio da luta';
@@ -1565,6 +1571,16 @@ function aRemover(p, k) {
   if (k.grande && !temRa(p, 'anao')) { const g = eq.find(i => i.grande); if (g) tira(g); }
   return podeEquipar({ ...p, equip: eq }, k) ? null : sai;
 }
+// jeitos de fazer k caber: cada um é a lista (a menor possível) do que sai do corpo
+function trocasPara(p, k) {
+  if (k.tipo !== 'item' || !podeEquipar(p, k) || podeEquipar({ ...p, equip: [] }, k)) return [];
+  const L = p.equip.filter(i => !i.jeitinho && (i.slot === k.slot || i.maos > 0 && k.maos > 0 || i.grande && k.grande)), r = [];
+  for (let b = 1; b < 1 << L.length; b++) {
+    const sai = L.filter((_, i) => b >> i & 1);
+    if (!podeEquipar({ ...p, equip: p.equip.filter(i => !sai.includes(i)) }, k)) r.push(sai);
+  }
+  return r.filter(a => !r.some(b => b !== a && b.length < a.length && b.every(i => a.includes(i)))).sort((a, b) => soma(a, utilItem) - soma(b, utilItem));
+}
 // item que mais ganha força com o Jeitinho: um da mão que não cabe ou um parado na mesa
 function alvoJeitinho(p, naLuta) {
   return [...p.mao.filter(k => k.tipo === 'item' && !k.jeitinho && (naLuta || podeEquipar(p, k))), ...p.equip.filter(k => !reqOk(p, k))].sort((a, b) => utilItem(b) - utilItem(a))[0];
@@ -1914,7 +1930,7 @@ function botAgir(E, agora) {
   return botTurno(E, v);
 }
 
-const R = { reacoes, valorBafo, jaSaiu, precoDragao, ehDev, LIGAR_ESPERA, ehBr, BRASIL, maxRessus, baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
+const R = { reacoes, valorBafo, jaSaiu, precoDragao, ehDev, LIGAR_ESPERA, ehBr, BRASIL, maxRessus, baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, trocasPara, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
   meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, bonusLotada, nomesE, acharItem, listaIds, opcoesPerda, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);
