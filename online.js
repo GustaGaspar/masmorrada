@@ -241,7 +241,7 @@ function abrirSala(cod) {
   if (ON) desligarSala();
   ON = { cod, ref: db.ref('masmorrada/' + cod), host: false, hostUid: null, sala: { lugares: null, bots: 0 }, ouv: [], feitos: new Set(), offDesde: {}, criado: Date.now(), jogo: false };
   fimMostrado = false; ultimoN = -1; ultimoTxt = '';
-  localStorage.setItem('masmorrada.sala', cod); history.replaceState(null, '', '?sala=' + cod);
+  localStorage.setItem('masmorrada.sala', cod); Tela.endereco('?sala=' + cod);
   const ouvir = (k, fn, ev) => { const r = k === '.info/connected' ? db.ref(k) : ON.ref.child(k); r.on(ev || 'value', fn, () => { }); ON.ouv.push(r); };
   // presença: on = false quando a conexão cai
   ON.on = ON.ref.child('lugares/' + eu.uid + '/on');
@@ -476,7 +476,7 @@ function sairOnline() {
     }
     desligarSala();
   }
-  ON = null; ultimoTxt = ''; localStorage.removeItem('masmorrada.sala'); history.replaceState(null, '', location.pathname); telaInicio();
+  ON = null; ultimoTxt = ''; localStorage.removeItem('masmorrada.sala'); Tela.endereco(''); telaInicio();
 }
 // só o anfitrião grava o estado
 function enviar() {

@@ -2,10 +2,12 @@
 (function (G) {
 'use strict';
 const D = document, H = D.documentElement, mq = q => matchMedia(q).matches;
+// no computador o jogo roda num quadro: tela cheia e instalação são da janela de fora
+const F = G.self !== G.top && /[?&]dentro=1/.test(location.search) ? G.parent : G, FD = F.document, mqF = q => F.matchMedia(q).matches;
 const toque = mq('(pointer:coarse)'), curto = Math.min(screen.width, screen.height);
 // ?cel=1 mostra a tela de celular em qualquer aparelho (para conferir no computador, numa janela de 400 de largura)
 const celular = /[?&]cel=1/.test(location.search) || toque && curto <= 600;
-const instalado = () => mq('(display-mode:standalone)') || mq('(display-mode:fullscreen)') && !D.fullscreenElement || navigator.standalone === true;
+const instalado = () => mqF('(display-mode:standalone)') || mqF('(display-mode:fullscreen)') && !FD.fullscreenElement || navigator.standalone === true;
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
 G.LEVE = celular; // imagens menores e menos efeitos
 if (celular) H.classList.add('leve', 'cel');
@@ -33,24 +35,25 @@ addEventListener('resize', depois); addEventListener('orientationchange', depois
 if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', depois);
 
 // tela cheia, com o celular travado em pé
-const podeCheia = () => !!(H.requestFullscreen || H.webkitRequestFullscreen) && D.fullscreenEnabled !== false && !instalado();
+const podeCheia = () => !!(H.requestFullscreen || H.webkitRequestFullscreen) && FD.fullscreenEnabled !== false && !instalado();
 async function telaCheia() {
   try {
-    if (D.fullscreenElement) { await D.exitFullscreen(); return; }
-    await (H.requestFullscreen ? H.requestFullscreen({ navigationUI: 'hide' }) : H.webkitRequestFullscreen());
+    const R = FD.documentElement;
+    if (FD.fullscreenElement) { await FD.exitFullscreen(); return; }
+    await (R.requestFullscreen ? R.requestFullscreen({ navigationUI: 'hide' }) : R.webkitRequestFullscreen());
     if (celular && screen.orientation && screen.orientation.lock) await screen.orientation.lock('portrait');
   } catch (e) { /* o navegador não deixou */ }
 }
-D.addEventListener('fullscreenchange', () => D.querySelectorAll('[data-cheia]').forEach(b => { b.textContent = rotCheia(); }));
-const rotCheia = () => D.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia';
+FD.addEventListener('fullscreenchange', () => D.querySelectorAll('[data-cheia]').forEach(b => { b.textContent = rotCheia(); }));
+const rotCheia = () => FD.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia';
 
 // instalar
-let convite = null;
+let convite = F.convite || null;
 const mostraInstalar = () => { const v = !instalado() && (celular || !!convite); D.querySelectorAll('[data-instalar]').forEach(b => { b.hidden = !v; }); return v; };
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; mostraInstalar(); });
-addEventListener('appinstalled', () => { convite = null; mostraInstalar(); if (G.aviso) aviso('Jogo instalado! Abra pelo ícone.'); });
+F.addEventListener('beforeinstallprompt', e => { e.preventDefault(); F.convite = convite = e; mostraInstalar(); });
+F.addEventListener('appinstalled', () => { F.convite = convite = null; mostraInstalar(); if (G.aviso) aviso('Jogo instalado! Abra pelo ícone.'); });
 async function instalar() {
-  if (convite) { const c = convite; convite = null; c.prompt(); await c.userChoice.catch(() => {}); mostraInstalar(); return; }
+  if (convite) { const c = convite; F.convite = convite = null; c.prompt(); await c.userChoice.catch(() => {}); mostraInstalar(); return; }
   const passos = ios ? ['Abra esta página no <b>Safari</b>.', 'Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).', 'Escolha <b>Adicionar à Tela de Início</b> e confirme.']
     : ['Abra esta página no <b>Chrome</b>.', 'Toque no menu <b>⋮</b>, no canto de cima.', 'Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.'];
   if (G.guardarPerfil && D.getElementById('nNome')) guardarPerfil();
