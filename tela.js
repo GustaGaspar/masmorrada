@@ -1,4 +1,4 @@
-// Computador: o jogo é desenhado sempre com a mesma altura e a tela inteira é ampliada ou reduzida junto.
+// Computador: em tela grande o jogo fica no tamanho natural; em tela menor que o desenho, tudo é reduzido junto, sem mudar a arrumação.
 // A página de fora só segura um quadro (iframe) com o jogo; ?solto=1 abre sem isso (testes).
 (function (G) {
 'use strict';
@@ -21,7 +21,7 @@ const f = D.getElementById('jogo');
 function medir() {
   const L = innerWidth, A = innerHeight; if (!L || !A) return;
   // janela bem estreita usa o desenho próprio dela, sem reduzir
-  const e = L < 760 ? 1 : Math.max(MENOR, Math.min(A / ALT, L / LARG));
+  const e = L < 760 ? 1 : Math.max(MENOR, Math.min(1, A / ALT, L / LARG));
   Object.assign(f.style, { width: Math.ceil(L / e) + 'px', height: Math.ceil(A / e) + 'px', transform: e === 1 ? 'none' : `scale(${e})` });
 }
 medir(); addEventListener('resize', medir);

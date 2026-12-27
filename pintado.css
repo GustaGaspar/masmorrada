@@ -109,7 +109,7 @@ body:not(.jogando) #fundo{background:rgba(5,2,1,.28)}
 .monte .pilha{border-radius:9px}
 
 /* porta na mesa */
-.portao{width:min(46vh,560px);height:auto;aspect-ratio:1.22;opacity:.85}
+.portao{width:min(46vh,560px,max(180px,calc((100vh - 655px)*1.22)));height:auto;aspect-ratio:1.22;opacity:.85}
 .pGrande{position:absolute;inset:0;background:url(img/ui/porta.webp?v=1) center/122% auto;border-radius:16px;box-shadow:0 0 0 3px var(--nan),0 0 0 5px var(--fio),0 0 0 8px var(--nan),0 14px 30px rgba(0,0,0,.75)}
 .pLuzB{position:absolute;inset:0;border-radius:16px;background:radial-gradient(ellipse 40% 46% at 50% 54%,rgba(255,190,80,.5),transparent);opacity:0;animation:pLuzB 1.9s ease-in-out infinite}
 @keyframes pLuzB{50%{opacity:1}}
@@ -138,7 +138,7 @@ body:not(.jogando) #fundo{background:rgba(5,2,1,.28)}
 .qtags{display:flex;flex-wrap:wrap;gap:4px 12px;font-weight:800;font-size:15.5px}
 .qesp{color:#ffb45a;font-weight:800}.qtx b{color:#ff9072}
 .quadro .refs{color:#ffb8a4;font-weight:700;font-size:14.5px;max-width:none;text-align:left}.quadro .conta{max-width:none;color:#e6cfa2;font-size:14px}
-.aberta{width:min(560px,86vw);gap:14px}.aberta .quadro{height:min(37vh,350px)}.aberta small{font-family:var(--tit);text-transform:none;font-size:13px;letter-spacing:0}
+.aberta{width:min(560px,86vw);gap:14px}.aberta .quadro{height:min(37vh,350px,max(150px,calc(100vh - 640px)))}.aberta small{font-family:var(--tit);text-transform:none;font-size:13px;letter-spacing:0}
 
 /* ===== Luta: monstro grande de um lado, heróis e ações do outro ===== */
 #arena:has(.cmb){padding:8px}

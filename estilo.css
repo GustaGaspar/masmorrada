@@ -904,3 +904,8 @@ body.naFaixa #narrador,body:has(#chama.on) #faixa,body:has(#aviso.on) #faixa{opa
 #faixa{transition:opacity .25s}
 #narrador .av{flex:none;width:26px;height:26px}
 #narra.longa,.nota.longa{font-size:12px;line-height:1.05;padding-top:0;padding-bottom:0}#narra.longa span,.nota.longa>span:last-child{-webkit-line-clamp:3}
+/* barras de rolagem na cor da madeira; a mesa nunca mostra barra */
+*{scrollbar-color:#8a5a2a transparent}
+@media (min-width:701px){#arena{scrollbar-width:none}}
+/* o "abra!" fica dentro do monte, senão o monte de baixo cobre */
+@media (min-width:701px){.monte .chama{bottom:6px;z-index:2;padding:2px 7px;border-radius:7px;background:rgba(14,7,3,.85)}}
