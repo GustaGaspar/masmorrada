@@ -47,7 +47,7 @@ function montarCena() {
   const el = document.createElement('div'); el.id = 'cenario';
   el.innerHTML = `<div class="sala"></div><div class="sala"></div><div class="nevoa"></div><div class="nevoa n2"></div><div class="po">${Array.from({ length: 16 }, () => `<i style="left:${Math.random() * 100 | 0}%;top:${20 + Math.random() * 75 | 0}%;animation-delay:-${(Math.random() * 14).toFixed(1)}s;animation-duration:${(9 + Math.random() * 9).toFixed(1)}s"></i>`).join('')}</div><div class="luzT"></div><div class="fundura"></div>`;
   $('meio').insertBefore(el, $('meio').firstChild);
-  const p = document.createElement('div'); p.id = 'placaSala'; $('meio').appendChild(p);
+  const p = document.createElement('div'); p.id = 'placaSala'; (Movel.on ? $('topo') : $('meio')).appendChild(p);
 }
 function atualizarSala() {
   montarCena(); document.body.classList.toggle('em-luta', !!E.combate);

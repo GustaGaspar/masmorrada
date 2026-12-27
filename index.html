@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<script src="celular.js?v=2"></script>
+<script src="celular.js?v=3"></script>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" type="image/png" href="img/app/icone-192.png">
 <link rel="apple-touch-icon" href="img/app/icone-180.png">
@@ -15,13 +15,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Skranji:wght@400;700&display=swap">
 <link rel="stylesheet" href="estilo.css?v=21">
 <link rel="stylesheet" href="pintado.css?v=26">
-<link rel="stylesheet" href="celular.css?v=6">
+<link rel="stylesheet" href="celular.css?v=7">
 </head>
 <body>
 <div id="parede"></div>
 <div id="capa"></div>
 <div id="topo"><h1>MASMORRADA</h1><div id="msg"></div><div id="narrador" aria-live="polite"></div>
-  <button id="bMenu" onclick="telaMenu()" title="Menu e configurações">⚙️<span class="rot"> Menu</span></button></div>
+  <button id="bMenu" onclick="telaMenu()" title="Menu e configurações">⚙️<span class="rot"> Menu</span></button><button id="bLog" onclick="alternarLog()" title="Registro da partida">📜</button></div>
 <div id="outros"></div>
 <div id="meio">
   <div id="montes"></div>
@@ -41,6 +41,7 @@
 <div id="dado"><div class="dpalco"><div class="cubo3d" id="cubo"></div></div><div class="dtxt" id="dtxt"></div></div>
 <div id="aviso"></div>
 <div id="fundo"><div id="caixa"></div></div>
+<div id="virar"><i>📱</i><b>Vire o celular em pé</b><span>No celular, a Masmorrada é jogada com a tela em pé.</span></div>
 <script src="regras.js?v=44"></script>
 <script src="sons.js?v=13"></script>
 <script src="arte.js?v=9"></script>
@@ -64,10 +65,11 @@
 <script src="cena.js?v=11"></script>
 <script src="vestir.js?v=9"></script>
 <script src="sabor.js?v=12"></script>
-<script src="online.js?v=19"></script>
-<script src="clima.js?v=20"></script>
+<script src="online.js?v=20"></script>
+<script src="movel.js?v=1"></script>
+<script src="clima.js?v=21"></script>
 <script src="cenas.js?v=4"></script>
 <script src="lance.js?v=8"></script>
-<script src="jogo.js?v=55"></script>
+<script src="jogo.js?v=56"></script>
 </body>
 </html>

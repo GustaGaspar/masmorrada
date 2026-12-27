@@ -1,150 +1,380 @@
-/* Celular: menos efeitos pesados e mesa própria para a tela deitada (html.deitado tem sempre 430 de altura) */
+/* Celular em pé. A página tem sempre 400 de largura (celular.js ajusta a escala), então as medidas aqui são fixas e só a altura muda. */
 html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 [hidden]{display:none!important}
+#bLog,#virar{display:none}
 .passos{text-align:left;font-size:18px;line-height:1.5;margin:10px auto;max-width:460px}
-.vire{display:none}
-@media (orientation:portrait){.leve .vire{display:block}}
-.leve body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 .leve #cenario .nevoa.n2,.leve #cenario .po i:nth-child(n+7),.leve .quadro .qfx i:nth-child(n+4){display:none}
 .leve #cenario .nevoa,.leve #cenario .luzT,.leve .corda::after{animation:none}
 .leve .fig,.leve .fantasma{will-change:auto}
 .leve .op-fig .fig,.leve .palcoH .fig{filter:none}
 .leve #capa{background-image:url(img/salas-m/capa.webp?v=1)}
 
-/* ===== Deitado ===== */
-html.deitado{--cw:76px}
-.deitado,.deitado body{font-size:16px}
-.deitado #topo{position:absolute;top:0;right:env(safe-area-inset-right);z-index:7;width:58px;height:54px;padding:0;background:none;border:0;box-shadow:none;justify-content:center}
-.deitado #topo h1,.deitado #msg,.deitado #topo .rot,.deitado #placaSala,.deitado .btReac,.deitado .dicaMao,.deitado .rotEq,.deitado #euFicha .conta{display:none}
-.deitado #topo button{width:46px;height:44px;padding:0;font-size:19px}
-.deitado #narrador{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:54px;height:23px;min-height:0;padding:0 12px;font-size:14px;z-index:5;white-space:nowrap;overflow:hidden;justify-content:center}
-/* adversários em uma linha */
-.deitado #outros{height:54px;padding:5px 60px 3px 8px;gap:7px;overflow:visible}
-.deitado .op-j{flex:1 1 0;min-width:0;max-width:260px;min-height:0;height:45px;padding:2px 7px 2px 46px;display:flex;align-items:center}
-.deitado .op-top{flex:1;min-width:0;gap:5px}
-.deitado .op-fig{width:46px}.deitado .op-j .op-id,.deitado .op-eq,.deitado .selo{display:none}
-.deitado .op-j .nvg{font-size:24px;min-width:25px}.deitado .op-j .nvg small{display:none}
-.deitado .op-nome{line-height:1.02}.deitado .op-nome b{font-size:14.5px}.deitado .op-j .forca{font-size:14.5px}
-.deitado .mleque{width:34px;height:32px}
-/* mesa */
-.deitado #meio{margin:24px 8px 4px;padding:5px 8px;gap:8px;border-width:4px;border-radius:14px}
-.deitado #arena,.deitado #arena:has(.cmb){padding:3px}
-.deitado #montes{width:96px;gap:11px}.deitado .monte{width:48px;height:67px}
-.deitado .em-luta #montes{display:none}
-.deitado .mesa{gap:8px;padding:2px;max-height:100%}
-.deitado .portao{width:200px}.deitado .portao span{font-size:18px;padding:4px 24px;bottom:-4px}
-.deitado .dica.grande{font-size:14.5px;padding:4px 12px}.deitado .portao.clic~.dica.grande{display:none}
-.deitado .aberta{width:min(430px,70vw)}.deitado .aberta .quadro{height:150px}.deitado .aberta small{display:none}
-.deitado #log{position:fixed;left:auto;right:calc(8px + env(safe-area-inset-right));top:56px;bottom:8px;height:auto;width:330px;z-index:25}
-.deitado .log-fechado #log{width:330px;margin:0;transform:translateX(16px)}
-.deitado .logT button{min-width:44px;min-height:40px}
-/* minha área: ficha, boneco vestido, mão e ações na ponta direita */
-.deitado #eu{height:122px;padding:4px 10px;gap:8px}
-.deitado #euFicha{position:static;width:128px;padding:1px 0 0;gap:4px;justify-content:flex-start}
-.deitado #euFicha .av.g{display:none}.deitado .em-luta #euFicha .av.g{display:block;width:38px;height:38px}
-.deitado .em-luta #euFicha{width:172px}
-.deitado .nvg.grande{font-size:33px;min-width:34px}.deitado .fic-top{gap:6px}
-.deitado .fic-nome{min-width:0}.deitado .fic-nome b{font-size:15.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.deitado #euFicha .forca{font-size:16px}.deitado #euFicha .forca small{font-size:12px;white-space:nowrap}
-.deitado #euFicha .op-id{margin:0;padding:0;flex-wrap:wrap;max-height:50px;overflow:auto;gap:3px;scrollbar-width:none}.deitado #euFicha .op-id>*{font-size:12.5px;padding:0 5px 0 3px;min-height:23px}
-.deitado #acoes{position:absolute;right:calc(10px + env(safe-area-inset-right));top:5px;bottom:5px;width:126px;margin:0;display:flex;flex-flow:column nowrap;justify-content:center;gap:5px}
-.deitado #acoes button{flex:0 1 44px;min-height:33px;width:100%;padding:0 3px;font-size:14px;line-height:1.05;white-space:nowrap}
-.deitado #acoes .tag{font-size:12px;line-height:1.1}
-.deitado #eu:has(#acoes>*) #euMao{margin-right:132px}
-.deitado #euEquip{display:flex}.deitado .em-luta #euEquip{display:none}
-.deitado .boneco{grid-template-columns:74px repeat(3,37px) auto;grid-template-rows:repeat(2,52px);gap:3px;padding:3px 5px}
-.deitado .palcoH .fig{height:102px;max-width:80px;scale:1.08}
-.deitado .slot,.deitado .extras .slot{width:37px;height:52px}.deitado .slot>span{font-size:8.2px;letter-spacing:-.2px}.deitado .slot.s-arm>span{font-size:7.6px}.deitado .slot .carta.mini{--w:37px}
-.deitado .extras{max-width:37px;grid-column:4;overflow:auto}
-.deitado #maoRot{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:4px;margin:0;font-size:12px;line-height:14px;white-space:nowrap}.deitado #maoRot b{font-size:13.5px}
-.deitado #leque{min-height:0}.deitado #leque .carta{bottom:1px}
-.deitado #leque .carta.t-item .cs{display:none}
-.deitado .trocasV{position:fixed;left:8px;bottom:128px;max-height:270px}
-/* luta */
-.deitado .cmb,.deitado .cmb.varios{gap:4px 14px;padding:3px 4px;max-width:none;grid-template-columns:minmax(0,1fr) clamp(236px,31%,330px) minmax(0,1fr)}
-.deitado .cmb.varios{grid-template-columns:minmax(0,.75fr) clamp(236px,29%,310px) minmax(0,1.6fr)}
-.deitado .cmb>.cabo{--h:42px}
-.deitado .cmb-lut{gap:3px;height:100%}.deitado .cmb-acoes{gap:5px;padding:2px;border:0;overscroll-behavior:contain}
-.deitado .cmb-acoes .barra button.grande,.deitado .cmb-acoes .barra>button,.deitado .cmb-acoes .ultima button{min-height:40px;font-size:15px;padding:4px 12px}
-.deitado .cmb-acoes .oferta .mini,.deitado .cmb-acoes .barra .oferta button,.deitado .cmb-acoes .oferta select,.deitado .cmb-acoes .barra .oferta select{min-height:36px;font-size:14px;padding:2px 9px}
-.deitado .cmb-acoes .oferta.destaque{flex-wrap:wrap;justify-content:center;gap:4px 6px;width:100%;box-sizing:border-box}.deitado .cmb-acoes .oferta.destaque .av{display:none}
-.deitado .cmb-acoes .oferta.destaque>span:not(.contra){flex:1 1 100%;text-align:center;font-size:13.5px;line-height:1.15}
-.deitado .cmb-acoes .estado{font-size:14px;padding:1px 10px}
-.deitado .cmb-acoes .ultima{flex-wrap:wrap;justify-content:center;gap:4px 8px;padding:4px 8px;width:100%;box-sizing:border-box}
-.deitado .cmb .qf,.deitado .cmb .qm{bottom:58px}.deitado .cmb .qi{font-size:13px;padding:18px 8px 5px}.deitado .cmb .qnome{font-size:18px}.deitado .cmb .qtags{font-size:13px;gap:0 8px}.deitado .cmb .qnv{min-width:28px;height:28px;font-size:16px}
-.deitado .cmb .qesp,.deitado .cmb .qtx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12.5px;line-height:1.12}
-.deitado .cmb.varios .qtx{display:none}
-.deitado .hinfo{font-size:14.5px;margin-bottom:4px;padding:0 10px 1px}.deitado .heq{top:6px;gap:3px}.deitado .heq .mi{width:21px;height:21px}
-/* partilha */
-.deitado .mesa.partilha .carta{--w:86px}.deitado .mesa.partilha .pverso{width:60px;height:84px}
-/* janelas: usam a largura e deixam os botões finais sempre à vista */
-.deitado #fundo{padding:6px 10px}
-.deitado #caixa{max-height:418px;max-width:min(760px,100%);padding:12px 18px;border-radius:14px;overscroll-behavior:contain}
-.deitado #caixa.larga{max-width:100%}
-.deitado #caixa h2,.deitado #caixa h3{font-size:22px;margin:0 0 6px}
-.deitado #caixa button,.deitado #caixa a.botao,.deitado #caixa select,.deitado #caixa input:not([type=checkbox]):not([type=range]){min-height:40px;box-sizing:border-box}
-.deitado #caixa>.op:last-child,.deitado .cfg>.op:last-child{position:sticky;bottom:-1px;z-index:6;margin:6px -12px -6px;padding:7px 12px 5px;border-radius:8px;background:linear-gradient(180deg,rgba(26,14,6,0),rgba(26,14,6,.94) 26%)}
-.deitado .cfg h4{margin:6px 0 4px;font-size:16px}.deitado .cfg{min-width:min(620px,86vw)}.deitado .cfgVol{min-height:36px}.deitado .cfgFim{margin-top:6px}.deitado .cfg .sub{display:none}.deitado .cfg .op{gap:8px;margin:5px 0}.deitado .cfg h3{display:none!important}
-.deitado .logo{font-size:38px!important}
-.deitado .inicio>.sub{display:none}
-.deitado .inicio .form{display:grid;max-width:none;grid-template-columns:repeat(4,auto);justify-content:center;gap:12px 14px;margin:14px 0}.deitado .inicio .chk{grid-column:span 2!important}
-.deitado .inicio .op{gap:8px}
-.deitado .carta.g{--w:min(250px,34vw)}
-.deitado .fig.gg{height:270px}
-.deitado #tuto{font-size:14.5px;padding:8px 10px}
-.deitado #narra{top:-31px;white-space:nowrap;font-size:14.5px;padding:3px 14px 3px 5px}
-.deitado .perfilJ .fig{height:120px}.deitado #caixa .grade .carta:not(.mini){--w:96px}.deitado #caixa .grade{gap:8px;margin:6px 0}
-.deitado #euFicha .forca{white-space:nowrap}.deitado #euFicha .forca small{font-size:11.5px}.deitado .fic-top{min-height:0}
-.deitado #euFicha .op-id{max-height:46px;gap:2px}.deitado #euFicha .op-id>*{font-size:12px;line-height:19px;min-height:21px;padding:0 5px 0 2px}
-.deitado #acoes .pri .ico{display:none}
-.deitado .cmb-acoes .estado{font-size:12.5px;letter-spacing:0;padding:1px 6px 2px}
-/* tempo para atrapalhar ou ajudar: tudo à vista */
-.deitado .cmb-acoes .ultima{gap:3px 8px;padding:3px 6px}.deitado .ultima .utxt{min-width:0;flex:1 1 0;line-height:1.05}.deitado .ultima .utxt b{font-size:14px}.deitado .ultima .utxt small,.deitado .ultima .uesp{display:none}
-.deitado .ucont{font-size:22px}
-.deitado .cmb-acoes .barra .oferta{gap:3px 6px;padding:3px 5px;font-size:13px}
-.deitado .cmb-acoes .barra:has(.oferta)>button{min-height:36px}
-.deitado .ultima .utxt>span{display:none}
-.deitado .ultima .ubot{flex:1 1 100%;display:flex;flex-wrap:nowrap;justify-content:center;gap:6px;margin:0}.deitado .cmb-acoes .ultima .ubot button{white-space:nowrap;padding:3px 9px;font-size:14px;min-height:38px}
-.deitado .cmb:has(.oferta),.deitado .cmb:has(.ultima){grid-template-columns:minmax(0,.8fr) minmax(300px,41%) minmax(0,1fr)}
-.deitado .cmb.varios:has(.oferta),.deitado .cmb.varios:has(.ultima){grid-template-columns:minmax(0,.55fr) minmax(290px,36%) minmax(0,1.5fr)}
-.deitado .cmb:has(.oferta)>.cabo,.deitado .cmb:has(.ultima)>.cabo{--h:34px}
-.deitado .cmb:has(.oferta) .cmb-lut,.deitado .cmb:has(.ultima) .cmb-lut,.deitado .cmb:has(.oferta) .cmb-acoes,.deitado .cmb:has(.ultima) .cmb-acoes{gap:3px}
-.deitado .cmb-acoes .barra .oferta .chk{min-height:24px}
-.deitado .cmb-acoes .oferta.destaque{gap:3px 6px;padding:3px 5px}
-.deitado #montes{gap:8px;padding-top:4px}.deitado .monte{width:42px;height:58px}.deitado .descs{padding:3px 4px 13px}.deitado .desc{width:36px;height:50px}.deitado .desc .carta.mini{--w:36px}
-.deitado .cmb:has(.oferta),.deitado .cmb:has(.ultima){gap:3px 10px}
-.deitado .cmb-acoes .ultima{position:relative;flex-wrap:nowrap;padding:4px 6px 8px}.deitado .ultima .ubot{flex:1 1 auto}
-.deitado .ultima:has(.ubot) .utxt b{display:none}.deitado .ultima:has(.ubot) .utxt{position:absolute;left:8px;right:8px;bottom:2px;flex:none}.deitado .ultima .relogio{height:4px}
-.deitado .cmb-acoes:has(.pergunta) .estado{display:none}
-.deitado .cmb-acoes .oferta .mini,.deitado .cmb-acoes .barra .oferta button,.deitado .cmb-acoes .oferta select,.deitado .cmb-acoes .barra .oferta select{min-height:35px;padding:2px 7px;font-size:13.5px}
-.deitado .cmb-acoes .oferta.destaque{gap:3px 4px}.deitado .cmb-acoes .oferta.destaque .contra{display:flex;align-items:center;gap:4px;margin:0}
-.deitado .ultima .ucont{font-size:19px;min-width:0}.deitado .cmb-acoes .ultima{gap:5px}.deitado .cmb-acoes .ultima .ubot button{padding:3px 6px;font-size:13.5px}
-.deitado #placaSala.lugar{display:block;top:-19px;bottom:auto;font-size:11px;line-height:1.2}
-.deitado #placaSala.lugar button{padding:2px 10px}
-/* modos: placa em linha e escolha compacta */
-.deitado .modoP{flex-direction:row;align-items:center;gap:8px;height:45px;padding:2px 9px}.deitado .modoP.coop{flex-direction:column;gap:1px}
-.deitado .mpV{font-size:14.5px}.deitado .mpL{font-size:12.5px;gap:8px}.deitado .mpT{font-size:14.5px;gap:4px}.deitado .mpT small,.deitado .mpT.eu::after,.deitado .op-j .tmE{display:none}
-.deitado .modos{margin:6px 0 2px}.deitado .modos button{flex-direction:row;justify-content:center;gap:6px;padding:5px 6px}.deitado .modos small{display:none}.deitado .modos span{font-size:18px}
-.deitado .bChefe{padding:3px 12px 3px 4px}.deitado .bChefe i{width:44px;height:32px}.deitado .bChefe b{font-size:15px}.deitado .bChefe small{font-size:11.5px}
+/* ===== Base ===== */
+.cel{--cw:88px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--vidroM:rgba(16,8,3,.82)}
+.cel,.cel body{font-size:16px}
+.cel body{height:100vh;height:100dvh}
+.cel button{min-height:40px}
 
-/* ações em grade: Vender e Trocar (e Abrir com Chefão) dividem a linha */
-.deitado #acoes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(33px,44px);align-content:center}
-.deitado #acoes>*{grid-column:span 2;min-width:0}.deitado #acoes button{height:100%}
-.deitado #acoes #bVender:has(~.bTroca),.deitado #acoes #bVender~.bTroca,.deitado #acoes .bPorta:has(~.bChefeA),.deitado #acoes .bPorta~.bChefeA{grid-column:span 1;font-size:13px;padding:0 1px}
-.deitado #bVender:has(~.bTroca) .ico,.deitado #bVender~.bTroca .ico,.deitado #acoes .longo{display:none}
-.deitado #acoes .bPorta:not(:has(~.bChefeA)) .longo{display:inline}
-.deitado .bPorta:has(~.bChefeA){order:-2}.deitado .bPorta~.bChefeA{order:-1}
-/* partilha: aviso e botão de um lado, cartas inteiras do outro */
-.deitado .mesa.partilha{display:grid;grid-template-columns:minmax(190px,32%) minmax(0,1fr);gap:8px 12px;align-items:center;width:100%;box-sizing:border-box}
-.deitado .mesa.partilha>.dica{align-self:end}.deitado .mesa.partilha>.dica:nth-last-child(2){grid-row:1/3;align-self:center}
-.deitado .mesa.partilha>button{align-self:start;justify-self:center}
-.deitado .mesa.partilha>.grade{grid-column:2;grid-row:1/3;max-height:100%;overflow-y:auto;gap:4px;padding:2px 0}
-.deitado .mesa.partilha{overflow:hidden;height:100%;grid-template-rows:minmax(0,1.2fr) minmax(0,1fr)}.deitado .mesa.partilha .ptopo{flex-direction:column;gap:1px}.deitado .mesa.partilha .ptopo small{line-height:13px}.deitado .mesa.partilha .itemSlot{padding:1px}
-/* botões da luta nunca sobem no aviso; Lutar e Fugir lado a lado */
-.deitado .cmb-acoes .barra{position:static}
-.deitado .cmb .cmb-acoes .barra:not(:has(.oferta))>button{padding:3px 8px;font-size:14px;min-height:36px;white-space:nowrap}.deitado .cmb .cmb-acoes .barra:not(:has(.oferta)){gap:5px}
-.deitado .cmb-acoes .barra>button small{font-size:11.5px}.deitado .cmb-acoes .barra>.tag{font-size:13px;line-height:1.1;padding:2px 9px}
-.deitado .cmb.varios .cmb-acoes .estado{font-size:12px;white-space:nowrap;padding:1px 4px 2px}.deitado .cmb.varios .cmb-acoes .barra>.tag{font-size:12px;padding:1px 8px}
-.deitado .cmb-acoes:has(.ultima) .oferta{padding:1px 8px!important;gap:1px 6px;margin:0}.deitado .cmb-acoes:has(.ultima) .oferta :is(button,select){min-height:29px;height:29px;padding-top:0;padding-bottom:0}
-.deitado .cmb-acoes:has(.ultima){gap:3px}
-.deitado .ringue .her .efeito{top:auto;bottom:40px;left:50%;right:auto;translate:-50% 0;max-width:92%;width:max-content;padding:1px 7px;font-size:11px;line-height:1.1}
+/* ===== Barra de cima: menu, nome da sala, registro ===== */
+.cel #topo{height:calc(48px + var(--st));padding:var(--st) 8px 0;gap:8px;border-bottom-width:2px}
+.cel #topo h1,.cel #msg,.cel #topo .rot{display:none}
+.cel #topo button{flex:none;width:42px;height:38px;min-height:0;padding:0;font-size:19px;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.cel #bMenu{order:0}.cel #bLog{order:2}
+.cel body:not(.jogando) #topo{opacity:0;pointer-events:none}
+.cel #placaSala,.cel #placaSala.lugar{order:1;position:static;transform:none;flex:1;min-width:0;max-width:none;margin:0;padding:5px 8px;font-size:15px;line-height:1.15;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.cel #placaSala.lugar{padding:0}.cel #placaSala.lugar button{width:100%;height:auto;padding:5px 8px;font-size:14px;display:block}
+.cel #narrador{left:58px;right:58px;top:calc(var(--st) + 4px);height:40px;padding:0 10px;gap:6px;font-size:13.5px;line-height:1.12;z-index:2}
+.cel #narrador span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.cel body.comentando #placaSala{opacity:0}
+
+/* ===== Adversários: retratos redondos ===== */
+.cel #outros{padding:6px 6px 5px;gap:5px;overflow:visible;flex-wrap:wrap}
+.cel .mop{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 5px;border-radius:14px;background:var(--painel);border:2px solid var(--nan);box-shadow:var(--moldP);cursor:pointer;transition:box-shadow .35s,opacity .3s,transform .15s}
+.cel .mop.vez{box-shadow:var(--moldP),0 0 0 2px #ffcf5a,0 0 16px rgba(255,190,70,.7)}
+.cel .mop.luta{box-shadow:var(--moldP),0 0 0 2px #ff5a3a,0 0 16px rgba(255,70,40,.75)}
+.cel .mop.age{box-shadow:var(--moldP),0 0 0 3px #ffe79a,0 0 24px rgba(255,210,90,.9);transform:translateY(2px)}
+.cel .mop.ausente{opacity:.6}
+.cel .mop.tm0,.cel .mop.tm1,.cel .mop.tm2{border-top:3px solid var(--tm)}
+.cel .mopA{position:relative;flex:none}
+.cel .mopA .av{width:42px;height:42px}
+.cel .mopA .nvg{position:absolute;right:-7px;bottom:-6px;min-width:0;font-size:21px;line-height:1;-webkit-text-stroke-width:4px}
+.cel .mopL{position:absolute;left:-6px;top:-7px;font-style:normal;font-size:15px}
+.cel .mopT{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px;line-height:1.1}
+.cel .mopT>b{font:400 15px/1.1 var(--tit);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 2px 0 var(--nan)}
+.cel .mopN{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.cel .mop .forca{font-size:14px}
+.cel .mop .mleque{position:static;width:auto;height:auto;display:flex;align-items:center;gap:3px}
+.cel .mop .mleque i{position:static;display:block;width:11px;height:15px;margin:0;transform:rotate(8deg);border-radius:2px}
+.cel .mop .mleque b{position:static;background:none;border:0;padding:0;font:400 14px/1 var(--tit);color:#fff0cf;text-shadow:0 2px 0 var(--nan)}
+.cel .mopI{display:flex;align-items:center;gap:2px;height:15px;font-size:11px;overflow:hidden}
+.cel .mopI:empty{display:none}
+.cel .mopI .mico{width:15px;height:15px;margin:0}.cel .mopI em{font-style:normal}
+/* 4 ou 5 adversários: retrato em cima, nome embaixo */
+.cel #outros:has(.mop:nth-of-type(4)) .mop{flex-direction:column;gap:3px;padding:4px 2px 3px;text-align:center}
+.cel #outros:has(.mop:nth-of-type(4)) .mopT{align-items:center;width:100%}
+.cel #outros:has(.mop:nth-of-type(4)) .mopT>b{font-size:12.5px;max-width:100%}
+.cel #outros:has(.mop:nth-of-type(4)) .mopN{gap:5px}
+.cel #outros:has(.mop:nth-of-type(4)) .mop .forca,.cel #outros:has(.mop:nth-of-type(4)) .mop .mleque b{font-size:12px}
+.cel #outros:has(.mop:nth-of-type(4)) .mopA .av{width:36px;height:36px}
+.cel #outros:has(.mop:nth-of-type(4)) .mopI{display:none}
+
+/* ===== Palco: a sala ocupa a tela de ponta a ponta ===== */
+.cel #meio{display:block;margin:0;padding:0;border:0;border-radius:0;box-shadow:inset 0 10px 14px -8px rgba(0,0,0,.8),inset 0 -14px 18px -8px rgba(0,0,0,.85)}
+.cel #cenario{border-radius:0}
+.cel #arena,.cel #arena:has(.cmb){position:absolute;inset:0;padding:6px 8px;overflow:hidden}
+.cel #montes{position:absolute;left:6px;top:10px;z-index:2;width:auto;gap:12px;align-items:flex-start;transition:opacity .3s}
+.cel .monte{width:44px;height:62px}
+.cel .monte .cont{right:-9px;top:-8px;font-size:12px;line-height:17px;min-width:22px;padding:0 3px}
+.cel .chama{display:none}
+.cel .descs{padding:3px;gap:3px;flex-direction:column;border-width:1px}.cel .descs small{display:none}
+.cel .desc{width:36px;height:50px}.cel .desc .carta.mini{--w:36px}
+.cel .em-luta #montes{opacity:0;pointer-events:none}
+.cel .mesa{height:100%;padding:0;gap:6px;justify-content:flex-end}
+.cel .palco{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:6px 0 0 50px}
+.cel .palco .portao{width:auto;height:min(100%,236px);aspect-ratio:1.22;max-width:100%;opacity:1}
+.cel .palco .portao span{bottom:-4px;font-size:20px;padding:4px 26px}
+.cel .palco .aberta{width:auto;height:min(100%,236px);aspect-ratio:1.3;max-width:100%;gap:0}.cel .palco .aberta small{display:none}
+.cel .palcoF{position:absolute;left:40px;bottom:0;z-index:2;height:min(86%,214px);display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.cel .palcoF .fig{flex:1;min-height:0;height:0;width:auto;filter:drop-shadow(0 0 3px rgba(0,0,0,.8)) drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.cel .palcoF span{margin-top:-10px;z-index:1;padding:0 10px 1px;border-radius:9px;background:var(--vidroM);border:2px solid var(--nan);box-shadow:0 0 0 1px var(--fio);font:400 14px/1.3 var(--tit);white-space:nowrap}
+.cel .mesa .dica.grande{flex:none;width:100%;max-width:none;margin:0;padding:5px 10px;font-size:14.5px;line-height:1.2;border-radius:12px;background:var(--vidroM);min-height:44px}
+.cel .mesa .dica.grande .av{width:30px;height:30px}
+.cel #narra{top:6px;max-width:94%;padding:4px 12px 4px 5px;font-size:14.5px;border-width:2px;z-index:26}
+
+/* ===== Minha área: ações, minha barra e a mão ===== */
+.cel #eu{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ac ac ac" "fi id eq" "mao mao mao";gap:0;padding:0 0 var(--sb);align-items:center;border-top-width:2px}
+.cel #euFicha{display:contents}
+.cel #acoes{grid-area:ac;margin:0;padding:7px 8px 1px;display:flex;flex-wrap:nowrap;gap:7px;align-items:stretch}
+.cel #acoes:empty{display:none}
+.cel #acoes button{flex:0 0 auto;min-width:64px;height:50px;padding:0 8px;font-size:13.5px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:13px}
+.cel #acoes button .ico{width:22px;height:22px;margin:0}
+.cel #acoes button.pri{flex:1 1 0;flex-direction:row;gap:8px;font-size:20px;white-space:nowrap}
+.cel #acoes button.pri .ico{width:26px;height:26px}
+.cel #acoes .longo{display:inline}
+.cel #acoes .tag{flex:1;align-self:center;font-size:14px;line-height:1.15}
+.cel #acoes .vezDe{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:9px;height:50px;padding:0 12px 0 7px;border-radius:13px;background:rgba(10,5,2,.6);border:2px solid var(--nan);box-shadow:inset 0 0 0 1px rgba(169,122,44,.45);font-size:16px}
+.cel #acoes .vezDe .av{width:34px;height:34px}.cel #acoes .vezDe>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cel #acoes .vezDe b{font:400 17px var(--tit);color:#ffdf8c}
+.cel .meuB{grid-area:fi;position:relative;display:flex;align-items:center;gap:8px;padding:5px 4px 4px 8px;border-radius:12px;cursor:pointer}
+.cel .meuB .av{width:38px;height:38px}
+.cel .meuB .nvg{font-size:30px;min-width:0}
+.cel .meuT{display:flex;flex-direction:column;gap:2px;line-height:1.08;min-width:0}
+.cel .meuT>b{font:400 15px/1.1 var(--tit);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 2px 0 var(--nan)}
+.cel .meuN{display:flex;align-items:center;gap:9px;font:700 14px/1 var(--txtf);white-space:nowrap;color:#f3e2c2}
+.cel .meuN .forca{font-size:16px}.cel .meuN .mal{color:#ff8f7c}
+.cel .meuN .ico{width:17px;height:17px;margin:0 1px 0 0;vertical-align:-3px}
+.cel .meuId{grid-area:id;margin:0;display:flex;flex-wrap:nowrap;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;padding:0 4px;justify-content:flex-end}
+.cel .meuId::-webkit-scrollbar{display:none}
+.cel .meuId>*{flex:none;font-size:12.5px;line-height:20px;white-space:nowrap}
+.cel .meuId .chip.cl{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:none;border:0;display:grid;place-items:center;font-size:17px}
+.cel .meuId .chip.cl .mico{width:30px;height:30px;margin:0}
+.cel .meuId .chip.dupla{font-size:0;padding:0;background:none;border:0}.cel .meuId .chip.dupla .mico{width:30px;height:30px;margin:0;font-size:12px}
+.cel .meuId .tmE{display:none}
+.cel #euEquip{grid-area:eq;padding:0 8px 0 2px}
+.cel .meuEq{display:flex;align-items:center;gap:5px;height:38px;min-height:0;min-width:44px;justify-content:center;padding:0 7px;border-radius:12px;font-size:18px}
+.cel .meuEq .mi{width:25px;height:25px;font-size:14px}.cel .meuEq .mi b{display:none}
+.cel .meuEq .mais{font:400 14px var(--tit)}
+.cel #euMao{grid-area:mao;position:relative;height:134px}
+.cel #maoRot{display:none}
+.cel #leque{min-height:0;height:100%}
+.cel #leque .carta{bottom:5px}
+.cel #leque .carta.espia{transform:translate(calc(var(--x,0px) + var(--ex,0px)),-34px) scale(1.6);transform-origin:50% 100%;z-index:80!important;transition:transform .12s ease-out;box-shadow:0 0 0 2px #ffe08a,0 16px 34px rgba(0,0,0,.85)}
+.cel .trocasV{display:flex;flex-direction:column;gap:6px;position:fixed;left:8px;right:8px;bottom:calc(250px + var(--sb));z-index:8;max-height:40vh;overflow:auto}
+.cel .trocasV:empty{display:none}
+
+/* ===== Luta ===== */
+.cel .cmb{gap:3px}
+.cel .cmb>.cabo{--h:38px;width:calc(100% - 44px)}
+.cel .ringue{gap:10px;padding:3px 3px 5px;flex:1 1 0;min-height:120px;max-width:none}
+.cel .cmb .mons{gap:10px}
+.cel .vs{width:38px;height:38px;line-height:34px;font-size:16px}
+/* mais de um monstro ou mais de um herói: monstros em cima, heróis embaixo */
+.cel .cmb:is(.varios,.lotada,.doChefao,:has(.herois:not(.n1))) .ringue{flex-direction:column-reverse;gap:9px}
+.cel .cmb:is(.varios,.lotada,.doChefao,:has(.herois:not(.n1))) .ringue>.lado{flex:1 1 0}
+.cel .hinfo{font-size:15px;margin-bottom:5px;padding:0 10px 1px}.cel .heroi .fz{font-size:19px}
+.cel .heq{display:flex;top:6px;left:6px;gap:3px}.cel .heq .mi{width:22px;height:22px}
+.cel .cmb .qi{font-size:13.5px;padding:22px 9px 6px}.cel .cmb .qnome{font-size:18px}.cel .cmb .qnv{min-width:28px;height:28px;font-size:16px}.cel .cmb .qtags{font-size:13px;gap:0 8px}
+.cel .cmb .qesp,.cel .cmb .qtx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.14}
+.cel .cmb-lut{max-height:50%;gap:3px}
+.cel .cmb .dica{display:none}
+.cel .cmb-acoes{gap:5px;padding:2px 0 6px;overscroll-behavior:contain}
+.cel .cmb-acoes .estado{flex:1 1 100%;font-size:15px;padding:2px 8px 3px;border-radius:10px}
+.cel .cmb-acoes .barra{position:static;flex:1 1 100%;gap:7px;flex-wrap:wrap}
+.cel .cmb-acoes .barra>button{flex:1 1 0;min-width:112px;height:50px;padding:0 8px;font-size:17px;white-space:nowrap;border-radius:13px}
+.cel .cmb-acoes .barra>button.grande{font-size:20px}
+.cel .cmb-acoes .barra>button small{font-size:12px}
+.cel .cmb-acoes .barra>.tag{flex:1 1 100%;font-size:14px;line-height:1.15;text-align:center;padding:4px 10px;border-radius:10px;background:var(--vidroM)}
+.cel .em-luta #euEquip{display:block}
+
+/* ===== Janelas durante a partida: folha que sobe de baixo ===== */
+.cel #fundo{padding:0}
+.cel body.jogando #fundo{align-items:flex-end}
+.cel body.jogando #caixa{position:relative;width:100%;min-width:0;max-width:none;max-height:calc(100dvh - 54px - var(--st));border-radius:24px 24px 0 0;padding:24px 14px calc(14px + var(--sb));transform:translateY(70px);transition:transform .28s cubic-bezier(.2,.9,.3,1);overscroll-behavior:contain;scrollbar-width:none}
+.cel body.jogando #fundo.on #caixa{transform:none}
+.cel body.jogando #caixa::before{content:"";position:absolute;left:50%;top:9px;width:46px;height:5px;margin-left:-23px;border-radius:3px;background:rgba(255,226,160,.4)}
+.cel #caixa.larga{max-width:none}
+.cel #caixa h2,.cel #caixa h3{font-size:23px;margin:0 0 8px;line-height:1.1}
+.cel #caixa .op{gap:8px;margin-top:12px}
+.cel #caixa .op button,.cel #caixa .op a.botao{min-height:46px;font-size:17px;padding:6px 16px;flex:1 1 auto}
+.cel #caixa .op.col button{min-height:48px;font-size:18px}
+.cel #caixa .sub{font-size:15px;line-height:1.3;margin:6px 0 10px}
+.cel .carta.g{--w:min(236px,36vh)}
+
+/* ===== Antes da partida: páginas inteiras ===== */
+.cel body:not(.jogando) #fundo{align-items:stretch;background:none}
+.cel body:not(.jogando) #caixa{width:100%;height:100%;min-width:0;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;transform:none;transition:none;padding:calc(18px + var(--st)) 16px calc(16px + var(--sb));background:linear-gradient(180deg,rgba(40,22,10,.82),rgba(12,6,2,.94)),var(--wood) 0 0/420px;overscroll-behavior:contain;scrollbar-width:none}
+.cel body:not(.jogando) #caixa:has(.hm){padding:0;background:linear-gradient(180deg,rgba(10,5,2,.5) 0,rgba(10,5,2,0) 14%,rgba(10,5,2,.05) 30%,rgba(10,5,2,.9) 58%,rgba(10,5,2,.97))}
+.cel body:not(.jogando) #fundo{opacity:0;transition:opacity .25s}.cel body:not(.jogando) #fundo.on{opacity:1}
+
+/* ===== Início ===== */
+.cel .hm{min-height:100%;display:flex;flex-direction:column;padding:calc(10px + var(--st)) 16px calc(12px + var(--sb))}
+.cel .hmTopo{display:flex;justify-content:space-between}
+.cel .hmR{width:48px;height:46px;min-height:0;padding:0;border-radius:14px;font-size:22px}
+.cel .hm .logo{font-size:52px!important;letter-spacing:1px;line-height:1;margin:auto 0 10px!important;padding-top:20px}
+.cel .hmCorpo{display:flex;flex-direction:column;gap:10px}
+.cel .hmPerfil{display:flex;gap:8px}
+.cel .hmPerfil input{flex:1;min-width:0;height:48px;font-size:20px;padding:0 14px;border-radius:13px;text-align:left}
+.cel .hmSexo{display:flex;gap:5px}
+.cel .hmSexo button{width:48px;height:48px;min-height:0;padding:0;font:700 24px/1 var(--txtf);border-radius:13px}
+.cel .hmModos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cel .hmModos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:66px;min-width:0;padding:4px 2px;border-radius:14px}
+.cel .hmModos span{font-size:25px;line-height:1.05}.cel .hmModos b{font:400 13.5px/1.05 var(--tit);white-space:nowrap}
+.cel .hmModos button:not(.pri){opacity:.86}
+.cel .hmDesc{margin:-2px 0;text-align:center;font-size:15px;line-height:1.2;color:#f3dfb8;min-height:36px;display:flex;align-items:center;justify-content:center}
+.cel .hmOpc{display:flex;gap:6px;align-items:stretch;justify-content:center;flex-wrap:wrap}
+.cel .hmPasso,.cel .hmChk,.cel .hmDif{display:flex;align-items:center;gap:6px;min-height:46px;padding:0 9px;border-radius:13px;background:rgba(10,5,2,.62);border:2px solid var(--nan);box-shadow:inset 0 0 0 1px rgba(169,122,44,.4);font-size:14.5px;font-weight:700;color:#f3e2c2;white-space:nowrap}
+.cel .hmPasso small,.cel .hmDif small{font-size:13.5px;font-weight:700}
+.cel .hmPasso button{width:34px;height:34px;min-height:0;padding:0;font-size:20px;line-height:1;border-radius:10px}
+.cel .hmPasso b{font:400 21px var(--tit);min-width:16px;text-align:center;color:#ffdf8c}
+.cel .hmDif select{height:34px;font-size:15px;padding:0 6px}
+.cel .hmChk input{width:22px;height:22px;margin:0}
+.cel .hmJogar,.cel .hmOnline{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:18px}
+.cel .hmJogar{height:70px;font-size:34px;margin-top:2px}
+.cel .hmJogar .ico,.cel .hmOnline .ico{margin:0}
+.cel .hmJogar span,.cel .hmOnline span{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+.cel .hmJogar b{font:700 31px/1 var(--tit);letter-spacing:.5px}.cel .hmJogar small{font:700 13px/1.2 var(--txtf);opacity:.9}
+.cel .hmOnline{height:56px;font-size:26px}
+.cel .hmOnline b{font:400 21px/1 var(--tit)}.cel .hmOnline small{font:500 12.5px/1.2 var(--txtf)}
+.cel .hmNav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.cel .hmNav button,.cel .hmNav a.botao{flex:1 1 auto;min-height:40px;padding:0 8px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;text-decoration:none}
+.cel .hm .logo{font-size:45px!important;letter-spacing:0;white-space:nowrap}
+.cel .hmModos .ico{width:30px;height:30px;margin:0}
+.cel .hmOpc{gap:6px}.cel .hmPasso,.cel .hmChk,.cel .hmDif{flex:1 1 auto;justify-content:center;padding:0 7px;font-size:14px}
+.cel .hmPasso button{width:32px;height:32px}
+
+/* páginas: o botão de voltar fica sempre embaixo, perto do dedo */
+.cel body:not(.jogando) #caixa{display:flex;flex-direction:column}
+.cel body:not(.jogando) #caixa>:only-child{flex:1 0 auto;display:flex;flex-direction:column;width:100%;min-width:0}
+.cel body:not(.jogando) #caixa>.op:last-child,.cel body:not(.jogando) #caixa>:only-child>.op:last-child{margin-top:auto;padding:14px 0 calc(16px + var(--sb));margin-bottom:calc(-16px - var(--sb));position:sticky;bottom:calc(-16px - var(--sb));z-index:5;background:linear-gradient(180deg,rgba(14,7,3,0),rgba(14,7,3,.96) 32%)}
+.cel body:not(.jogando) #caixa>h3:first-child,.cel body:not(.jogando) #caixa>:only-child>h3:first-child{font-size:26px;margin-bottom:12px}
+
+/* online */
+.cel #menuOn,.cel #lobby,.cel #trocaNome{width:100%}
+.cel .mo-perfil{gap:8px 10px;padding:10px;margin:0 0 10px}
+.cel .mo-perfil label{font-size:13.5px}.cel .mo-perfil input{width:150px;height:46px;font-size:19px}.cel .mo-perfil select{height:46px;font-size:16px}
+.cel .mo-av{width:46px;height:46px;font-size:21px}
+.cel .mo-conta{flex:1 1 100%;justify-content:center}.cel .mo-conta button{min-height:46px;font-size:17px;padding:0 20px}
+.cel .mo-abas button{min-height:58px;font-size:17px;padding:8px 10px}.cel .mo-abas button small{display:none}
+.cel .mo-card{padding:12px;font-size:16px}.cel .mo-card h4{font:400 19px var(--tit);margin-bottom:8px}
+.cel .mo-centro .pri{min-height:54px;font-size:21px;padding:0 30px}
+.cel .mo-salas{gap:10px}.cel .mo-lista{max-height:30vh}
+.cel .mo-sala button{min-height:42px;padding:0 16px}
+.cel .mo-cod input{flex:1;width:auto;min-width:0;height:46px;font-size:18px}.cel .mo-cod button{flex:none;min-height:46px}
+.cel .mo-campo{font-size:13.5px}.cel .mo-campo input{height:46px;font-size:18px}
+.cel .mo-tipo span{padding:9px 10px;font-size:16px;min-height:52px}.cel .mo-tipo small{font-size:12.5px}
+.cel .mo-card>.pri{min-height:50px;font-size:19px}
+.cel .mo-convite{padding:8px 12px;margin:0 0 10px}.cel .mo-convite button{min-height:44px}
+.cel .mo-mesa{grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.cel .mo-lugar{padding:7px 8px;min-height:54px}.cel .mo-lugar b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cel .mo-lugar small{font-size:12.5px}
+.cel .mo-lugar .mo-av{width:36px;height:36px;font-size:16px}
+.cel .mo-lugar .mini{min-height:30px;font-size:13px}
+.cel #lobby .modos{grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 8px}
+.cel #lobby .modos button{height:62px;padding:4px 2px;justify-content:center}.cel #lobby .modos small{display:none}.cel #lobby .modos b{font-size:13.5px;white-space:nowrap}.cel #lobby .modos .ico{width:28px;height:28px;margin:0}
+.cel .mo-opc{font-size:15px;margin-bottom:10px}.cel .mo-modo{font-size:16px}
+.cel #lobby .op .grande{min-height:58px;font-size:22px}
+.cel .hmModos button:last-child b{font-size:12.5px;letter-spacing:-.2px}
+
+/* folha do meu herói: boneco grande e os lugares de item */
+.cel .meuH .boneco{display:grid;grid-template-columns:132px repeat(3,66px);grid-template-rows:repeat(2,92px) auto;gap:7px;justify-content:center;align-items:center;padding:9px 8px;margin:0 0 8px}
+.cel .meuH .palcoH{grid-column:1;grid-row:1/3;height:100%;align-self:stretch}
+.cel .meuH .palcoH .fig{height:186px;max-width:none;scale:1;width:auto}
+.cel .meuH .slot,.cel .meuH .extras .slot{width:66px;height:92px}.cel .meuH .slot .carta.mini{--w:66px}
+.cel .meuH .slot>span{font-size:12px;letter-spacing:0}
+.cel .meuH .s-cab{grid-column:2;grid-row:1}.cel .meuH .s-arm{grid-column:3;grid-row:1}.cel .meuH .s-pes{grid-column:4;grid-row:1}
+.cel .meuH .s-m1{grid-column:2;grid-row:2}.cel .meuH .s-m2{grid-column:3;grid-row:2}
+.cel .meuH .extras{grid-column:4;grid-row:2;display:flex;flex-direction:row;flex-wrap:nowrap;gap:7px;max-width:none;max-height:none;overflow:visible}
+.cel .meuH .extras:has(.slot:nth-child(2)){grid-column:1/-1;grid-row:3;flex-wrap:wrap;justify-content:center}
+.cel .meuH .rotEq{display:none}
+.cel .meuH .conta{max-width:none;font-size:14px;line-height:1.25;margin:4px 0 8px;color:#f0dcb4}
+.cel .meuH .op-id{justify-content:center;margin:0 0 4px}.cel .meuH .op-id>*{font-size:15px;line-height:26px;padding:1px 9px 1px 6px}
+
+/* registro: pergaminho por cima do palco */
+.cel #log,.cel .log-fechado #log{position:absolute;left:8px;right:8px;top:8px;bottom:8px;width:auto;height:auto;margin:0;z-index:27;border-width:3px;transform:none}
+.cel .log-fechado #log{opacity:0;pointer-events:none;transform:translateY(12px)}
+.cel .logT button{min-width:44px;min-height:38px}
+.cel #logL{font-size:15px}
+
+/* luta: avisos e ofertas em coluna; Lutar e Fugir ficam sempre à vista */
+.cel .cmb-lut{max-height:56%}
+.cel .cmb-acoes{flex-flow:column nowrap;align-items:stretch;justify-content:flex-start;gap:5px;scrollbar-width:none}
+.cel .cmb-acoes>*{flex:none}
+.cel .cmb-acoes .barra{position:sticky;bottom:0;z-index:2;flex:none}
+.cel .cmb-acoes .oferta{font-size:14px;line-height:1.15;padding:5px 8px;gap:5px 7px;border-radius:12px;background:rgba(16,8,3,.9)}
+.cel .cmb-acoes .oferta .mini,.cel .cmb-acoes .oferta select{min-height:36px;font-size:14.5px;padding:2px 11px}
+.cel .cmb-acoes>.oferta.destaque{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;text-align:left;font-size:14px}
+.cel .cmb-acoes>.oferta.destaque .av{width:32px;height:32px}
+.cel .cmb-acoes>.oferta.destaque .contra,.cel .cmb-acoes>.oferta.destaque>small{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0;font-size:13.5px}
+.cel .cmb-acoes .barra .oferta{flex:1 1 100%;justify-content:center}
+.cel .cmb-acoes .oferta .chk{font-size:13px;gap:4px;display:inline-flex;align-items:center}.cel .cmb-acoes .oferta .chk input{width:20px;height:20px;margin:0}
+.cel .cmb-acoes .ultima{flex-wrap:wrap;gap:4px 10px;padding:6px 10px;border-radius:12px}
+.cel .ultima .ucont{font-size:26px;min-width:44px}.cel .ultima .utxt{flex:1;min-width:0;text-align:left;line-height:1.15}.cel .ultima .utxt b{font-size:16px}.cel .ultima .utxt span{font-size:13px;display:block}
+.cel .ultima .ubot{flex:1 1 100%;display:flex;gap:7px;margin:0}.cel .cmb-acoes .ultima .ubot button{flex:1;min-height:46px;font-size:17px;padding:0 8px;white-space:nowrap}
+.cel .ultima .uesp{font-size:14px}
+/* porta já aberta: só a pintura, o nome e o nível */
+.cel .palco .aberta .qesp,.cel .palco .aberta .qtx,.cel .palco .aberta .qfr{display:none}
+.cel .palco .aberta .qi{padding:20px 10px 6px 84px;font-size:13.5px}.cel .palco .aberta .qnome{font-size:17px}.cel .palco .aberta .qtags{font-size:12.5px}
+/* vários heróis: todos em fila, de corpo inteiro */
+.cel .cmb .herois:not(.n1){display:flex;flex-direction:row;align-items:flex-end}
+.cel .cmb .herois:not(.n1) .heroi{height:100%;flex:1 1 0;min-width:0}
+.cel .cmb .herois:not(.n1) .heroi .fig{bottom:22px;height:min(calc(100cqh - 28px),64cqw)}
+.cel .cmb .herois:not(.n1) .hinfo{font-size:13.5px;padding:0 6px 1px;margin-bottom:4px;max-width:calc(100% - 4px);display:flex;align-items:baseline;gap:4px}
+.cel .cmb .herois:not(.n1) .hinfo b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cel .cmb .herois:not(.n1) .fz{font-size:16px}
+.cel .cmb .herois:is(.n5,.n6) .hinfo{font-size:11.5px;padding:0 3px}.cel .cmb .herois:is(.n5,.n6) .fz{font-size:14px}
+.cel .cmb .herois:not(.n1) .heq{display:none}
+
+/* celular deitado: o jogo é em pé */
+.cel.virar #virar{display:flex;position:fixed;inset:0;z-index:200;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;background:#120a05 var(--wood) 0 0/360px}
+.cel.virar #virar i{font-style:normal;font-size:54px;animation:virar 1.8s ease-in-out infinite}
+.cel.virar #virar b{font:400 26px var(--tit);color:#ffdf8c}.cel.virar #virar span{font-size:16px;color:#e0cba4}
+@keyframes virar{0%,20%{transform:rotate(90deg)}60%,100%{transform:none}}
+
+/* 3 adversários ou mais: a placa do modo vira uma faixa em cima */
+.cel #outros:has(.mop:nth-of-type(3)) .modoP{order:-1;flex:1 1 100%;flex-direction:row;align-items:center;justify-content:center;gap:16px;height:28px;padding:0 10px;border-radius:10px}
+.cel #outros:has(.mop:nth-of-type(3)) .mpV{font-size:16px}
+.cel #outros:has(.mop:nth-of-type(3)) .mpL{font-size:14px}
+.cel #outros:has(.mop:nth-of-type(3)) .mpT{font-size:15px}
+
+/* Todos Juntos: a porta do Chefão é uma faixa debaixo da porta comum */
+.cel .portas2{flex:1;min-height:0;width:100%;display:flex;flex-flow:column nowrap;align-items:stretch;gap:6px}
+.cel .portas2 .palco{flex:1;min-height:0}
+.cel .portas2 .bChefe{flex:none;flex-direction:row;align-items:center;text-align:left;gap:10px;min-height:54px;padding:5px 14px 5px 6px}
+.cel .portas2 .bChefe>i{width:72px;height:44px;border-radius:9px}
+.cel .portas2 .bChefe span{align-items:flex-start}
+.cel .portas2 .bChefe b{font-size:17px;white-space:normal;line-height:1.1}
+.cel #acoes button:not(.pri) .longo,.cel #acoes:has(.bChefeA) .longo{display:none}
+.cel #acoes:has(.bChefeA) button.pri{font-size:18px;gap:6px}
+.cel #acoes:has(.bChefeA):has(.bRessus) button.pri{flex-direction:column;gap:1px;font-size:14px}
+.cel #acoes:has(.bChefeA):has(.bRessus) button.pri .ico{width:22px;height:22px}
+
+/* dividir tesouros: cartas que dão para ler, em fileiras, perto do dedo */
+.cel #meio:has(.mesa.partilha) #montes{opacity:0;pointer-events:none}
+.cel .mesa.partilha{justify-content:flex-start;padding:4px 0;scrollbar-width:none}
+.cel .mesa.partilha>:first-child{margin-top:auto}
+.cel .mesa.partilha .carta,.cel .mesa.partilha:has(.itemSlot:nth-child(4)) .carta{--w:84px}
+.cel .mesa.partilha>button{min-height:48px;font-size:19px;padding:0 22px}
+.cel .mesa.partilha .itemSlot .mini{min-height:32px;font-size:13px}
+.cel .mesa.partilha .pverso{width:76px;height:106px}
+
+/* barra de força: os números ficam por fora, com lugar para 3 algarismos */
+.cel .cmb>.cabo{width:calc(100% - 96px)}
+/* VS na linha entre os monstros e os heróis */
+.cel .cmb:is(.varios,.lotada,.doChefao,:has(.herois:not(.n1))) .vs{left:50%;top:50%}
+.cel .cmb:is(.varios,.lotada,.doChefao,:has(.herois:not(.n1))) .ringue:has(.lado.mon>.efeito) .vs{left:calc(100% - 30px)}
+.cel .mesa:has(.portas2) .dica{display:none}
+.cel .portas2 .bChefe b .ico{width:22px;height:22px}
+.cel .palcoF{left:44px}
+/* tela baixa: montes menores */
+@media (max-height:780px){.cel #montes{gap:10px}.cel .monte{width:38px;height:54px}.cel .desc{width:32px;height:45px}.cel .desc .carta.mini{--w:32px}}
+
+/* última chance com pedido de ajuda: a contagem fica em cima e a lista rola */
+.cel .cmb-acoes .barra:has(.oferta){position:static}
+.cel .cmb:has(.ultima):has(.oferta) .cmb-lut{max-height:72%}
+.cel .cmb:has(.ultima):has(.oferta) .ringue{flex:1 1 120px;min-height:120px}
+/* retratos: força e cartas cabem mesmo com dois algarismos */
+.cel .mop{gap:6px;padding:4px}
+.cel .mopA .av{width:38px;height:38px}
+.cel .mopN{gap:5px}
+@media (max-height:780px){
+  /* luta com a mesa inteira numa tela baixa: os retratos de cima dão lugar aos heróis no palco */
+  .cel #outros .mop{max-height:90px;transition:max-height .35s,opacity .3s,padding .35s,box-shadow .35s,transform .15s}
+  .cel #outros:has(.mop:nth-of-type(4)):not(:has(.mop:not(.luta))){gap:0 5px}
+  .cel #outros:has(.mop:nth-of-type(4)):not(:has(.mop:not(.luta))) .mop{max-height:0;opacity:0;padding-top:0;padding-bottom:0;border-width:0;box-shadow:none;overflow:hidden;pointer-events:none}
+  .cel .cmb.doChefao .qtx{display:none}
+}
+.cel .cmb:is(.varios,.lotada,.doChefao,:has(.herois:not(.n1))) .vs{top:calc(50% + 15px)}
+.cel .palcoF{left:50px}
+
+/* sala online: um lugar por linha, com a etiqueta do time e o lápis na ponta */
+.cel .mo-mesa{grid-template-columns:1fr;gap:6px}
+.cel .mo-lugar{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto auto;column-gap:9px;row-gap:0;min-height:50px;padding:5px 8px}
+.cel .mo-lugar .mo-av{grid-row:1/3}
+.cel .mo-lugar>b{grid-column:2;grid-row:1;align-self:end}
+.cel .mo-lugar>small{grid-column:2;grid-row:2;align-self:start}
+.cel .mo-lugar>small:empty{display:none}
+.cel .mo-lugar>b:has(+small:empty),.cel .mo-lugar.bot>b{grid-row:1/3;align-self:center}
+.cel .mo-lugar>.tmE{grid-column:3;grid-row:1/3;min-height:34px}
+.cel .mo-lugar>.mo-lapis{grid-column:4;grid-row:1/3;width:42px;min-height:38px;margin:0;padding:0;font-size:17px}
+.cel .mo-lapis span{display:none}
+.cel #lobby .op .grande{flex:1 1 100%}
+.cel .mo-lugar.bot>small{grid-column:3/5;grid-row:1/3;align-self:center;display:flex;align-items:center;gap:6px}
+.cel .mo-lugar.bot>small .mini{min-height:34px;font-size:13px;padding:1px 10px}
+.cel .mo-lugar.vazio:not(.mo-add){display:none}
+.cel .mo-lugar.mo-add{min-height:46px}
+/* minha vez sem botão grande (doar cartas): o aviso ocupa o lugar dele */
+.cel #acoes .vezDe.eu{justify-content:center;padding:0 12px}
+
+/* chat online: botão na barra de cima, ao lado do registro; a conversa abre de ponta a ponta */
+.cel #mChat{top:calc(var(--st) + 5px);right:58px}
+.cel #mChatBt{min-width:42px;height:38px;border-radius:12px}
+.cel #mChatP{width:384px;height:min(400px,52vh);margin-right:-50px}
+.cel #mChatT{margin-right:-50px}
+.cel body:has(#mChat.on) #placaSala{margin-right:50px}
+.cel body:has(#mChat.on) #narrador{right:108px}
+.cel body:not(.jogando) #mChat{right:10px}
+.cel body:not(.jogando) #mChatP,.cel body:not(.jogando) #mChatT{margin-right:-2px}
+.cel #mChatL{font-size:15px}
+.cel #mChatR button{min-height:36px;font-size:15px;padding:3px 11px}
+.cel #mChatF input{height:44px;font-size:16px}.cel #mChatF button{min-height:44px;min-width:52px}
+
+/* quem agiu aparece numa faixa só, no alto do palco (sem o balão debaixo do retrato) */
+.cel .balao{display:none}

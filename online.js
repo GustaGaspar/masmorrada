@@ -423,7 +423,7 @@ function desenharSala() {
   // nas duplas, a etiqueta do lugar troca de dupla (a sua, ou qualquer uma se você é o anfitrião)
   const fita = k => tms[k] == null ? '' : `<button class="mini tmE tm${tms[k]}" ${k === eu.uid || ON.host ? `onclick="trocarTime('${esc(k)}')" title="Trocar de time"` : 'disabled'}><i></i>${corT(tms[k])}</button>`;
   const vaga = (ic, nome, tag, cls, bt) => `<div class="mo-lugar ${cls || ''}"><span class="mo-av">${ic}</span><b>${nome}</b><small>${tag || ''}</small>${bt || ''}</div>`;
-  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(nomeSala(u)), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : ''), fita(u) + ((u === eu.uid || ON.host) && !s.rapida ? `<button class="mini mo-lapis" onclick="trocarNome('${esc(u)}')" title="Trocar nome">✏️ Trocar nome</button>` : '')));
+  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(nomeSala(u)), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : ''), fita(u) + ((u === eu.uid || ON.host) && !s.rapida ? `<button class="mini mo-lapis" onclick="trocarNome('${esc(u)}')" title="Trocar nome">✏️<span> Trocar nome</span></button>` : '')));
   if (s.rapida) {
     const total = 1 + (s.esperam || 0);
     abrir(`<div id="lobby"><h3>⚡ Partida rápida</h3><p class="sub"><span class="mo-gira">⚔️</span> Preparando a mesa… ${on} de ${total}</p>
@@ -436,14 +436,16 @@ function desenharSala() {
   // o anfitrião escolhe o modo; os outros só veem
   const escolha = ON.host ? `${botoesModo(opc.modo, 'modoSala')}<div class="mo-opc">${opc.modo === 'coop' ? `<label>Dificuldade <select onchange="mudarOpc('dif',this.value)">${Object.entries(DIF_NOME).map(([k, v]) => `<option value="${k}" ${k === opc.dif ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}<label class="chk"><input type="checkbox" ${opc.curta ? 'checked' : ''} onchange="mudarOpc('curta',this.checked)"> Partida curta (${txtCurta(opc.modo)})</label></div>`
     : `<p class="mo-modo"><b>${M[0]} ${M[1]}</b>${opc.modo === 'coop' ? ' · ' + DIF_NOME[opc.dif] : ''}${opc.curta ? ' · partida curta' : ''}<br><small>${M[2]}${tam ? ' Toque na sua etiqueta para trocar de time.' : ''}</small></p>`;
+  // no celular o botão de iniciar fica no rodapé, sempre à vista
+  const noCel = !!(window.Movel && Movel.on), bIniciar = `<button class="pri grande" ${falta ? 'disabled' : ''} onclick="iniciarOnline()">⚔️ Iniciar partida</button>`;
   abrir(`<div id="lobby"><h3>${esc(s.nome || 'Sala ' + ON.cod)}</h3>
   <div class="mo-convite"><div><small>${s.pub ? '🌍 sala pública' : '🔒 sala privada'} · código</small><b class="mo-codigo">${ON.cod}</b></div>
   <button onclick="copiarLink('${esc(link)}',this)">📋 Copiar convite</button></div>
   ${escolha}
   <div class="mo-mesa">${pessoas.join('')}${Array.from({ length: bots }, (_, i) => vaga('🤖', 'Bot', fita('b' + i) + (ON.host ? `<button class="mini" onclick="ON.ref.child('bots').set(${bots - 1})">tirar</button>` : ''), 'bot')).join('')}
   ${cheio ? '' : ON.host ? `<button class="mo-lugar vazio mo-add" onclick="ON.ref.child('bots').set(${bots + 1})"><span class="mo-av">+</span><b>Pôr bot</b><small>vaga livre</small></button>` + vaga('', 'vaga livre', '', 'vazio').repeat(Math.max(0, 5 - lug.length - bots)) : vaga('', 'vaga livre', '', 'vazio').repeat(6 - lug.length - bots)}</div>
-  ${ON.host ? `<div class="op"><button class="pri grande" ${falta ? 'disabled' : ''} onclick="iniciarOnline()">⚔️ Iniciar partida</button></div>${falta ? `<p class="sub">${falta}</p>` : ''}` : '<p class="sub"><span class="mo-gira">⏳</span> Esperando o anfitrião iniciar…</p>'}
-  <div class="op"><button onclick="telaMenu()">⚙️ Configurações</button><button onclick="sairOnline()">Sair da sala</button></div></div>`);
+  ${ON.host ? `${noCel ? '' : `<div class="op">${bIniciar}</div>`}${falta ? `<p class="sub">${falta}</p>` : ''}` : '<p class="sub"><span class="mo-gira">⏳</span> Esperando o anfitrião iniciar…</p>'}
+  <div class="op">${noCel && ON.host ? bIniciar : ''}<button onclick="telaMenu()">⚙️ Configurações</button><button onclick="sairOnline()">Sair da sala</button></div></div>`);
 }
 function copiarLink(t, b) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.innerHTML = ic('✔ Copiado!'); setTimeout(() => { if (b.isConnected) b.innerHTML = ic('📋 Copiar convite'); }, 1800); }, () => prompt('Copie o link:', t)); }
 function iniciarOnline() {

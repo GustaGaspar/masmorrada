@@ -443,6 +443,7 @@ function miniItem(k, p) {
   return `<span class="mi ${R.reqOk(p, k) ? '' : 'inativo'}" data-k="${k.id}" title="${esc(k.nome)}${k.bonus ? ' (+' + k.bonus + ')' : ''}">${il ? imgArte(il, 'mii') : `<span class="mie">${k.e}</span>`}${k.bonus ? `<b>+${k.bonus}</b>` : ''}</span>`;
 }
 function htmlOutro(p, i) {
+  if (Movel.on) return Movel.outro(p, i);
   const c = E.combate, luta = c && R.emCombate(E, i), vez = i === E.vez && !E.fim;
   const ids = [...p.classes, ...p.racas].map(k => `<span>${mini(k)} ${esc(k.nome)}</span>`).join('') || (p.super || p.mestico ? '' : '<span class="vazio">sem classe nem raça</span>');
   const n = p.mao.length, nl = Math.min(n, 7);
@@ -523,15 +524,16 @@ function htmlMesa(m) {
   const p = E.jog[E.vez], ab = E.aberta && E.aberta.c;
   const vazia = '<div class="portao"><i class="pGrande"></i></div>';
   const livre = coop() && R.chefeLivre(E), bChefe = livre && !E.chefeJa ? `<button class="bChefe" onclick="abrirChefe()"><i style="background-image:${urlsDe(E.chefe)}"></i><span><b>👑 Enfrentar ${esc(E.chefe.nome)}</b><small>turma ${R.forcaTurma(E)} × ${R.forcaChefe(E)} Chefão</small></span></button>` : '';
-  const carta = E.vez === m && E.fase === 'inicio' && !E.fim ? `<button class="portao clic ${livre && E.chefeJa ? 'chefao' : ''}" title="Abrir a porta" onclick="executar({t:'porta'})"><i class="pGrande"></i><i class="pLuzB"></i><span>${livre && E.chefeJa ? '👑 Chefão' : 'Abrir'}</span></button>`
+  let carta = E.vez === m && E.fase === 'inicio' && !E.fim ? `<button class="portao clic ${livre && E.chefeJa ? 'chefao' : ''}" title="Abrir a porta" onclick="executar({t:'porta'})"><i class="pGrande"></i><i class="pLuzB"></i><span>${livre && E.chefeJa ? '👑 Chefão' : 'Abrir'}</span></button>`
     : ab ? `<div class="aberta">${quadroHTML(ab, { cls: 'clic', extra: `onclick="verCartaId('${ab.id}')"` })}<small>Última porta aberta</small></div>` : vazia;
   if (E.partilha) return htmlPartilha(m);
+  if (Movel.on) carta = Movel.palco(carta);
   // porta comum e porta do Chefão lado a lado
   if (bChefe && E.vez === m && E.fase === 'inicio' && !E.fim) return `<div class="mesa"><div class="portas2">${carta}${bChefe}</div><div class="dica grande"><span>Sua vez! Abra uma <b>porta comum</b> para a turma ficar mais forte, ou <b>enfrente o Chefão</b>.</span></div></div>`;
   if (E.fim) return `<div class="mesa">${carta}<div class="estado ${E.derrota ? 'ruim' : 'bom'}">${E.derrota ? '☠️' : '🏆'} ${txtVenceu()}</div></div>`;
   if (E.vez !== m) {
     const f = { inicio: 'vai abrir a porta', porta2: 'já abriu a porta', depois: 'está terminando o turno', caridade: 'está doando cartas' }[E.fase] || '';
-    return `<div class="mesa">${carta}<div class="dica grande">${avatarHTML(p, 'p')}<span><b>${esc(p.nome)}</b> ${f}.</span></div></div>`;
+    return `<div class="mesa">${carta}${Movel.on ? '' : `<div class="dica grande">${avatarHTML(p, 'p')}<span><b>${esc(p.nome)}</b> ${f}.</span></div>`}</div>`;
   }
   const temMonstro = E.jog[m].mao.some(k => k.tipo === 'monstro'), temLugar = E.fase !== 'caridade' && E.jog[m].mao.some(k => k.tipo === 'masmorra');
   const dica = {
@@ -909,7 +911,7 @@ function desenharRelogio() {
 function desenharEu(m) {
   const p = E.jog[m], minhaVez = E.vez === m && !E.fim;
   $('eu').classList.toggle('vez', minhaVez);
-  $('euFicha').dataset.solta = 'jog:' + m;
+  if (!Movel.on) $('euFicha').dataset.solta = 'jog:' + m;
   let ac = '';
   if (p.parado && !E.fim) ac += `<span class="tag">🤖 Você ficou parado e um bot está jogando por você.</span><button class="pri" onclick="voltarAJogar()">Voltar a jogar</button>`;
   else if (minhaVez && !E.combate && !E.partilha) { // com tesouros a dividir, nada disto vale
@@ -919,12 +921,13 @@ function desenharEu(m) {
     if (['inicio', 'porta2', 'depois'].includes(E.fase) && !R.naoSobe(E, m, '')) ac += `<button id="bVender" data-solta="vender" onclick="telaVenda()">💰 Vender</button>`;
   }
   const minhas = [...p.classes.map(k => ['classe', k]), ...p.racas.map(k => ['raca', k])];
-  set($('euFicha'), `<div class="fic-top">${avatarHTML(p, 'g')}<div class="nvg grande" data-nv="${m}">${p.nivel}<small>nível</small></div>
+  if (Movel.on) { $('euFicha').removeAttribute('data-solta'); set($('euFicha'), Movel.eu(m, ac)); set($('euEquip'), Movel.equip(p)); }
+  else set($('euFicha'), `<div class="fic-top">${avatarHTML(p, 'g')}<div class="nvg grande" data-nv="${m}">${p.nivel}<small>nível</small></div>
     <div class="fic-nome"><b>${esc(p.nome)}</b>${timeHTML(m)}<div class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)} <small>· fuga ${R.bonusFuga(E, m) < 0 ? '−' : '+'}${Math.abs(R.bonusFuga(E, m))}</small></div></div></div>
     <div class="conta" title="Como sua força é calculada">${esc(contaForca(m))}</div>
     <div class="op-id">${duplaHTML(p)}${minhas.map(([q, k]) => `<span class="clic" onclick="menuIdentidade('${q}','${k.id}')">${mini(k)} ${esc(k.nome)}</span>`).join('') || (p.super || p.mestico ? '' : '<span class="vazio">sem classe nem raça</span>')}${marcasHTML(p)}</div>
     <div class="acoes" id="acoes">${ac}${!E.fim && !E.combate && !E.partilha ? '<button class="bTroca" onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 Trocar</button>' : ''}</div><div class="trocasV">${htmlTrocas(m)}</div>`);
-  set($('euEquip'), htmlBoneco(p));
+  if (!Movel.on) set($('euEquip'), htmlBoneco(p));
   const lim = R.limiteMao(p);
   set($('maoRot'), `<b>Mão ${p.mao.length}/${lim}</b>${p.mao.length > lim ? ' <span class="mal">cartas demais</span>' : ''} <span class="dicaMao">arraste até onde quer jogar</span>`);
   set($('leque'), htmlLeque(m, p));
@@ -1364,7 +1367,7 @@ function textoAcao(a) {
   return '';
 }
 function acender(i, d) {
-  document.querySelectorAll('.op-j.age').forEach(x => { if (x.id !== 'op' + i) x.classList.remove('age'); });
+  document.querySelectorAll('.op-j.age,.mop.age').forEach(x => { if (x.id !== 'op' + i) x.classList.remove('age'); });
   const el = $('op' + i); if (!el) return;
   el.classList.add('age'); clearTimeout(acender.t); acender.t = setTimeout(() => el.classList.remove('age'), d + 300);
 }
@@ -1472,14 +1475,24 @@ addEventListener('pointerdown', e => {
   const el = e.target.closest && e.target.closest('#leque .carta[data-cid]');
   if (!el || !E || (e.pointerType === 'mouse' && e.button !== 0)) return;
   arr = { id: el.dataset.cid, el, x0: e.clientX, y0: e.clientY, pid: e.pointerId, ativo: false };
+  if (Movel.on) Movel.espiar(el);
 });
 addEventListener('pointermove', e => {
   if (!arr || e.pointerId !== arr.pid) return;
-  if (!arr.ativo) { if (Math.hypot(e.clientX - arr.x0, e.clientY - arr.y0) < 10) return; if (!comecarArrasto()) return; }
+  if (!arr.ativo) {
+    if (Math.hypot(e.clientX - arr.x0, e.clientY - arr.y0) < 10) return;
+    // celular: com o dedo na faixa da mão, só troca a carta levantada; sair para cima começa a arrastar
+    if (Movel.on) { const c = Movel.naMao(e.clientX, e.clientY); if (c) { if (c !== arr.el) { arr.el = c; arr.id = c.dataset.cid; Movel.espiar(c); } return; } Movel.espiar(null); }
+    if (!comecarArrasto()) return;
+  }
   moverFantasma(e.clientX, e.clientY);
 });
-addEventListener('pointerup', e => { if (!arr || e.pointerId !== arr.pid) return; const a = arr; arr = null; if (a.ativo) soltar(a, e.clientX, e.clientY); });
-addEventListener('pointercancel', () => { if (arr && arr.ativo) devolver(arr); arr = null; });
+addEventListener('pointerup', e => {
+  if (!arr || e.pointerId !== arr.pid) return; const a = arr; arr = null;
+  if (a.ativo) soltar(a, e.clientX, e.clientY);
+  else if (Movel.on) { Movel.espiar(null); acabouArrasto = Date.now(); menuMao(a.id); }
+});
+addEventListener('pointercancel', () => { if (arr && arr.ativo) devolver(arr); arr = null; if (Movel.on) Movel.espiar(null); });
 addEventListener('click', e => {
   const el = e.target.closest && e.target.closest('#leque .carta[data-cid]');
   if (el && Date.now() - acabouArrasto > 150) menuMao(el.dataset.cid);
@@ -1586,7 +1599,7 @@ const TUTO = [
   { k: 'ultima', alvo: '#ultima', se: (m) => E.combate && E.combate.janela && !R.emCombate(E, m) && !R.aliados(E, m, E.combate.quem), txt: 'Última chance: alguém vai vencer. <b>Atrapalhar!</b> joga cartas contra ele; você também pode <b>oferecer ajuda</b> ou deixar passar.' },
   { k: 'entrar', alvo: '.barra', se: (m) => E.combate && !R.emCombate(E, m) && !E.combate.janela && R.aliados(E, m, E.combate.quem), txt: 'Seu aliado está lutando. Toque em <b>Entrar na luta</b> para somar a sua força (é de graça), ou arraste poções até os heróis.' },
   { k: 'ajudar', alvo: '.barra', se: (m) => E.combate && !R.emCombate(E, m) && !E.combate.janela && !R.emTime(E), txt: 'Outro jogador está lutando. Ofereça <b>ajuda</b> em troca de tesouros, ou arraste cartas até o monstro para atrapalhar.' },
-  { k: 'equipar', alvo: '#euEquip', se: (m, p) => !R.emCombate(E, m) && p.mao.some(k => k.tipo === 'item' && !R.podeEquipar(p, k)), txt: 'Itens dão força. <b>Arraste</b> um item da mão até o seu boneco (ou toque no item e escolha Equipar).' },
+  { k: 'equipar', alvo: '#euEquip', se: (m, p) => !R.emCombate(E, m) && p.mao.some(k => k.tipo === 'item' && !R.podeEquipar(p, k)), txt: Movel.on ? 'Itens dão força. <b>Toque</b> num item da mão e escolha <b>Equipar</b>. Seus itens ficam na mochila, aqui ao lado.' : 'Itens dão força. <b>Arraste</b> um item da mão até o seu boneco (ou toque no item e escolha Equipar).' },
   { k: 'porta2', alvo: '#acoes', se: (m) => E.vez === m && E.fase === 'porta2' && !E.combate, txt: 'Nenhum monstro? <b>Saqueie a sala</b> para pegar uma carta, ou arraste um monstro da mão até a mesa para procurar encrenca.' },
   { k: 'vender', alvo: '#bVender', pos: '#acoes', se: (m, p) => E.vez === m && !E.combate && !R.naoSobe(E, m, '') && R.totalVenda(p, [...p.mao, ...p.equip].filter(k => k.valor > 0)) >= 1000, txt: 'Seus itens somam 1000 de ouro: <b>venda</b> para subir 1 nível.' },
   { k: 'caridade', alvo: '#leque', se: (m) => E.vez === m && E.fase === 'caridade', txt: 'Cartas demais! Toque nas cartas (ou arraste para o descarte) para <b>doar</b> a quem tem menos cartas na mão.' },
@@ -1888,6 +1901,7 @@ function telaInicio() {
   const nome = localStorage.getItem('masmorrada.nome') || 'Você', sx = localStorage.getItem('masmorrada.sexo') || 'm', curta = localStorage.getItem('masmorrada.curta') === '1';
   // duplas: 4 ou 6 na mesa, então 3 ou 5 bots; trio: sempre 6 na mesa
   const modo = modoGuardado(), dif = guardado('dif', 'normal'), opBots = modo === 'trio' ? [5] : modo === 'duplas' ? [3, 5] : [1, 2, 3, 4, 5], nb = opBots.includes(+guardado('bots', 3)) ? +guardado('bots', 3) : opBots.includes(3) ? 3 : 5;
+  if (Movel.on) { abrir(Movel.inicio({ nome, sx, curta, modo, dif, opBots, nb })); return; }
   abrir(`<div class="inicio"><h2 class="logo">MASMORRADA</h2><p class="sub">Uma masmorra cheia de monstros ridículos. Arrume equipamento, encare o que sair de cada porta, fuja quando precisar e seja o primeiro a chegar ao nível máximo.</p>
   ${botoesModo(modo, 'escolherModo')}
   <div class="form"><label>Seu nome <input id="nNome" value="${esc(nome)}" maxlength="14" size="12"></label>
