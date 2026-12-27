@@ -410,3 +410,10 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 .leve body.jogando #capa{visibility:hidden;transition:opacity .6s,visibility 0s .6s}
 .leve #leque .carta,.leve .mop,.leve .quadro{contain:layout style}
 .leve .cDentro{filter:none;opacity:.1}
+
+/* avisos pequenos no alto do palco e botão de chamar */
+.cel #notas{left:8px;right:8px;top:calc(var(--st) + 178px);bottom:auto;max-width:none;align-items:center}
+.cel .nota{font-size:15px;transform:translateY(-10px)}.cel .nota.on{transform:none}
+.cel body:has(#fundo.on) #notas{top:calc(var(--st) + 64px)}
+.cel #chama{top:calc(var(--st) + 8px);width:max-content;font-size:16px}
+.cel .miniC .carta{--w:74px}

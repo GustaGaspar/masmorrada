@@ -128,7 +128,7 @@ function cenaMaldicao(x, atraso) {
   const quem = x.todos ? (x.de === -2 ? 'A Masmorra amaldiçoou a mesa toda' : x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e amaldiçoou a mesa toda` : `${mai(nm(x.de))} amaldiçoou a mesa toda`) : x.de === -2 ? `A Masmorra amaldiçoou ${nm(x.alvo)}` : x.de < 0 ? `${mai(nm(x.alvo))} abriu a porta e caiu numa maldição` : x.de === x.alvo ? `${mai(nm(x.de))} jogou a maldição em si` : `${mai(nm(x.de))} amaldiçoou ${nm(x.alvo)}`;
   const html = `<div class="malQ">${cartaHTML(x.k, 'g')}<div class="malT"><small>🔮 Maldição!</small><b>${quem}</b><p><i>O que ela faz</i>${esc(x.k.txt)}</p>${orc ? `<div class="orcD"><div class="dpalco"><div class="cubo3d"></div></div><span><b>👊 Casca grossa de Orc</b><em>Com 5 ou 6, a maldição não faz nada…</em></span></div>` : ''}<p class="malR"><i>O que aconteceu</i>${resto.map(l => esc(l.replace(/^[^\p{L}\p{N}]+/u, ''))).join('<br>') || 'Nada mudou.'}</p></div>${figHTML(p, x.alvo, 'malF')}</div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
   const pend = { quando: Date.now() + atraso, fn: () => {
-    malPend.delete(pend); if (!E) return; som('maldicao', 'ruim'); if (x.alvo === m || x.todos) { tremor(); vibrar([120, 60, 120, 60, 260]); }
+    if (esperaLer()) return; malPend.delete(pend); if (!E) return; som('maldicao', 'ruim'); if (x.alvo === m || x.todos) { tremor(); vibrar([120, 60, 120, 60, 260]); }
     const el = document.createElement('div'); el.className = 'malG'; el.innerHTML = ic(html); document.body.appendChild(el);
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' });
     const c = el.querySelector('.carta'); if (c && !CALMO.matches) c.animate([{ transform: 'rotateY(180deg) scale(.4)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 700, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' });
@@ -153,7 +153,7 @@ function cenaMostrar(x, atraso) {
   const T = 5000 * Math.max(.75, Math.min(1.4, fator())), minha = x.j === meu(), p = E.jog[x.j];
   const html = `<div class="malQ">${figHTML(p, x.j, 'malF')}<div class="mosC">${cartaHTML(x.c, 'g')}${versoHTML(ehTes(x.c) ? 'tes' : 'porta')}</div><div class="malT"><small>👁️ Olha só!</small><b>${minha ? 'Você está mostrando a carta' : `${esc(p.nome)} está mostrando a carta`}${x.para == null ? '' : minha ? ` só para ${esc(E.jog[x.para].nome)}` : ' só para você'}</b><strong>${esc(x.c.nome)}</strong></div></div><em>Toque para pular</em><span class="malBarra"><i></i></span>`;
   const pend = { quando: Date.now() + atraso, fn: () => {
-    malPend.delete(pend); if (!E) return; som('carta');
+    if (esperaLer()) return; malPend.delete(pend); if (!E) return; som('carta');
     const el = document.createElement('div'); el.className = 'malG mosG'; el.innerHTML = ic(html); document.body.appendChild(el);
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' });
     const c = el.querySelector('.carta'), v = el.querySelector('.verso');
@@ -207,7 +207,7 @@ function comentar(txt, espera = 0) {
 }
 function falaBot(i, s, espera = 1100) {
   const p = E.jog[i]; if (!p || !p.bot || i === meu() || Math.random() < .35) return;
-  const t = Sabor.falar(R.personalidade(p), s); if (t) setTimeout(() => { if (E && E.jog[i]) balao(i, '“' + t + '”', 2400); }, espera);
+  const t = Sabor.falar(R.personalidade(p), s); if (t) setTimeout(() => { if (E && E.jog[i] && !lendo() && anim !== 'minimas') balao(i, '“' + t + '”', 2400); }, espera);
 }
 
 // ===== Contas da partida (para os prêmios) =====
@@ -265,6 +265,8 @@ function clima(ev, m) {
   }
   function trair(i) { c_(i).traiu++; diz('traicao', { p: nm(i) }, 4); falaBot(i, 'traiu', 2000); if (i === m) conquista('traicoes', 1); }
   ev.niv.forEach(([i, d]) => { if (d > 0) setTimeout(() => reagir(i, 'feliz'), 200); else if (ruimEm < 0) reagir(i, 'dor'); if (d > 0 && !E.modo && E.jog[i].nivel === meta() - 1) diz('quase', { p: nm(i) }, 7); });
+  // cena da derrota: durante a leitura ou com animações mínimas, só a minha
+  const verRuim = j => j === m || (!ev.quieto && anim !== 'minimas'); if (ruimEm >= 0 && !verRuim(ruimEm)) ruimEm = -2; if (fum && !verRuim(fum.i)) fum = null;
   if (ruimEm >= 0) { const l = ev.linhas.find(t => t.startsWith(mal.nome + ': ')); cenaRuim(ruimEm, mal, l ? l.slice(mal.nome.length + 2) : mal.txt || '', ev.dado ? 700 : 200); }
   if (fum) cenaFumaca(fum.i, fum.mon, fum.nome, 150);
   if (ev.dano && ruimEm < 0) vibrar(120);

@@ -233,11 +233,17 @@ function aviso(t) { const el = $('aviso'); el.innerHTML = ic(esc(t[0].toUpperCas
 
 // laço do anfitrião: tempo da última chance e jogadas dos bots (uma por vez, com tempo para ver)
 let botPend = null;
-const ocioso = () => !fila.length && Date.now() >= mostrandoAte;
+const ocioso = () => (!fila.length && Date.now() >= mostrandoAte) || (naSala() && segurando());
+let pausaEm = 0;
 function passo() {
   if (E && !E.fim) levarAura();
   if (!E || E.fim || !souHost() || (typeof semRede === 'function' && semRede())) { desenharRelogio(); return; }
-  const agora = horaJogo(); let mudou = R.tique(E, agora);
+  const agora = horaJogo();
+  // contra os bots o jogo espera a leitura, e os prazos esperam junto
+  if (segurando() && !naSala()) { pausaEm = pausaEm || agora; return; }
+  const parou = pausaEm ? agora - pausaEm : 0; pausaEm = 0;
+  if (parou && E.combate) { if (E.combate.janela) E.combate.janela.ate += parou; if (E.combate.votoAte) E.combate.votoAte += parou; }
+  let mudou = R.tique(E, agora) || parou > 0;
   if (typeof ON !== 'undefined' && ON && E.vel !== vel) { E.vel = vel; mudou = true; }
   const c = E.combate;
   // última chance: mais tempo para quem está lendo
@@ -264,11 +270,11 @@ function passo() {
   if (botPend && botPend.fase === 0 && ocioso() && agora >= proxBot) {
     const a = botPend.a;
     if (validarBot(a)) botPend = null;
-    else { botPend.fase = 1; botPend.ate = agora + 600 * fator(); anteciparBot(a); }
+    else { botPend.fase = 1; botPend.ate = agora + (anteciparBot(a) ? 250 : 600) * fator(); }
   }
   if (botPend && botPend.fase === 1 && agora >= botPend.ate) {
     const a = botPend.a; botPend = null;
-    if (!R.aplicar(E, a, horaJogo())) { mudou = true; proxBot = horaJogo() + 350 * fator(); }
+    if (!R.aplicar(E, a, horaJogo())) { mudou = true; proxBot = horaJogo() + 350 * fator() + (segurando() ? 2500 : 0); }
   }
   if (R.tique(E, agora)) mudou = true;
   if (mudou) desenhar(); else desenharRelogio();
@@ -336,6 +342,7 @@ setInterval(() => {
 }, 1000);
 function validarBot(a) { try { return R.aplicar(JSON.parse(JSON.stringify(E)), a, horaJogo()) || ''; } catch (e) { return 'erro'; } }
 setInterval(passo, 250);
+setInterval(vigiaLer, 200);
 
 // ===== Fila de apresentação: cada mudança aparece uma de cada vez =====
 const fila = []; let mostrandoAte = 0, tFila = 0, ultimoTxtFila = '', minhaJogada = 0;
@@ -366,10 +373,12 @@ function tocarFila() {
   if (iu >= 0) fila.forEach((x, k) => { if (k < iu) x.rapido = true; });
   else if (Date.now() < mostrandoAte) { tFila = setTimeout(tocarFila, mostrandoAte - Date.now()); return; }
   if (fila.length > 8) fila.splice(0, fila.length - 1); // aba ficou parada: pula para o fim
+  if (esperaLeitura(fila[0])) { tFila = setTimeout(tocarFila, 250); return; }
   // o dado rola por cima da tela antiga; o resultado só aparece quando ele para
   const dn = ant && fila[0].s.dado, resta = rolandoAte - Date.now();
   if (resta > 0) { tFila = setTimeout(tocarFila, resta); return; }
-  if (dn && dn.n !== ant.dado && dn.n !== dadoVisto) {
+  if (dn && dn.n !== ant.dado && dn.n !== dadoVisto && lendo() === 2) dadoVisto = dn.n;
+  else if (dn && dn.n !== ant.dado && dn.n !== dadoVisto) {
     dadoVisto = dn.n; rolarAntes(fila[0].s, dn);
     rolandoAte = mostrandoAte = Date.now() + 1650; tFila = setTimeout(tocarFila, 1650); return;
   }
@@ -403,7 +412,7 @@ function mostrar(it) {
   comV(() => {
     document.body.classList.add('jogando');
     const m = meu(), ev = ant ? eventos(ant, m) : null;
-    if (ev) antesDeTrocar(ev);
+    if (ev) { ev.quieto = lendo() === 2; reduzir(ev, m); antesDeTrocar(ev); }
     set($('outros'), htmlModo(m) + E.jog.map((p, i) => i === m ? '' : htmlOutro(p, i)).join(''));
     document.body.classList.toggle('comModo', !!E.modo); document.body.classList.toggle('mesaCheia', !!E.modo && E.jog.length > 4); document.body.classList.toggle('lutaChefe', !!(E.combate && (E.combate.chefe || R.participantes(E.combate).length > 2)));
     set($('montes'), htmlMontes(m));
@@ -417,7 +426,7 @@ function mostrar(it) {
     $('eu').classList.toggle('some', m < 0);
     if (m >= 0) desenharEu(m);
     atualizarSala(); preverPorta();
-    if (ev) { const cl = clima(ev, m); ev.ruim = cl.ruim; ev.fumaca = cl.fumaca; if (cl.fumaca) ev.jogadas = ev.jogadas.filter(q => q.k.ef !== 'fumaca'); d = duracao(ev, it.meu); depoisDeTrocar(ev, m); d = Math.max(d, ev.malTotal || 0, ev.lanceTotal || 0, ev.cenaTotal || 0); if (!it.meu) apresentar(ev, m, d); }
+    if (ev) { const cl = clima(ev, m); ev.ruim = cl.ruim; ev.fumaca = cl.fumaca; if (cl.fumaca) ev.jogadas = ev.jogadas.filter(q => q.k.ef !== 'fumaca'); d = duracao(ev, it.meu); depoisDeTrocar(ev, m); d = Math.max(d, ev.malTotal || 0, ev.lanceTotal || 0, ev.cenaTotal || 0); if (!it.meu) apresentar(ev, m, d); ev.minis.slice(0, 3).forEach((x, k) => miniCarta(x, k * 260)); }
     ant = foto(m); renovarMenuMon();
     if (arr && arr.ativo) marcarZonas();
     tutorial();
@@ -428,14 +437,17 @@ function mostrar(it) {
 // quanto tempo cada mudança fica na tela antes da próxima
 function duracao(ev, meu_) {
   let d = 0;
+  if (ev.quieto) return 700 * Math.min(1.5, fator());
+  if (ev.pequeno) return meu_ ? 450 * fator() : 900 * fator();
   if (ev.linhas.length) d = 1200;
   if (ev.vez) d = Math.max(d, 1500);
   if (ev.niv.length || ev.dano || ev.maldicao) d = Math.max(d, 2100);
   if (ev.jogadas.length) d = Math.max(d, 1800 + (ev.jogadas.length - 1) * 650);
   if (ev.combateFim) d = Math.max(d, 2500);
-  if (ev.combateNovo) d = Math.max(d, 2600);
-  if (ev.porta) d = Math.max(d, ev.porta.c.tipo === 'monstro' ? 3900 : 3000);
-  if (ev.dado) d = Math.max(d, 2000);
+  if (ev.combateNovo) d = Math.max(d, ev.cenaLuta ? 2600 : 1500);
+  if (ev.porta && !ev.cenaPorta) d = Math.max(d, 1500);
+  else if (ev.porta) d = Math.max(d, ev.porta.c.tipo === 'monstro' ? 3900 : 3000);
+  if (ev.dado) d = Math.max(d, dadoLonge(ev.dado) ? 1300 : 2000);
   if (ev.ruim) d = Math.max(d, 3000);
   if (ev.fumaca) d = Math.max(d, 2900);
   if (ev.linhas.some(l => /^(💔|😈|👑|😴|📜|🏳)/u.test(l))) d = Math.max(d, 2600);
@@ -868,8 +880,10 @@ function desenharPerda() {
   const pronto = P && pv && pv.n0 === P.n0 && Date.now() >= cenaAte && Date.now() >= rolandoAte && !document.querySelector('.malG');
   if (!pronto) { if (el) el.classList.remove('on'); if (!P) perdaK = ''; return; }
   if (!el) { el = document.createElement('div'); el.id = 'perdaG'; document.body.appendChild(el); void el.offsetWidth; }
+  // lendo uma carta: a escolha espera, e o botão piscando avisa
+  if (P.j === meu() && lendo() === 2 && [P.n0, P.j, P.q, (E.perdas || []).length].join() !== perdaK) return el.classList.remove('on');
   const m = meu(), eu_ = P.j === m, p = E.jog[P.j], ress = P === E.ressus, lab = P === E.labir, L = ress || lab ? p.mao : R.opcoesPerda(p, P.q), k = [P.n0, P.j, P.q, (E.perdas || []).length].join();
-  if (k !== perdaK) { perdaK = k; perdaSel = []; ressN = 0; perdaEspia = false; if (eu_) { fechar(); som('alerta', 'vez'); } }
+  if (k !== perdaK) { perdaK = k; perdaSel = []; ressN = 0; perdaEspia = false; if (eu_) som('alerta', 'vez'); }
   perdaSel = perdaSel.filter(id => L.some(x => x.id === id));
   const oq = P.q === 'classe' ? 'a classe que vai perder' : P.q === 'raca' ? 'a raça que vai perder' : 'o item que vai perder';
   const dica = { melhor: 'Estes itens empatam como o seu melhor.', imposto: 'Estes itens empatam no maior valor.', pequeno: 'Só vale item pequeno.', maior: 'Só vale item grande.' }[P.q] || '';
@@ -1131,10 +1145,11 @@ function antesDeTrocar(ev) {
 function depoisDeTrocar(ev, m) {
   const arena = $('arena');
   // porta abrindo e carta voando até a mesa
-  if (ev.porta) ev.espera = cenaPorta(ev.porta.c, { minha: E.vez === m, alvo: () => arena.querySelector('.mon .quadro, .aberta .quadro') });
+  if (ev.porta && !ev.cenaPorta) { som('porta'); const q = arena.querySelector('.mon .quadro, .aberta .quadro'); if (q) { voar($('montePorta'), q, { dur: 600, esconder: true }); ev.espera = 650; } }
+  else if (ev.porta) ev.espera = cenaPorta(ev.porta.c, { minha: E.vez === m, alvo: () => arena.querySelector('.mon .quadro, .aberta .quadro') });
   else if (ev.combateNovo) {
     const x = E.combate.monstros[0].carta; ev.jogadas = ev.jogadas.filter(j => j.id !== x.id);
-    ev.espera = cenaPorta(x, { porta: false, minha: E.combate.quem === m, alvo: () => arena.querySelector('.mon .quadro') });
+    if (ev.cenaLuta) ev.espera = cenaPorta(x, { porta: false, minha: E.combate.quem === m, alvo: () => arena.querySelector('.mon .quadro') });
   }
   if (ev.espera) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + ev.espera);
   ev.monsEntraram.forEach(id => { const el = arena.querySelector(`.mon[data-mid="${id}"]`); if (el) el.classList.add('surge'); });
@@ -1224,7 +1239,7 @@ function depoisDeTrocar(ev, m) {
   if (!E.modo) ev.niv.forEach(([i, d]) => { if (d > 0 && E.jog[i].nivel === mt - 1 && !E.fim) { som('alerta'); anunciar(i === m ? '⚠️ Você está no nível ' + (mt - 1) + '!' : `⚠️ ${esc(E.jog[i].nome)} chegou ao nível ${mt - 1}!`, i === m ? 'Falta 1: só derrotando um monstro.' : 'Falta 1 nível para vencer. Atrapalhe!', 'alerta'); } });
   // oferta de ajuda e contraproposta: só o som; elas já aparecem na barra da luta
   if (ev.ofertaNova != null) som('alerta', 'vez');
-  if (ev.trocaNova) { som('alerta', 'vez'); const id = ev.trocaNova.id; setTimeout(() => { if (E && !$('fundo').classList.contains('on')) { calarNarra(); verTroca(id); } }, 400); }
+  if (ev.trocaNova) { som('alerta', 'vez'); const id = ev.trocaNova.id; setTimeout(abrirTroca, 400, id); }
   if (ev.contraNova != null) som('alerta', 'vez');
   if (ev.vez && E.vez === m && !E.fim) setTimeout(() => som('vez'), 350);
   if (ev.fim) {
@@ -1296,25 +1311,28 @@ function destinoCarta(id, i, linhas, m) {
 // conversa de ajuda: fica só na barra da luta e no registro, sem faixa nem balão
 const FALA_AJUDA = / ofereceu ajuda( |\.)| entrou na luta para ajudar | aceitou a ajuda de | dispensou a ajuda de | não vai ajudar\.$| propôs a .+: ajuda por | topou a proposta e vai ajudar | recusou a proposta de |^⌛ A luta mudou: /;
 const ACAO_AJUDA = ['ajuda', 'semAjuda', 'aceitar', 'recusar', 'contra', 'aceitarContra', 'recusarContra'];
-// mostra o que aconteceu: painel aceso, faixa no centro, balão e carta jogada em destaque
+// mostra o que aconteceu, uma vez só: a cena conta, ou a faixa, ou o aviso no canto
 function apresentar(ev, m, d) {
   const i = ev.ator, linhas = ev.linhas.filter(l => !/^Vez de/.test(l) && !FALA_AJUDA.test(l) && !/^👁️ /u.test(l));
+  if (ev.quieto) { preBot = null; calarNarra(); linhas.slice(0, 3).forEach(notaLinha); return; }
   if (i >= 0 && i !== m && linhas.length) {
     acender(i, d);
     // a cena da carta já conta tudo: sem faixa nem balão por cima
-    if (ev.lances.length || ev.cenas.length) { preBot = null; calarNarra(); }
+    if (ev.tela || ev.ruim || ev.fumaca) { preBot = null; calarNarra(); }
+    else if (ev.pequeno) { preBot = null; calarNarra(); linhas.slice(0, 3).forEach(notaLinha); }
     // ação simples já anunciada antes: só mantém a faixa, sem repetir a frase
     else if (preBot && preBot.j === i && preBot.simples && Date.now() < preBot.ate) { preBot = null; manterNarra(d); }
     else {
       // até 3 linhas: na fuga que falha, a coisa ruim vem logo depois do dado
-      const txt = linhas.slice(0, 3).map(semIcone);
-      narrar(i, txt.join(' · '), d);
-      balao(i, txt[0].startsWith(E.jog[i].nome) ? txt[0].slice(E.jog[i].nome.length).trim() : txt[0], d);
+      // o dado já mostra a própria frase
+      const txt = linhas.filter(l => !ev.dado || !l.startsWith('🎲')).slice(0, 3).map(semIcone);
+      if (txt.length) narrar(i, txt.join(' · '), d); else calarNarra();
     }
-  } else if (ev.vez && !E.fim && E.vez !== m) narrar(E.vez, `Vez de ${E.jog[E.vez].nome}`, Math.min(d || 1500, 1800));
+  } else if (ev.vez && !E.fim && E.vez !== m && anim !== 'todas') nota(E.vez, `Vez de ${esc(E.jog[E.vez].nome)}`, { t: 'vez' });
+  else if (ev.vez && !E.fim && E.vez !== m) narrar(E.vez, `Vez de ${E.jog[E.vez].nome}`, Math.min(d || 1500, 1800));
   ev.jogadas.forEach((jg, k) => mostrarJogada(jg, k * 700 * Math.min(1, fator())));
 }
-// antes de o bot agir: diz o que ele vai fazer
+// antes de o bot agir: diz o que ele vai fazer; devolve true quando a jogada é pequena e não precisa de aviso
 function anteciparBot(a) {
   if (ACAO_AJUDA.includes(a.t)) { preBot = null; return acender(a.j, 600 * fator() + 1900); }
   const t = textoAcao(a); if (!t) return;
@@ -1322,7 +1340,9 @@ function anteciparBot(a) {
   const k = a.id ? [...E.jog[a.j].mao, ...E.jog[a.j].equip].find(x => x.id === a.id) : null;
   const simples = !['porta', 'saquear', 'lutar', 'fugir', 'fugaUsa', 'fugaAceita', 'encantar', 'serenata', 'ilusao', 'ressuscitar', 'labirinto', 'roubar', 'punhalada'].includes(a.t) && !(a.t === 'jogar' && k && ['maldicao', 'monstro', 'especial'].includes(k.tipo)) && !(k && k.ef);
   preBot = { j: a.j, simples, ate: Date.now() + d + 4000 };
-  acender(a.j, d + 1500); narrar(a.j, `${nome} ${t}`, d + 1500, true); balao(a.j, t, d + 1800);
+  acender(a.j, d + 1500);
+  if (lendo() === 2 || anim === 'minimas' || (simples && anim !== 'todas' && !E.combate)) { preBot = null; return simples; }
+  narrar(a.j, `${nome} ${t}`, d + 1500, true);
 }
 let preBot = null;
 function manterNarra(d) {
@@ -1455,12 +1475,16 @@ function tremor() {
   clearTimeout(tremor.t); tremor.t = setTimeout(() => b.classList.remove('tremor'), 900);
 }
 const filaAn = []; let anOcupado = false;
-function anunciar(tit, sub = '', tipo = '') { filaAn.push([tit, sub, tipo]); if (!anOcupado) proxAn(); }
+// aviso leve, ou qualquer aviso durante a leitura, vai para o canto
+const anNoCanto = tipo => tipo !== 'vit' && (lendo() === 2 || (anim !== 'todas' && tipo === 'bom') || (anim === 'minimas' && tipo !== 'ruim'));
+const anNota = (tit, sub) => nota(-1, `<b>${tit.replace(/<img[^>]*>/, '')}</b> ${sub}`);
+function anunciar(tit, sub = '', tipo = '') { if (anNoCanto(tipo)) return anNota(tit, sub); filaAn.push([tit, sub, tipo]); if (!anOcupado) proxAn(); }
 let palcoAte = 0;
 function proxAn() {
   // espera a carta em destaque sair do centro
   if (Date.now() < palcoAte) { anOcupado = true; return setTimeout(proxAn, palcoAte - Date.now()); }
   const x = filaAn.shift(); if (!x) { anOcupado = false; return; }
+  if (anNoCanto(x[2])) { anNota(x[0], x[1]); return proxAn(); }
   anOcupado = true; const el = $('anuncio'); document.body.classList.add('anunciando');
   el.className = 'an-' + x[2]; el.innerHTML = ic(`<b>${x[0]}</b>${x[1] ? `<span>${x[1]}</span>` : ''}`);
   void el.offsetWidth; el.classList.add('on');
@@ -1479,16 +1503,19 @@ function girarCubo(cubo, v) {
   const [rx, ry] = FACE_GIRO[v] || [0, 0], vx = 2 + (Math.random() * 2 | 0), vy = 2 + (Math.random() * 2 | 0);
   cubo.style.transform = `rotateX(${rx + 360 * vx}deg) rotateY(${ry + 360 * vy}deg) rotateZ(0deg)`;
 }
+// dado que não é meu nem da minha luta: menor e mais curto
+const dadoLonge = d => anim !== 'todas' && d.j !== meu() && !(E.combate && R.emCombate(E, meu()));
 function mostrarDado(d, linha) {
   const el = $('dado'), cubo = $('cubo'), tx = $('dtxt'), p = E.jog[d.j];
+  const longe = dadoLonge(d); el.classList.toggle('longe', longe); const lg = longe ? ' longe' : '';
   som('dado'); clearTimeout(mostrarDado.t); clearTimeout(mostrarDado.f);
   el.className = ''; void el.offsetWidth;
-  el.className = 'on rolando'; tx.textContent = `${p ? p.nome : ''} rola o dado…`;
+  el.className = 'on rolando' + lg; tx.textContent = `${p ? p.nome : ''} rola o dado…`;
   girarCubo(cubo, d.v);
   mostrarDado.f = setTimeout(() => {
-    el.className = 'on ' + (d.ok ? 'ok' : 'nao');
+    el.className = 'on ' + (d.ok ? 'ok' : 'nao') + lg;
     tx.textContent = linha ? linha.replace(/^🎲\s*/, '') : (d.ok ? 'Deu certo!' : 'Não deu!');
-    mostrarDado.t = setTimeout(() => { el.className = ''; }, 1500);
+    mostrarDado.t = setTimeout(() => { el.className = lg; }, longe ? 1200 : 1500);
   }, 1300);
 }
 
@@ -1882,7 +1909,7 @@ function marcarVenda(el) {
 }
 
 let abertoEm = 0;
-function abrir(h) { esconderDesfazer(); $('caixa').classList.remove('larga'); $('caixa').innerHTML = ic(h); $('fundo').classList.add('on'); abertoEm = Date.now(); esconderTuto(); }
+function abrir(h) { if (E && !$('fundo').classList.contains('on')) chamaBase = textoAgora(); esconderDesfazer(); $('caixa').classList.remove('larga'); $('caixa').innerHTML = ic(h); $('fundo').classList.add('on'); abertoEm = Date.now(); esconderTuto(); }
 function fechar() { $('fundo').classList.remove('on'); setTimeout(tutorial, 300); }
 $('fundo').addEventListener('click', e => { if (e.target === $('fundo') && E && Date.now() - abertoEm > 350) fechar(); });
 function alternarSom() { Som.alternar(); telaMenu(); }
@@ -1895,6 +1922,7 @@ function telaMenu() {
   abrir(`<div class="cfg"><h3>⚙️ ${E ? 'Menu' : 'Configurações'}</h3>
   <h4>Velocidade</h4><div class="cfgVel">${Object.entries(VEL).map(([k, v]) => `<button class="${k === va ? 'pri' : ''}" ${conv ? 'disabled' : ''} onclick="mudarVel('${k}');telaMenu()">${v[2]}</button>`).join('')}</div>
   <p class="sub">${conv ? 'Na sala online vale a velocidade do anfitrião.' : on ? 'Você é o anfitrião: vale para todos da sala.' : 'Tempo dos bots, das cenas e dos avisos.'}</p>
+  ${animMenu()}
   <h4>Som</h4>${barra('musica', '🎵 Música', Som.mudo || Som.musicaOff)}${barra('efeitos', '🎺 Efeitos', Som.mudo)}
   <div class="op"><button onclick="alternarMusica()">${Som.musicaOff ? 'Ligar música' : 'Desligar música'}</button><button onclick="alternarSom()">${Som.mudo ? 'Ligar todo o som' : 'Silenciar tudo'}</button>${Celular.botoes()}</div>
     ${E ? `<h4>Partida</h4><div class="op"><button onclick="alternarLog();fechar()">📜 ${log ? 'Esconder registro' : 'Mostrar registro'}</button><button onclick="mostrarRegras()">📖 Regras</button></div>` : ''}

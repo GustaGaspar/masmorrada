@@ -52,7 +52,7 @@ function cenaCarta(x, atraso) {
   const extra = x.tipo === 'dado' ? `<div class="cDado">${'<i></i>'.repeat(6)}</div>` : x.tipo === 'nivel' ? `<b class="cNv">${x.nv}</b>` : x.tipo === 'bau' ? `<div class="cBau">${versoHTML('tes').repeat(Math.min(3, x.n))}</div>` : x.item ? cartaHTML(x.item, 'p') : '';
   const html = ic(`<div class="fumP n${x.mons.length}">${x.k ? cartaHTML(x.k, 'p') : ''}${herois}${extra}${mons}</div><b>${esc(x.tit)}</b><span>${esc(x.sub)}</span><small>Toque para pular</small>`);
   const pend = { quando: Date.now() + atraso, fn: () => {
-    malPend.delete(pend); if (!E) return;
+    if (esperaLer()) return; malPend.delete(pend); if (!E) return;
     const el = document.createElement('div'); el.className = 'fumG cenC c-' + x.tipo; el.style.setProperty('--c', cor); el.innerHTML = html; document.body.appendChild(el);
     const some = el.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .9 }, { opacity: 0 }], { duration: T, fill: 'both' }), nasceu = Date.now(); let foi = false;
     some.onfinish = () => el.remove();

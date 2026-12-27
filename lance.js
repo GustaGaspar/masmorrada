@@ -60,8 +60,8 @@ const alvoLance = x => x.lado === 'mon' ? (x.mid && document.querySelector(`#are
 // toca os lances em sequência e devolve o tempo total
 function tocarLances(L, f, espera, m) {
   if (!L.length) return 0;
-  if (CALMO.matches) { setTimeout(() => L.forEach(x => { const a = alvoLance(x), r = a && a.getBoundingClientRect(); if (r) flutuar(r.left + r.width / 2, r.top + 30, x.txt, x.tom === 'furia' ? 'ouro' : 'sangue'); }), espera); return espera + 900; }
-  const v = Math.max(.75, ritmo()), T = { vem: 420 * v, segura: Math.min(1500, 640 * fator()), bate: 330 * v, reage: 1500 * v }, um = x => x.k ? T.vem + T.segura + T.bate : 200;
+  if (CALMO.matches || L.calmo) { setTimeout(() => L.forEach(x => { const a = alvoLance(x), r = a && a.getBoundingClientRect(); if (r) flutuar(r.left + r.width / 2, r.top + 30, x.txt, x.tom === 'furia' ? 'ouro' : 'sangue'); }), espera); return espera + 900; }
+  const v = Math.max(.75, ritmo()) * (anim === 'todas' ? 1 : .85), T = { vem: 420 * v, segura: Math.min(anim === 'todas' ? 1500 : 1050, 640 * fator()), bate: 330 * v, reage: 1500 * v }, um = x => x.k ? T.vem + T.segura + T.bate : 200;
   let t = espera; const primeiro = espera + um(L[0]);
   segurarLuta(f, primeiro);
   L.forEach(x => {
