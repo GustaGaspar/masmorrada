@@ -356,7 +356,7 @@ body.tremor #meio,body.tremor #eu{animation:treme .45s ease-out}
 .tuto-alvo{animation:alvoT 1.6s ease-in-out infinite}
 @keyframes alvoT{50%{box-shadow:0 0 0 4px rgba(255,224,138,.9),0 0 24px rgba(255,200,80,.8)}}
 /* aviso pequeno */
-#aviso{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:46;background:#7a1d12;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.6);max-width:90vw;text-align:center}
+#aviso{position:fixed;left:50%;top:5px;transform:translateX(-50%);z-index:46;background:#7a1d12;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.6);max-width:90vw;text-align:center}
 #aviso.on{opacity:1}
 /* janela (modal) */
 #fundo{position:fixed;inset:0;background:rgba(5,3,2,.66);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s,z-index 0s .25s;z-index:20;padding:12px}
@@ -508,14 +508,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ouro)}
 }
 
 /* ===== Narração dos bots, carta em destaque, velocidade ===== */
-#narra{position:absolute;left:50%;top:40px;z-index:25;display:flex;align-items:center;gap:10px;max-width:min(680px,86%);padding:7px 18px 7px 8px;border-radius:30px;background:rgba(14,9,5,.94);border:2px solid var(--ouro);box-shadow:0 8px 26px rgba(0,0,0,.75);color:var(--txt);font:600 16px/1.3 var(--txtf);pointer-events:none;opacity:0;transform:translate(-50%,-8px);transition:opacity .25s,transform .25s}
-#narra.on{opacity:1;transform:translate(-50%,0)}
-#narra span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #narra.espera span::after{content:"";display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--ouro);animation:pisca .8s ease-in-out infinite}
 .op-j.age{border-color:#ffe08a;box-shadow:0 0 0 3px rgba(255,224,138,.55),0 0 28px rgba(255,200,80,.75);transform:translateY(-2px)}
-.balao{position:fixed;z-index:33;transform:translate(-50%,0);max-width:220px;padding:7px 12px;border-radius:14px;background:#fff4d6;color:#2b1d10;font:700 14px/1.25 var(--txtf);text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.65);opacity:0;transition:opacity .25s}
-.balao.on{opacity:1}
-.balao::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff4d6}
 .palco{position:fixed;z-index:32;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.85));will-change:transform}
 .palco .carta{--w:min(190px,44vw)}
 .escondida{opacity:0!important}
@@ -523,8 +517,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ouro)}
 @keyframes reap{from{opacity:0}to{opacity:1}}
 #bVel{min-width:40px}
 @media (max-width:700px){
-  #narra{top:30px;max-width:94%;font-size:13px;padding:5px 12px 5px 5px;gap:6px}
-  .balao{font-size:12px;max-width:170px;padding:5px 9px}
+
   .palco .carta{--w:min(150px,42vw)}
 }
 
@@ -535,11 +528,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ouro)}
 .cmb-topo>.combate{margin-top:auto}.cmb-topo>:last-child{margin-bottom:auto}
 .cmb-acoes{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px;border-top:1px solid rgba(240,185,60,.18)}
 .cmb-acoes .oferta.destaque{border-width:2px;font-size:15px;background:rgba(40,28,10,.96)}
-/* narração e anúncio não se cobrem; a dica some enquanto alguém fala */
-body.narrando .mesa .dica.grande{opacity:0;transition:opacity .25s}
 .mesa .dica.grande{transition:opacity .25s}
-body.anunciando #narra{opacity:0}
-#narra span{-webkit-line-clamp:3}
 
 /* telas de notebook (pouca altura) */
 @media (max-height:800px) and (min-width:701px){
@@ -891,9 +880,6 @@ a.botao:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
 .tiOp>button{min-height:48px;font-size:18px;min-width:200px}.tiOp+.tiOp{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,226,160,.2)}
 
 /* ===== Avisos no canto, carta pequena no jogador e botão de chamar durante a leitura ===== */
-#notas{position:fixed;left:22px;bottom:268px;z-index:46;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none;max-width:min(340px,80vw)}
-.nota{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 6px;border-radius:14px;background:rgba(22,11,4,.94);border:2px solid var(--nan);box-shadow:0 0 0 1px var(--fio),0 6px 18px rgba(0,0,0,.6);color:#ffe9bf;font:500 16px/1.25 var(--txtf);opacity:0;transform:translateX(-16px);transition:opacity .28s,transform .28s}
-.nota.on{opacity:1;transform:none}.nota b{color:#ffdf8c}.nota>span:first-child{padding-left:8px}
 .cfgVel.cfgAnim{display:grid;grid-template-columns:repeat(3,1fr)}.cfgAnim button{padding-left:6px;padding-right:6px}
 .miniC{position:fixed;z-index:32;pointer-events:none;will-change:transform}.miniC .carta{--w:92px;box-shadow:0 8px 24px rgba(0,0,0,.8)}
 #dado.longe{transform:translate(-50%,-50%) scale(.72)}
@@ -902,3 +888,19 @@ a.botao:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
 #chama small{flex:none;padding:6px 14px;border-radius:16px;background:#e0a62c;color:#2b1608;font-size:14px;font-weight:800}
 #chama.urg{border-color:#ff9a4a}#chama.on.urg{animation:chama 1.1s ease-in-out infinite}
 @keyframes chama{50%{box-shadow:0 0 0 4px rgba(255,150,60,.55),0 0 30px rgba(255,140,40,.8)}}
+/* todos os recados moram na barra de cima, fora da mesa */
+#faixa{position:fixed;left:236px;right:560px;top:3px;height:40px;z-index:46;display:flex;align-items:center;gap:8px;pointer-events:none}
+@media (max-width:1180px){#faixa{right:500px}}
+@media (max-width:1000px) and (min-width:701px){#faixa,#narrador{left:12px;right:auto;width:calc(100% - 420px)}}
+#notas{position:relative;display:contents}
+#narra,.nota{box-sizing:border-box;flex:0 1 auto;min-width:0;max-height:40px;display:flex;align-items:center;gap:8px;padding:2px 14px 2px 5px;border-radius:12px;background:linear-gradient(180deg,#f7e7c0,#dcbf87);border:2px solid var(--nan);color:#3a2110;font:700 16px/1.1 var(--txtf);opacity:0;transition:opacity .28s}
+#narra:not(.on){position:absolute;left:0;max-width:100%}
+#narra.on,.nota.on{opacity:1}
+#narra .av,.nota .av{flex:none;width:28px;height:28px}
+#narra span,.nota>span:last-child{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nota>span:only-child{padding-left:8px}
+.nota.forte{background:linear-gradient(180deg,#ffd36a,#f09a35);color:#3a1405}
+body.naFaixa #narrador,body:has(#chama.on) #faixa,body:has(#aviso.on) #faixa{opacity:0}
+#faixa{transition:opacity .25s}
+#narrador .av{flex:none;width:26px;height:26px}
+#narra.longa,.nota.longa{font-size:12px;line-height:1.05;padding-top:0;padding-bottom:0}#narra.longa span,.nota.longa>span:last-child{-webkit-line-clamp:3}

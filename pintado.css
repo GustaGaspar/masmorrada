@@ -62,8 +62,7 @@ select,input:not([type=checkbox]):not([type=radio]){font-family:var(--txtf);font
 #anuncio{background:linear-gradient(180deg,rgba(90,54,26,.4),rgba(20,10,4,.7)),var(--wood) 0 0/360px;border:3px solid var(--nan)!important;box-shadow:inset 0 0 0 3px var(--fio),0 20px 60px rgba(0,0,0,.8),0 0 50px rgba(240,185,60,.35)}
 #anuncio b{font-size:34px;text-shadow:0 3px 0 var(--nan)}#anuncio span{font-size:18px}
 #anuncio.an-ruim{box-shadow:inset 0 0 0 3px #d8452c,0 20px 60px rgba(0,0,0,.8),0 0 50px rgba(224,86,63,.6)}#anuncio.an-mal{box-shadow:inset 0 0 0 3px #9b59d6,0 20px 60px rgba(0,0,0,.8),0 0 50px rgba(150,80,220,.6)}
-#narra{background:linear-gradient(180deg,#f7e7c0,#dcbf87);color:#3a2110;border:3px solid var(--nan);border-radius:14px;font-weight:700;font-size:17px}
-.balao{border:2px solid var(--nan);font-size:15.5px}#aviso{border:2px solid var(--nan);font-weight:700;font-size:16px;border-radius:12px}
+#aviso{border:2px solid var(--nan);font-weight:700;font-size:16px;border-radius:12px}
 .dtxt{font-family:var(--tit);font-weight:400;border:2px solid var(--nan);background:var(--painel);font-size:18px}
 #tuto{border:3px solid var(--nan);background:linear-gradient(180deg,#fdf0cd,#e8cf9a);font-size:16px}
 .premio,.conq{border:2px solid var(--nan);box-shadow:inset 0 0 0 1px var(--fio);font-size:15px}.conq.on{border-color:var(--nan);box-shadow:inset 0 0 0 3px #ffcf5a}

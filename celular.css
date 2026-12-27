@@ -79,7 +79,6 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 .cel .palcoF span{margin-top:-10px;z-index:1;padding:0 10px 1px;border-radius:9px;background:var(--vidroM);border:2px solid var(--nan);box-shadow:0 0 0 1px var(--fio);font:400 14px/1.3 var(--tit);white-space:nowrap}
 .cel .mesa .dica.grande{flex:none;width:100%;max-width:none;margin:0;padding:5px 10px;font-size:14.5px;line-height:1.2;border-radius:12px;background:var(--vidroM);min-height:44px}
 .cel .mesa .dica.grande .av{width:30px;height:30px}
-.cel #narra{top:6px;max-width:94%;padding:4px 12px 4px 5px;font-size:14.5px;border-width:2px;z-index:26}
 
 /* ===== Minha área: ações, minha barra e a mão ===== */
 .cel #eu{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ac ac ac" "fi id eq" "mao mao mao";gap:0;padding:0 0 var(--sb);align-items:center;border-top-width:2px}
@@ -377,7 +376,6 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 .cel #mChatF input{height:44px;font-size:16px}.cel #mChatF button{min-height:44px;min-width:52px}
 
 /* quem agiu aparece numa faixa só, no alto do palco (sem o balão debaixo do retrato) */
-.cel .balao{display:none}
 
 /* carta escolhida: o que ela faz agora aparece logo acima dela */
 #jogada{display:none}
@@ -412,8 +410,10 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 .leve .cDentro{filter:none;opacity:.1}
 
 /* avisos pequenos no alto do palco e botão de chamar */
-.cel #notas{left:8px;right:8px;top:calc(var(--st) + 178px);bottom:auto;max-width:none;align-items:center}
-.cel .nota{font-size:15px;transform:translateY(-10px)}.cel .nota.on{transform:none}
-.cel body:has(#fundo.on) #notas{top:calc(var(--st) + 64px)}
 .cel #chama{top:calc(var(--st) + 8px);width:max-content;font-size:16px}
 .cel .miniC .carta{--w:74px}
+.cel #faixa{left:58px;right:58px;top:calc(var(--st) + 3px);height:42px;justify-content:center}
+.cel body:has(#mChat.on) #faixa{right:108px}
+.cel #narra,.cel .nota{max-height:42px;font-size:14px;line-height:1.08;padding:2px 10px 2px 4px;gap:6px}
+.cel #aviso{top:calc(var(--st) + 3px);box-sizing:border-box;width:max-content;max-width:calc(100vw - 116px);min-height:38px;padding:3px 12px;font-size:14px;line-height:1.1;display:flex;align-items:center;justify-content:center}
+.cel #narra.longa,.cel .nota.longa{font-size:11.5px;padding-top:0;padding-bottom:0}

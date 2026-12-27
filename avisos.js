@@ -82,7 +82,7 @@ function vigiaLer() {
   if (!E) { seg = null; segDesde = 0; lia = 0; if ($('chama')) $('chama').classList.remove('on'); limparNotas(); return; }
   const l = lendo();
   if (!l) { segDesde = 0; if (lia) { seg = null; lia = 0; tocarFila(); } }
-  lia = l; pintarChama();
+  lia = l; pintarChama(); andaNotas();
 }
 // proposta de troca abre sozinha só com a tela livre; com carta aberta, o botão chama
 function abrirTroca(id, n = 0) {
@@ -129,24 +129,41 @@ function miniCarta(x, atraso) {
   }, atraso);
 }
 
-// ===== Avisos pequenos no canto =====
-const notas = [];
-function limparNotas() { while (notas.length) tirarNota(notas[0]); }
-function tirarNota(n) { const k = notas.indexOf(n); if (k < 0) return; notas.splice(k, 1); clearTimeout(n.t); n.el.classList.remove('on'); setTimeout(() => n.el.remove(), 300); }
-// g = { t: tipo, n: quantos, varios: texto quando junta }: jogadas seguidas iguais viram um aviso só
+// ===== Recados na barra de cima: nunca cobrem a mesa =====
+const notas = [], pend = [];
+const narraOn = () => $('narra').classList.contains('on');
+// quantos recados cabem lado a lado
+const cabem = () => Math.max(1, Math.min(3, Math.floor($('faixa').clientWidth / 380))) - (narraOn() ? 1 : 0);
+function limparNotas() { pend.length = 0; while (notas.length) tirarNota(notas[0]); }
+function tirarNota(n) {
+  const k = notas.indexOf(n); if (k < 0) return; notas.splice(k, 1); clearTimeout(n.t);
+  Object.assign(n.el.style, { left: n.el.offsetLeft + 'px', width: n.el.offsetWidth + 'px', position: 'absolute' });
+  n.el.classList.remove('on'); setTimeout(() => n.el.remove(), 300); faixaOn();
+}
+const faixaOn = () => document.body.classList.toggle('naFaixa', notas.length > 0 || narraOn());
+const ficaNota = n => { clearTimeout(n.t); n.t = setTimeout(() => tirarNota(n), (n.forte ? 5000 : 3000) + 900 * fator()); };
+// g = { t: tipo, n: quantos, varios: texto quando junta, forte: alerta }: jogadas seguidas iguais viram um recado só
 function nota(i, html, g = {}) {
-  const fica = n => { clearTimeout(n.t); n.t = setTimeout(() => tirarNota(n), 3000 + 900 * fator()); };
-  const v = g.t && notas.find(n => n.i === i && n.g === g.t);
-  if (v) { v.n += g.n || 1; if (g.varios) html = g.varios(v.n); v.el.querySelector('span').innerHTML = ic(html); return fica(v); }
-  let cx = $('notas'); if (!cx) { cx = document.createElement('div'); cx.id = 'notas'; cx.setAttribute('aria-live', 'polite'); document.body.appendChild(cx); }
-  // no computador fica logo acima do meu painel
-  if (!Movel.on) { const t = $('eu').getBoundingClientRect().top; cx.style.bottom = (t > 0 ? innerHeight - t + 14 : 20) + 'px'; }
-  // uma vez de jogar só interessa enquanto é a atual
-  if (g.t === 'vez') notas.filter(n => n.g === 'vez').forEach(tirarNota);
-  while (notas.length >= 3) tirarNota(notas[0]);
-  const el = document.createElement('div'), p = i >= 0 && E && E.jog[i]; el.className = 'nota'; el.innerHTML = `${p ? avatarHTML(p, 'p') : ''}<span>${ic(html)}</span>`;
-  cx.appendChild(el); void el.offsetWidth; el.classList.add('on');
-  const n = { el, i, g: g.t || '', n: g.n || 1 }; notas.push(n); fica(n);
+  const v = g.t && [...notas, ...pend].find(n => n.i === i && n.g === g.t);
+  if (v) { v.n += g.n || 1; v.html = g.varios ? g.varios(v.n) : html; if (v.el) { v.el.querySelector('span:last-child').innerHTML = ic(v.html); caber(v.el); ficaNota(v); } return; }
+  // a vez de jogar só interessa enquanto é a atual
+  if (g.t === 'vez') { notas.filter(n => n.g === 'vez').forEach(tirarNota); const k = pend.findIndex(n => n.g === 'vez'); if (k >= 0) pend.splice(k, 1); }
+  pend.push({ i, html, g: g.t || '', n: g.n || 1, forte: !!g.forte });
+  if (pend.length > 4) pend.splice(Math.max(0, pend.findIndex(n => !n.forte)), 1);
+  andaNotas();
+}
+// texto comprido: letra menor para caber inteiro
+function caber(el) { el.classList.remove('longa'); const s = el.querySelector('span:last-child'); if (s && s.scrollHeight > s.clientHeight + 3) el.classList.add('longa'); }
+// mostra os que estão esperando; cada um fica um tempo mínimo na tela
+function andaNotas() {
+  while (pend.length && !document.querySelector('#chama.on')) {
+    const max = cabem(); if (max < 1) return;
+    if (notas.length >= max) { if (Date.now() - notas[0].em < (notas[0].forte ? 2600 : 1300)) return; tirarNota(notas[0]); continue; }
+    const n = pend.shift(), p = n.i >= 0 && E && E.jog[n.i], el = document.createElement('div');
+    el.className = 'nota' + (n.forte ? ' forte' : ''); el.innerHTML = `${p ? avatarHTML(p, 'p') : ''}<span>${ic(n.html)}</span>`;
+    $('notas').appendChild(el); caber(el); void el.offsetWidth; el.classList.add('on');
+    n.el = el; n.em = Date.now(); notas.push(n); ficaNota(n); faixaOn();
+  }
 }
 function notaLinha(l) {
   const i = acharAtor([l]), p = E.jog[i]; if (!p) return nota(-1, esc(semIcone(l)));

@@ -1347,8 +1347,8 @@ function anteciparBot(a) {
 let preBot = null;
 function manterNarra(d) {
   const el = $('narra'); if (!el) return;
-  el.classList.remove('espera'); el.classList.add('on');
-  clearTimeout(narrar.t); narrar.t = setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('narrando'); }, Math.max(1200, d));
+  el.classList.remove('espera'); el.classList.add('on'); faixaOn();
+  clearTimeout(narrar.t); narrar.t = setTimeout(() => { el.classList.remove('on'); faixaOn(); }, Math.max(1200, d));
 }
 function textoAcao(a) {
   const p = E.jog[a.j], c = E.combate, m = meu();
@@ -1418,20 +1418,16 @@ function narrar(i, txt, d, espera) {
   const el = $('narra'), p = E.jog[i]; if (!el) return;
   el.innerHTML = `${p ? avatarHTML(p, 'p') : ''}<span>${ic(esc(txt))}</span>`;
   el.classList.toggle('espera', !!espera); el.classList.add('on');
-  document.body.classList.add('narrando');
-  clearTimeout(narrar.t); narrar.t = setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('narrando'); }, Math.max(1200, d));
+  while (notas.length > Math.max(0, cabem())) tirarNota(notas[0]);
+  caber(el); faixaOn();
+  clearTimeout(narrar.t); narrar.t = setTimeout(() => { el.classList.remove('on'); faixaOn(); }, Math.max(1200, d));
 }
-function calarNarra() { const el = $('narra'); if (el) el.classList.remove('on'); document.body.classList.remove('narrando'); document.querySelectorAll('.balao').forEach(b => { b.classList.remove('on'); setTimeout(() => b.remove(), 300); }); }
-// balão de fala em cima do painel
+function calarNarra() { $('narra').classList.remove('on'); faixaOn(); }
+// fala de um bot: vai na barra de cima, no lugar do narrador
 function balao(i, txt, d) {
-  if (i === meu()) return;
-  const op = $('op' + i); if (!op || !txt) return;
-  document.querySelectorAll('.balao').forEach(b => b.remove());
-  const r = op.getBoundingClientRect(), b = document.createElement('div');
-  b.className = 'balao'; b.innerHTML = ic(esc(txt));
-  b.style.left = Math.max(110, Math.min(innerWidth - 110, r.left + r.width / 2)) + 'px'; b.style.top = r.bottom - 16 + 'px';
-  $('fx').appendChild(b); void b.offsetWidth; b.classList.add('on');
-  setTimeout(() => { b.classList.remove('on'); setTimeout(() => b.remove(), 300); }, Math.max(1200, d));
+  const el = $('narrador'), p = E.jog[i]; if (i === meu() || !txt || !p || Movel.on || el.classList.contains('on')) return;
+  el.innerHTML = `${avatarHTML(p, 'p')}<span>${ic(esc(txt))}</span>`; el.classList.add('on');
+  clearTimeout(comentar.t); comentar.t = setTimeout(() => el.classList.remove('on'), Math.max(1800, d) + 1200);
 }
 // carta jogada por outro: sai do painel, aparece grande no centro e voa até onde foi parar
 function mostrarJogada(jg, atraso) {
@@ -1475,16 +1471,16 @@ function tremor() {
   clearTimeout(tremor.t); tremor.t = setTimeout(() => b.classList.remove('tremor'), 900);
 }
 const filaAn = []; let anOcupado = false;
-// aviso leve, ou qualquer aviso durante a leitura, vai para o canto
-const anNoCanto = tipo => tipo !== 'vit' && (lendo() === 2 || (anim !== 'todas' && tipo === 'bom') || (anim === 'minimas' && tipo !== 'ruim'));
-const anNota = (tit, sub) => nota(-1, `<b>${tit.replace(/<img[^>]*>/, '')}</b> ${sub}`);
-function anunciar(tit, sub = '', tipo = '') { if (anNoCanto(tipo)) return anNota(tit, sub); filaAn.push([tit, sub, tipo]); if (!anOcupado) proxAn(); }
+// no centro só morte e fim de jogo; o resto, e tudo durante luta ou leitura, vai para a barra de cima
+const anNoCanto = tipo => !(E && E.fim) && (lendo() === 2 || !!(E && E.combate) || !['vit', 'ruim'].includes(tipo) || (anim === 'minimas' && tipo !== 'ruim'));
+const anNota = (tit, sub, tipo) => nota(-1, `<b>${tit.replace(/<img[^>]*>/, '')}</b> ${sub}`, { forte: tipo !== 'bom' });
+function anunciar(tit, sub = '', tipo = '') { if (anNoCanto(tipo)) return anNota(tit, sub, tipo); filaAn.push([tit, sub, tipo]); if (!anOcupado) proxAn(); }
 let palcoAte = 0;
 function proxAn() {
   // espera a carta em destaque sair do centro
   if (Date.now() < palcoAte) { anOcupado = true; return setTimeout(proxAn, palcoAte - Date.now()); }
   const x = filaAn.shift(); if (!x) { anOcupado = false; return; }
-  if (anNoCanto(x[2])) { anNota(x[0], x[1]); return proxAn(); }
+  if (anNoCanto(x[2])) { anNota(...x); return proxAn(); }
   anOcupado = true; const el = $('anuncio'); document.body.classList.add('anunciando');
   el.className = 'an-' + x[2]; el.innerHTML = ic(`<b>${x[0]}</b>${x[1] ? `<span>${x[1]}</span>` : ''}`);
   void el.offsetWidth; el.classList.add('on');
