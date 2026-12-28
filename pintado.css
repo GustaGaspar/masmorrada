@@ -582,3 +582,11 @@ button.apagado{opacity:.6}
 @keyframes heroiSai{25%{transform:translateX(-12%) rotate(-7deg) scaleX(-1);opacity:1}100%{transform:translateX(-95%) rotate(-10deg) scaleX(-1);opacity:0}}
 .heroi.fora .fig{animation:heroiSai .9s ease-in forwards}.heroiSai{position:fixed;z-index:33;pointer-events:none;animation:heroiSai .9s ease-in forwards}
 @media (prefers-reduced-motion:reduce){.heroi.fora .fig{animation:none;opacity:0}}
+/* extras que não cabem: pilha com +N */
+@media (min-width:701px){.extras{max-width:none;overflow:visible}}
+.pilhaE{cursor:pointer}.pilhaE .carta{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:translate .18s}
+.pilhaE.n2 .carta:nth-child(1),.pilhaE.n3 .carta:nth-child(2){translate:4px -4px}.pilhaE.n3 .carta:nth-child(1){translate:8px -8px}
+.pilhaE.n2:hover .carta:nth-child(1),.pilhaE.n3:hover .carta:nth-child(2){translate:7px -7px}.pilhaE.n3:hover .carta:nth-child(1){translate:14px -14px}
+.maisE{position:absolute;right:-7px;bottom:-5px;z-index:2;min-width:26px;padding:1px 5px;border-radius:12px;text-align:center;font:900 16px/22px var(--tit);color:#2a1a00;background:linear-gradient(180deg,#f6cc5a,#d79a22);border:2px solid #3a2208;box-shadow:0 2px 5px rgba(0,0,0,.6);pointer-events:none}
+.heqM{font:900 14px/1 var(--tit);color:#ffe2a0;text-shadow:0 1px 3px #000;text-align:center;align-self:center}
+.escNao{color:var(--sub);white-space:nowrap}.ofEsc{display:flex;justify-content:center;margin:0 0 10px}.ofEsc .chk{display:inline-flex;gap:8px;align-items:center;font-size:16px;cursor:pointer}.ofEsc .chk input{width:22px;height:22px;min-height:0;margin:0}

@@ -621,7 +621,7 @@ function htmlCombate(m) {
   const c = E.combate, H = R.forcaHerois(E), M = R.forcaMonstros(E), v = R.vence(E), part = R.emCombate(E, m), quem = E.jog[c.quem];
   // modos de time: aliado entra de graça; a Masmorra joga antes de qualquer golpe
   const time = R.emTime(E), ali = m >= 0 && R.aliados(E, m, c.quem), espM = c.maldades > 0 && !c.fuga;
-  const her = R.participantes(c).map(j => `<div class="heroi ${R.jaSaiu(c, j) ? 'fora' : ''}" data-k="her${j}">${figHTML(E.jog[j], j)}<div class="hinfo" title="${esc(contaForca(j))}"><b>${esc(E.jog[j].nome)}</b> <span class="fz">${R.jaSaiu(c, j) ? '💨' : R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}</div>${E.jog[j].equip.length ? `<div class="heq">${E.jog[j].equip.slice(0, 7).map(k => miniItem(k, E.jog[j])).join('')}</div>` : ''}</div>`).join('');
+  const her = R.participantes(c).map(j => `<div class="heroi ${R.jaSaiu(c, j) ? 'fora' : ''}" data-k="her${j}">${figHTML(E.jog[j], j)}<div class="hinfo" title="${esc(contaForca(j))}"><b>${esc(E.jog[j].nome)}</b> <span class="fz">${R.jaSaiu(c, j) ? '💨' : R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}</div>${E.jog[j].equip.length ? `<div class="heq">${E.jog[j].equip.slice(0, 7).map(k => miniItem(k, E.jog[j])).join('')}${E.jog[j].equip.length > 7 ? `<b class="heqM">+${E.jog[j].equip.length - 7}</b>` : ''}</div>` : ''}</div>`).join('');
   const dupla = R.bonusDupla(E), efH = [...(c.ef || []).filter(x => x.lado === 'her'), ...(dupla ? [{ rotulo: E.masm.nome, valor: dupla }] : [])], lot = R.bonusLotada(E), efM = [...(c.ef || []).filter(x => x.lado === 'mon'), ...(lot ? [{ rotulo: '😤 Luta lotada', valor: lot }] : [])];
   const efTxt = (L, tot) => L.length ? L.map(x => `${esc(x.rotulo)} ${x.valor > 0 ? '+' : ''}${x.valor}`).join(' · ') : (tot ? `cartas e poderes ${tot > 0 ? '+' : ''}${tot}` : '');
   const eh = efTxt(efH, c.her), em = efTxt(efM, c.mon);
@@ -657,13 +657,13 @@ function htmlCombate(m) {
     }
   } else if (!part && m >= 0 && !c.fuga && !R.participantes(c).slice(1).length) {
     const t = R.tesourosCombate(E), meuEsc = (c.escolhe || {})[m];
-    // caixa de oferta: valor + "eu escolho primeiro" (guarda o que estava marcado)
-    const caixaOferta = (rot, padrao) => R.temRa(E.jog[m], 'draconato') ? `<span class="oferta">🐲 Seu preço de Draconato: <b>${R.precoDragao(E)}</b> ${R.precoDragao(E) === 1 ? 'tesouro' : 'tesouros'} <button class="mini pri" onclick="executar({t:'ajuda',pede:${R.precoDragao(E)}})">Oferecer</button></span>` : `<span class="oferta">🤝 ${rot} <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === padrao ? 'selected' : ''}>${i}</option>`).join('')}</select> ${t === 1 ? 'tesouro' : 'tesouros'}
-      ${t > 1 ? `<label class="chk" title="Na vitória, você vê todos os tesouros e pega os seus antes"><input type="checkbox" id="escPri" ${meuEsc ? 'checked' : ''}> eu escolho primeiro</label>` : ''}
-      <button class="mini pri" onclick="executar({t:'ajuda',pede:+$('pede').value,escolhe:!!($('escPri')&&$('escPri').checked)})">${c.ofertas[m] != null ? 'Pedir' : 'Oferecer'}</button></span>`;
+    // caixa de oferta: valor + "eu escolho primeiro"
+    const caixaOferta = (rot, padrao) => R.temRa(E.jog[m], 'draconato') ? `<span class="oferta" data-k="minhaOf">🐲 Seu preço de Draconato: <b>${R.precoDragao(E)}</b> ${R.precoDragao(E) === 1 ? 'tesouro' : 'tesouros'} ${chkEscolho(R.precoDragao(E), t)}<button class="mini pri" onclick="ofertar(${R.precoDragao(E)})">Oferecer</button></span>` : `<span class="oferta" data-k="minhaOf">🤝 ${rot} <select id="pede">${Array.from({ length: t + 1 }, (_, i) => `<option ${i === padrao ? 'selected' : ''}>${i}</option>`).join('')}</select> ${t === 1 ? 'tesouro' : 'tesouros'}
+      ${chkEscolho(1, t)}
+      <button class="mini pri" onclick="ofertar(+$('pede').value)">${c.ofertas[m] != null ? 'Pedir' : 'Oferecer'}</button></span>`;
     if (contras[m] != null) barra += `<div class="oferta destaque">🤝 ${esc(quem.nome)} quer sua ajuda por <b>${contras[m]} ${contras[m] === 1 ? 'tesouro' : 'tesouros'}</b>${(c.contraEsc || {})[m] ? ` <small>(${esc(quem.nome)} escolhe primeiro)</small>` : ''}
       <button class="mini pri" onclick="executar({t:'aceitarContra'})">Topar</button><button class="mini" onclick="executar({t:'recusarContra'})">Recusar</button></div>` + caixaOferta('ou peça', c.ofertas[m] != null ? Math.min(t, c.ofertas[m]) : Math.ceil(t / 2));
-    else if (c.ofertas[m] != null) barra += `<span class="tag">Você ofereceu ajuda por ${c.ofertas[m]} 💰${meuEsc ? ' (você escolhe primeiro)' : ''}. Esperando resposta…</span>`;
+    else if (c.ofertas[m] != null) barra += `<span class="tag">Você ofereceu ajuda por ${c.ofertas[m]} 💰${meuEsc ? ' (você escolhe primeiro)' : ''}. Esperando resposta…</span>` + (t && !c.janela ? '<button class="mini" onclick="telaOferta()">✏️ Mudar</button>' : '');
     else {
       const caiu = (c.expirou || {})[m] ? '⌛ A luta mudou e a sua oferta de ajuda expirou. ' : '';
       if (caiu && (v || !faltaV.includes(m))) barra += `<span class="tag pergunta">${caiu}Quer oferecer de novo?</span>`;
@@ -796,10 +796,20 @@ function telaRessus() {
   if (nao) return abrir(`<h3>✨ Ressuscitar do descarte</h3><p class="motivo">Agora não dá: ${nao}.</p><p class="sub">Em vez de abrir uma porta nova, o Clérigo pode trazer a carta do topo do descarte, descartando 1 carta da mão.</p><div class="op"><button onclick="fechar()">Fechar</button></div>`);
   telaDescarte({ tit: `✨ Ressuscitar ${esc(x.nome)}`, topo: `<div class="ressT">${cartaHTML(x, 'p clic', `onclick="verCartaId('${x.id}')"`)}<p class="sub">Ela vale como a porta que você abriu: ${x.tipo === 'monstro' ? 'você <b>luta</b> contra ela' : x.tipo === 'maldicao' ? 'a maldição <b>pega em você</b>' : x.tipo === 'masmorra' ? 'todo mundo vai para lá' : 'ela vai para a sua mão'}.</p></div>`, sub: '', rot: ['✨', 'ressuscitar'], acao: { t: 'porta', ress: true, carta: x.id } });
 }
+// "eu escolho primeiro": fica lembrado, para não desmarcar quando a tela muda
+let querEsc = false;
+function marcarEsc(v) { querEsc = v; document.querySelectorAll('.chk.esc input').forEach(x => { x.checked = v; }); }
+// só faz diferença quando sobra tesouro para os dois
+function chkEscolho(pede, t) {
+  if (pede < t) return `<label class="chk esc" data-k="esc" title="Na vitória, você vê todos os tesouros e pega os seus antes"><input type="checkbox" ${querEsc ? 'checked' : ''} onchange="marcarEsc(this.checked)"> eu escolho primeiro</label>`;
+  return t ? `<small class="escNao" data-k="escNao">${t === 1 ? 'só tem 1 tesouro' : 'você leva todos'}</small>` : '';
+}
+function ofertar(pede) { executar({ t: 'ajuda', pede, escolhe: pede > 0 && pede < R.tesourosCombate(E) && querEsc }); }
 function telaOferta() {
   const c = E.combate; if (!c) return; const t = R.tesourosCombate(E), dr = R.temRa(E.jog[meu()], 'draconato') && R.precoDragao(E);
-  if (dr !== false) return abrir(`<h3>🤝 Ajudar ${esc(E.jog[c.quem].nome)}</h3><p class="sub">Draconato não trabalha de graça: você cobra metade dos tesouros mais 1.</p><div class="op">${botao(`Ajudar por ${dr} 💰`, { t: 'ajuda', pede: dr }, 'pri')}<button onclick="fechar()">Cancelar</button></div>`);
-  abrir(`<h3>🤝 Ajudar ${esc(E.jog[c.quem].nome)}</h3><p class="sub">Quantos tesouros você pede se vencerem?</p><div class="op">${Array.from({ length: t + 1 }, (_, n) => botao(n ? n + ' 💰' : 'De graça', { t: 'ajuda', pede: n }, n ? '' : 'pri')).join('')}</div><div class="op"><button onclick="fechar()">Cancelar</button></div>`);
+  const tit = `<h3>🤝 Ajudar ${esc(E.jog[c.quem].nome)}</h3>`, esco = `<div class="ofEsc">${chkEscolho(dr === false ? 1 : dr, t)}</div>`;
+  if (dr !== false) return abrir(`${tit}<p class="sub">Draconato não trabalha de graça: você cobra metade dos tesouros mais 1.</p>${esco}<div class="op"><button class="pri" onclick="ofertar(${dr})">Ajudar por ${dr} 💰</button><button onclick="fechar()">Cancelar</button></div>`);
+  abrir(`${tit}<p class="sub">Quantos tesouros você pede se vencerem?</p>${esco}<div class="op">${Array.from({ length: t + 1 }, (_, n) => `<button class="${n ? '' : 'pri'}" onclick="ofertar(${n})">${n ? n + ' 💰' : 'De graça'}</button>`).join('')}</div><div class="op"><button onclick="fechar()">Cancelar</button></div>`);
 }
 // que dado quem corre precisa contra o monstro
 function dadoPrecisa(j, x) { const n = 5 - R.bonusFuga(E, j, x); return n > 6 ? 'sem chance no dado' : n <= 1 ? 'qualquer dado' : n >= 6 ? 'dado 6' : `dado ${n}+`; }
@@ -972,15 +982,19 @@ function desenharEu(m) {
   set($('leque'), htmlLeque(m, p));
   if (Movel.on) Movel.refazer();
 }
+// itens que não têm lugar fixo no boneco
+const extrasDe = p => { const maos = p.equip.filter(k => k.slot === 'mao' && !k.jeitinho); return [...p.equip.filter(k => !k.slot || k.jeitinho || k.slot === 'montaria' || k.slot === 'capanga'), ...maos.slice(maos[0] && maos[0].maos === 2 ? 1 : 2)]; };
 function htmlBoneco(p) {
   const slot = (cl, rot, k) => `<div class="slot ${cl} ${k ? 'cheio' : ''}">${k ? cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`) : `<span>${rot}</span>`}</div>`;
   // item com Jeitinho não ocupa lugar: vai para os extras
-  const eq = p.equip.filter(k => !k.jeitinho), ach = s => eq.find(k => k.slot === s), maos = eq.filter(k => k.slot === 'mao'), ext = p.equip.filter(k => !k.slot || k.jeitinho || k.slot === 'montaria' || k.slot === 'capanga');
+  const eq = p.equip.filter(k => !k.jeitinho), ach = s => eq.find(k => k.slot === s), maos = eq.filter(k => k.slot === 'mao'), ext = extrasDe(p);
   const m1 = maos[0], duas = m1 && m1.maos === 2, m2 = duas ? null : maos[1];
-  ext.push(...maos.slice(duas ? 1 : 2));
+  // no PC cabem 3: com mais que isso, o terceiro lugar vira uma pilha com +N
+  const pil = !Movel.on && ext.length > 3 ? ext.splice(2) : [];
+  const exc = k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`);
   return `<div class="boneco"><div class="palcoH" onclick="verSkin(${E.jog.indexOf(p)})" title="Ver seu personagem em tamanho grande">${figHTML(p, E.jog.indexOf(p))}<span class="lupaH">🔍</span></div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
     ${duas ? '<div class="slot s-m2 duas"><span>duas mãos</span></div>' : slot('s-m2', 'mão', m2)}${slot('s-pes', 'pés', ach('pes'))}
-    <div class="extras">${ext.map(k => `<div class="slot cheio">${cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`)}</div>`).join('') || '<div class="slot"><span>extras</span></div>'}</div>
+    <div class="extras">${ext.map(k => `<div class="slot cheio">${exc(k)}</div>`).join('') || '<div class="slot"><span>extras</span></div>'}${pil.length ? `<div class="slot cheio pilhaE n${Math.min(3, pil.length)}" onclick="telaExtras()" title="Ver todos os itens extras">${pil.slice(-3).map(k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'))).join('')}<b class="maisE">+${pil.length}</b></div>` : ''}</div>
     <small class="rotEq">equipado</small></div>`;
 }
 // leque: posições calculadas pela largura da área
@@ -1877,6 +1891,10 @@ function menuRoubo(id) {
   abrir(`<h3>Roubar o quê?</h3><p class="sub">Role 4+ para roubar; se falhar, perde 1 nível. A carta escolhida é descartada.</p>
   ${alvos.map(([q, i]) => `<p><b>${esc(q.nome)}</b></p><div class="op">${q.equip.filter(k => !k.grande).map(k => botao(`${mini(k)} ${esc(k.nome)}`, { t: 'roubar', id, alvo: i, item: k.id })).join('')}</div>`).join('') || '<p>Ninguém tem item pequeno.</p>'}
   <div class="op"><button onclick="fechar()">Cancelar</button></div>`);
+}
+function telaExtras() {
+  const p = E.jog[meu()], L = extrasDe(p); if (!L.length) return;
+  abrir(`<h3>🎒 Itens extras (${L.length})</h3><p class="sub">Todos estão equipados. Toque num item para ver, tirar ou trocar.</p><div class="grade">${L.map(k => cartaHTML(k, 'p clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`)).join('')}</div><div class="op"><button onclick="fechar()">Fechar</button></div>`);
 }
 function menuEquip(id) {
   const p = E.jog[meu()], k = p.equip.find(x => x.id === id); if (!k) return;

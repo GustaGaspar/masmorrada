@@ -425,3 +425,6 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 /* entrar na luta: a conta vai na linha de baixo, para não vazar do botão */
 .cel .cmb-acoes .barra>.bEntra { line-height: 1.05; }
 .cel .cmb-acoes .barra>.bEntra small { display: block; font-size: 12px; }
+
+/* oferta de ajuda em celular baixo: o botão de recusar encolhe para caber tudo */
+@media (max-height:780px){.cel .cmb-acoes .barra:has(.oferta)>button.perigo{height:36px;font-size:15px}.cel .cmb-acoes .barra .oferta{gap:3px 5px;padding:4px 5px;font-size:13px}.cel .cmb-acoes .barra .oferta select{min-height:32px;padding:2px 6px}.cel .cmb-acoes .barra .oferta .mini{min-height:32px;padding:2px 9px}.cel .cmb-acoes .barra .oferta .chk{font-size:12.5px}}
