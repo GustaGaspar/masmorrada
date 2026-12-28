@@ -33,6 +33,72 @@ const Vestir = (() => {
     'barbaro-minotauro-m': [-31, 32, 90, -31, 31, 72.5, 71], 'feiticeiro-minotauro-m': [-31, 32, 90, -31, 31, 72.5, 71], 'ladino-minotauro-m': [-31, 32, 90, -31, 31, 72.5, 71], 'clerigo-minotauro-m': [-31, 32, 90, -31, 31, 72.5, 71], 'novato-minotauro-m': [-30, 30, 89, -31, 31, 70, 69], 'bardo-minotauro-m': [-30, 30, 89, -30, 31, 70, 69],
     'barbaro-minotauro-f': [-27, 29, 91, -28, 29, 75, 73], 'feiticeiro-minotauro-f': [-27, 29, 91, -28, 29, 75, 73], 'ladino-minotauro-f': [-27, 29, 91, -28, 29, 75, 73], 'clerigo-minotauro-f': [-28, 30, 91, -28, 30, 76, 74], 'novato-minotauro-f': [-25, 26, 89.5, -27, 27, 73, 71], 'bardo-minotauro-f': [-25, 26, 89.5, -27, 27, 73, 71],
   });
+  // Mestiços: [cabelo esq, dir, testa, rosto esq, dir, queixo, gola, topo do crânio, cinto, barra da camisa]
+  const MESTICOS = {
+    'draconato_elfo-m': [-22, 24, 91, -22, 24, 75.5, 69, 94, 47.5, 36], 'draconato_elfo-f': [-21, 23, 90.5, -22, 22, 76.5, 71, 94, 51, 40], 'elfo_minotauro-m': [-28, 28, 91, -28, 28, 72, 69, 94, 46.5, 35], 'elfo_minotauro-f': [-27, 28, 91, -22, 22, 77, 71, 94, 51, 41],
+    'elfo_orc-m': [-28, 28, 94.5, -21, 24, 79, 74, 99, 49, 37], 'elfo_orc-f': [-30, 31, 94, -22, 23, 81, 76, 99, 52, 41], 'anao_elfo-m': [-36, 38, 92, -28, 32, 74, 72, 99, 40.5, 29.5], 'anao_elfo-f': [-33, 35, 92.5, -29, 30, 75, 70, 99, 44.5, 32],
+    'draconato_minotauro-m': [-34, 34, 88, -34, 34, 69.5, 68, 91, 41, 33], 'draconato_minotauro-f': [-32, 32, 88.5, -31, 31, 72.5, 70, 93, 45.5, 38], 'draconato_orc-m': [-35, 35, 89.5, -33, 35, 71, 69, 94, 42, 33], 'draconato_orc-f': [-31, 31, 88.5, -29, 30, 71, 69, 91, 45, 36],
+    'minotauro_orc-m': [-31, 31, 88, -31, 31, 70, 68, 91, 42, 33], 'minotauro_orc-f': [-28, 31, 87, -28, 31, 69.5, 68, 91, 43.5, 34], 'anao_draconato-m': [-35, 38, 87, -36, 36, 72, 70, 91, 37.5, 28], 'anao_draconato-f': [-24, 34, 87, -22, 38, 72, 69, 92, 44, 34],
+    'elfo_gnomo-m': [-42, 42, 87, -29, 30, 66, 64, 98, 41, 31], 'elfo_gnomo-f': [-41, 41, 87.5, -30, 30, 67, 65, 98, 43.5, 34.5], 'gnomo_orc-m': [-41, 41, 87, -30, 33, 65.5, 64, 98, 40.5, 31], 'gnomo_orc-f': [-40, 43, 87.5, -29, 33, 66, 65, 98, 43.5, 34.5],
+    'draconato_gnomo-m': [-36, 39, 87.5, -36, 38, 65, 64.5, 97, 40.5, 31], 'draconato_gnomo-f': [-37, 40, 87.5, -37, 40, 65.5, 65, 97, 43.5, 34.5], 'gnomo_minotauro-m': [-36, 36, 87, -36, 36, 65, 64, 97, 41, 31], 'gnomo_minotauro-f': [-37, 37, 87.5, -37, 37, 65.5, 65, 97, 43.5, 34.5],
+    'elfo_gnome-m': [-46, 46, 88, -37, 40, 62, 56, 99, 34, 21], 'elfo_gnome-f': [-47, 47, 88, -43, 43, 59, 56, 99, 35, 22], 'gnome_orc-m': [-43, 43, 84, -44, 43, 57, 55, 88, 31, 20], 'gnome_orc-f': [-41, 41, 84, -41, 41, 53.5, 53, 88, 32, 21],
+    'draconato_gnome-m': [-45, 45, 83, -48, 48, 55, 54, 87, 31, 20], 'draconato_gnome-f': [-45, 45, 84, -48, 48, 55.5, 54, 89, 33, 22], 'gnome_minotauro-m': [-43, 45, 83.5, -43, 45, 55, 54, 88, 31, 20.5], 'gnome_minotauro-f': [-44, 45, 84, -46, 47, 55, 54, 88, 32.5, 22],
+    'anao_orc-m': [-30, 38, 87.5, -30, 38, 71, 70, 92, 37, 28], 'anao_orc-f': [-46, 43, 87.5, -32, 31, 68, 67, 95, 41, 31], 'anao_minotauro-m': [-31, 39, 88, -31, 39, 70, 69, 92, 37, 28], 'anao_minotauro-f': [-30, 28, 88.5, -30, 28, 71, 69, 94, 44.5, 35],
+    'anao_gnomo-m': [-43, 45, 87.5, -35, 37, 70, 65, 98, 37, 28], 'anao_gnomo-f': [-45, 47, 87.5, -39, 38, 67, 67, 98, 41, 29.5], 'anao_gnome-m': [-45, 44, 92, -41, 42, 66, 62, 99, 37, 27], 'anao_gnome-f': [-42, 41, 90.5, -35, 43, 71, 68, 99, 45.5, 36],
+    'gnome_gnomo-m': [-46, 46, 87, -35, 40, 61, 57, 98, 36, 26], 'gnome_gnomo-f': [-46, 46, 87, -43, 43, 60, 58, 98, 36, 26],
+  };
+  // mestiços com classe: as mesmas medidas, com o cinto no fim
+  const MESTICOS_CL = {
+    'draconato_elfo-m': { barbaro: [-23, 23, 91, -19, 21, 78.5, 72, 95, 51], feiticeiro: [-23, 23, 91, -19, 21, 78.5, 72, 95, 52], ladino: [-23, 23, 91, -19, 21, 78.5, 72, 95, 52.5], clerigo: [-23, 23, 91, -19, 21, 78.5, 72, 95, 53], bardo: [-23, 25, 91, -19, 21, 77.4, 71, 94.5, 49] },
+    'draconato_elfo-f': { barbaro: [-23, 23, 91, -19, 21, 79.8, 74, 96, 53], feiticeiro: [-23, 23, 91, -19, 21, 79.8, 74, 96, 54.6], ladino: [-23, 23, 91, -19, 21, 79.8, 74, 96, 54], clerigo: [-23, 23, 91, -19, 21, 79.8, 74, 96, 55], bardo: [-23, 25, 90.5, -19, 20, 77.4, 72, 94.5, 54] },
+    'draconato_minotauro-m': { barbaro: [-32, 32, 88.5, -31, 31, 76, 71, 92.5, 45], feiticeiro: [-32, 32, 88.5, -31, 31, 76, 71, 92.5, 46], ladino: [-32, 32, 88.5, -31, 31, 76, 71, 92.5, 45.5], clerigo: [-32, 32, 88.5, -31, 31, 76, 71, 92.5, 46], bardo: [-35, 35, 88.5, -34, 34, 74, 68, 92, 43.7] },
+    'draconato_minotauro-f': { barbaro: [-28, 28, 89, -28, 28, 76.7, 72.5, 93.7, 49], feiticeiro: [-28, 28, 89, -28, 28, 76.7, 72.5, 93.7, 50], ladino: [-28, 28, 89, -28, 28, 76.7, 72.5, 93.7, 49], clerigo: [-28, 28, 89, -28, 28, 76.7, 72.5, 93.7, 49], bardo: [-30, 32, 89, -30, 32, 75, 69, 93, 50] },
+    'draconato_orc-m': { barbaro: [-25, 25, 90, -25, 25, 78, 75, 94, 48], feiticeiro: [-25, 25, 90, -25, 25, 78, 75, 94, 51], ladino: [-25, 25, 90, -25, 25, 78, 75, 94, 50.5], clerigo: [-25, 25, 90, -25, 25, 78, 75, 94, 52], bardo: [-31, 31, 89, -31, 31, 74, 69, 92, 44.4] },
+    'draconato_orc-f': { barbaro: [-27, 27, 89, -26, 26, 77.5, 75, 94, 49.5], feiticeiro: [-27, 27, 89, -26, 26, 77.5, 75, 94, 51], ladino: [-27, 27, 89, -26, 26, 77.5, 75, 94, 51], clerigo: [-27, 27, 89, -26, 26, 77.5, 75, 94, 51], bardo: [-31, 31, 88, -29, 29, 75.8, 70, 92, 50] },
+    'anao_draconato-m': { barbaro: [-32, 32, 88, -32, 32, 73, 70, 92, 43.5], feiticeiro: [-32, 32, 88, -32, 32, 73, 70, 92, 45], ladino: [-30, 30, 88, -30, 30, 71.6, 67, 91.5, 37.5], clerigo: [-30, 30, 88, -30, 30, 71.6, 67, 91.5, 38], bardo: [-32, 32, 87, -32, 32, 73, 68, 91.5, 37.7] },
+    'anao_draconato-f': { barbaro: [-31, 31, 86.7, -28, 28, 72.5, 70, 91.5, 43], feiticeiro: [-31, 31, 86.7, -28, 28, 72.5, 70, 91.5, 42.5], ladino: [-31, 31, 86.7, -28, 28, 72.5, 70, 91.5, 42], clerigo: [-31, 31, 86.7, -28, 28, 72.5, 70, 91.5, 43], bardo: [-29, 29, 88, -26, 26, 72.3, 69, 91, 46] },
+    'draconato_gnomo-m': { barbaro: [-33, 33, 88, -35, 35, 68, 65.5, 97, 42.5], feiticeiro: [-33, 33, 88, -35, 35, 68, 65.5, 97, 43], ladino: [-33, 33, 88, -35, 35, 68, 65.5, 97, 43], clerigo: [-33, 33, 88, -35, 35, 68, 65.5, 97, 43], bardo: [-32, 33, 87, -35, 35, 66.3, 64, 97, 43] },
+    'draconato_gnomo-f': { barbaro: [-33, 33, 88, -34, 34, 67.5, 65, 97, 44.6], feiticeiro: [-33, 33, 88, -34, 34, 67.5, 65, 97, 44.5], ladino: [-33, 33, 88, -34, 34, 67.5, 65, 97, 44.5], clerigo: [-33, 33, 88, -34, 34, 67.5, 65, 97, 44.8], bardo: [-31, 33, 88, -34, 34, 66.5, 65, 97, 45] },
+    'draconato_gnome-m': { barbaro: [-36, 36, 86, -37, 37, 67.5, 60, 91.6, 35.5], feiticeiro: [-36, 36, 86, -37, 37, 67.5, 60, 91.6, 37], ladino: [-36, 36, 86, -37, 37, 67.5, 60, 91.6, 36], clerigo: [-36, 36, 84.4, -40, 40, 56.5, 53, 88, 29.3], bardo: [-44, 47, 84, -47, 50, 54.6, 51, 88, 29] },
+    'draconato_gnome-f': { barbaro: [-36, 36, 86, -37, 37, 64.5, 61, 92, 38], feiticeiro: [-36, 36, 86, -37, 37, 64.5, 61, 92, 39.7], ladino: [-36, 36, 86, -37, 37, 64.5, 61, 92, 39], clerigo: [-36, 36, 86, -37, 37, 64.5, 61, 92, 39], bardo: [-44, 46, 84, -47, 50, 52, 50, 87.5, 31] },
+    'elfo_minotauro-m': { barbaro: [-31, 31, 90, -26, 26, 75.6, 71, 93.5, 49], feiticeiro: [-31, 31, 90, -26, 26, 75.6, 71, 93.5, 49.5], ladino: [-31, 31, 90, -26, 26, 75.6, 71, 93.5, 49], clerigo: [-31, 31, 90, -26, 26, 75.6, 71, 93.5, 49.8], bardo: [-31, 31, 90, -25, 25, 75, 70, 94, 47.7] },
+    'elfo_minotauro-f': { barbaro: [-29, 29, 90, -23, 25, 77.5, 73, 93.5, 53], feiticeiro: [-29, 29, 90, -23, 25, 77.5, 73, 93.5, 53], ladino: [-29, 29, 90, -23, 25, 77.5, 73, 93.5, 53], clerigo: [-29, 29, 90, -23, 25, 77.5, 73, 93.5, 53.5], bardo: [-27, 27, 90.5, -22, 23, 76.3, 71.5, 94, 52] },
+    'elfo_orc-m': { barbaro: [-26, 26, 94, -20, 22, 81.4, 77, 99, 54.2], feiticeiro: [-26, 26, 94, -20, 22, 81.4, 77, 99, 55.6], ladino: [-26, 26, 94, -20, 22, 81.4, 77, 99, 55.6], clerigo: [-26, 26, 94, -20, 22, 81.4, 77, 99, 55], bardo: [-28, 26, 94, -24, 24, 79, 75, 99, 52.5] },
+    'elfo_orc-f': { barbaro: [-27, 27, 94, -20, 20, 82.5, 78, 99, 56.5], feiticeiro: [-27, 27, 94, -20, 20, 82.5, 78, 99, 57.7], ladino: [-27, 27, 94, -20, 20, 82.5, 78, 99, 58], clerigo: [-27, 27, 94, -20, 20, 82.5, 78, 99, 57.7], bardo: [-27, 27, 94, -21, 21, 80.5, 76, 99, 56] },
+    'minotauro_orc-m': { barbaro: [-30, 30, 89, -28, 28, 77, 74, 92, 48], feiticeiro: [-30, 30, 89, -28, 28, 77, 74, 92, 48], ladino: [-30, 30, 89, -28, 28, 77, 74, 92, 48], clerigo: [-30, 30, 89, -28, 28, 77, 74, 92, 47.7], bardo: [-31, 31, 88.5, -30, 30, 73, 68, 92, 45] },
+    'minotauro_orc-f': { barbaro: [-29, 37, 87, -27, 41, 69.8, 67, 92, 45], feiticeiro: [-29, 37, 87, -27, 41, 69.8, 67, 92, 45], ladino: [-29, 37, 87, -27, 41, 69.8, 67, 92, 44], clerigo: [-29, 37, 87, -27, 41, 69.8, 67, 92, 45], bardo: [-29, 29, 88, -27, 28, 74.4, 69, 92, 50] },
+    'elfo_gnomo-m': { barbaro: [-37, 37, 88, -30, 31, 69, 66, 98, 44], feiticeiro: [-37, 37, 88, -30, 31, 69, 66, 98, 45.3], ladino: [-37, 37, 88, -30, 31, 69, 66, 98, 44], clerigo: [-37, 37, 88, -30, 31, 69, 66, 98, 44], bardo: [-39, 39, 87.5, -28, 30, 69, 65, 98, 43.5] },
+    'elfo_gnomo-f': { barbaro: [-37, 38, 88, -30, 30, 69.8, 67, 98, 45.6], feiticeiro: [-37, 38, 88, -30, 30, 69.8, 67, 98, 46], ladino: [-37, 38, 88, -30, 30, 69.8, 67, 98, 45.6], clerigo: [-37, 38, 88, -30, 30, 69.8, 67, 98, 45.8], bardo: [-37, 38, 88, -28, 30, 69.3, 65.5, 98, 45.3] },
+    'gnomo_orc-m': { barbaro: [-39, 39, 88, -35, 37, 67.4, 65, 98, 41.6], feiticeiro: [-39, 39, 88, -35, 37, 67.4, 65, 98, 43], ladino: [-39, 39, 88, -35, 37, 67.4, 65, 98, 42.5], clerigo: [-39, 39, 88, -35, 37, 67.4, 65, 98, 42.3], bardo: [-36, 37, 88, -30, 31, 67, 64, 98, 42.6] },
+    'gnomo_orc-f': { barbaro: [-39, 39, 88, -35, 37, 68, 66, 98, 44.7], feiticeiro: [-39, 39, 88, -35, 37, 68, 66, 98, 45], ladino: [-39, 39, 88, -35, 37, 68, 66, 98, 44.5], clerigo: [-39, 39, 88, -35, 37, 68, 66, 98, 44.7], bardo: [-36, 37, 88, -30, 31, 67.4, 65, 98, 45] },
+    'gnomo_minotauro-m': { barbaro: [-35, 35, 88, -34, 34, 68.6, 66, 97, 43.3], feiticeiro: [-35, 35, 88, -34, 34, 68.6, 66, 97, 43.5], ladino: [-35, 35, 88, -34, 34, 68.6, 66, 97, 43.3], clerigo: [-35, 35, 88, -34, 34, 68.6, 66, 97, 43.3], bardo: [-31, 31, 86, -33, 33, 65.8, 63, 97, 42.3] },
+    'gnomo_minotauro-f': { barbaro: [-35, 35, 88, -34, 34, 68.8, 66.5, 97, 45.3], feiticeiro: [-35, 35, 88, -34, 34, 68.8, 66.5, 97, 45.3], ladino: [-35, 35, 88, -34, 34, 68.8, 66.5, 97, 45.3], clerigo: [-35, 35, 88, -34, 34, 68.8, 66.5, 97, 45.3], bardo: [-31, 31, 87.5, -31, 31, 66.5, 65, 97, 45] },
+    'anao_orc-m': { barbaro: [-30, 30, 87.5, -27, 27, 77, 72, 93, 44], feiticeiro: [-30, 30, 87.5, -27, 27, 77, 72, 93, 44], ladino: [-33, 33, 88, -30, 30, 73, 68, 92, 38], clerigo: [-33, 33, 88, -30, 30, 73, 68, 92, 38.6], bardo: [-32, 35, 88, -30, 32, 72, 67, 92, 38] },
+    'anao_orc-f': { barbaro: [-35, 33, 88.4, -29, 29, 72, 69.5, 94.6, 45.8], feiticeiro: [-35, 33, 88.4, -29, 29, 72, 69.5, 94.6, 46.7], ladino: [-35, 33, 88.4, -29, 29, 72, 69.5, 94.6, 46], clerigo: [-35, 33, 88.4, -29, 29, 72, 69.5, 94.6, 47], bardo: [-40, 38, 88, -36, 36, 65, 63.5, 93.7, 37] },
+    'anao_minotauro-m': { barbaro: [-31, 31, 88, -28, 30, 75.6, 71, 92, 42], feiticeiro: [-31, 31, 88, -28, 30, 75.6, 71, 92, 42], ladino: [-36, 36, 87, -31, 31, 71, 67, 92, 36.3], clerigo: [-36, 36, 87, -31, 31, 71, 67, 92, 35.6], bardo: [-33, 36, 88, -31, 33, 71.4, 67, 92, 38] },
+    'anao_minotauro-f': { barbaro: [-30, 30, 87.7, -27, 27, 72.6, 69, 93, 42], feiticeiro: [-30, 30, 87.7, -27, 27, 72.6, 69, 93, 42.6], ladino: [-30, 30, 87.7, -27, 27, 72.6, 69, 93, 42.6], clerigo: [-30, 30, 87.7, -27, 27, 72.6, 69, 93, 43], bardo: [-30, 32, 88, -30, 32, 67, 63.5, 93.5, 37.2] },
+    'anao_gnomo-m': { barbaro: [-39, 39, 89.5, -31, 31, 74.4, 67, 98, 44.2], feiticeiro: [-39, 39, 89.5, -31, 31, 74.4, 67, 98, 45.3], ladino: [-39, 39, 89.5, -31, 31, 74.4, 67, 98, 43.3], clerigo: [-39, 39, 89.5, -31, 31, 74.4, 67, 98, 45], bardo: [-47, 47, 88, -34, 36, 69, 64, 98, 38] },
+    'anao_gnomo-f': { barbaro: [-43, 43, 88, -35, 35, 68, 66, 98, 41], feiticeiro: [-43, 43, 88, -35, 35, 68, 66, 98, 42.6], ladino: [-43, 43, 88, -35, 35, 68, 66, 98, 41], clerigo: [-43, 43, 88, -35, 35, 68, 66, 98, 42], bardo: [-52, 53, 88, -37, 40, 67.4, 64.5, 98, 37] },
+    'anao_gnome-m': { barbaro: [-44, 44, 92, -33, 33, 71, 62, 98, 38], feiticeiro: [-44, 44, 92, -33, 33, 71, 62, 98, 40], ladino: [-41, 43, 91.4, -33, 36, 69.3, 62, 97, 38.4], clerigo: [-41, 43, 91.4, -33, 36, 69.3, 62, 97, 38.6], bardo: [-47, 49, 92, -35, 36, 69, 58, 99, 35] },
+    'anao_gnome-f': { barbaro: [-48, 48, 91, -42, 46, 69.8, 66.5, 98.5, 39.5], feiticeiro: [-48, 48, 91, -42, 46, 69.8, 66.5, 98.5, 40.7], ladino: [-48, 48, 91, -42, 46, 69.8, 66.5, 98.5, 39.8], clerigo: [-48, 48, 91, -42, 46, 69.8, 66.5, 98.5, 39.8], bardo: [-52, 52, 91, -48, 51, 67, 63, 99, 36.5] },
+    'elfo_gnome-m': { barbaro: [-40, 40, 92, -33, 33, 66, 60, 99, 35.6], feiticeiro: [-40, 40, 92, -33, 33, 66, 60, 99, 37], ladino: [-44, 43, 91.4, -33, 31, 64.6, 58, 99, 31.6], clerigo: [-44, 43, 91.4, -33, 31, 64.6, 58, 99, 30.5], bardo: [-49, 49, 90, -42, 46, 63, 57, 99, 31] },
+    'elfo_gnome-f': { barbaro: [-44, 44, 90, -38, 40, 65, 62, 99, 35.8], feiticeiro: [-44, 44, 90, -38, 40, 65, 62, 99, 38], ladino: [-44, 44, 90, -38, 40, 65, 62, 99, 36], clerigo: [-44, 44, 90, -38, 40, 65, 62, 99, 38], bardo: [-51, 51, 90, -44, 47, 56.5, 55, 99, 33.3] },
+    'gnome_orc-m': { barbaro: [-37, 37, 84, -39, 39, 59, 55.5, 87, 31.4], ladino: [-37, 37, 84, -39, 39, 59, 55.5, 87, 33], clerigo: [-48, 46, 84.4, -44, 44, 56.5, 52, 89, 28.6], feiticeiro: [-45, 44, 83, -42, 41, 58, 53, 86.5, 36], bardo: [-46, 44, 84, -46, 44, 56, 53, 86, 28.8] },
+    'gnome_orc-f': { barbaro: [-42, 42, 83.7, -40, 40, 55.8, 54, 86.5, 31.6], ladino: [-42, 42, 83.7, -40, 40, 55.8, 54, 86.5, 31.8], clerigo: [-42, 42, 83.7, -40, 40, 55.8, 54, 86.5, 32], feiticeiro: [-45, 48, 83, -41, 42, 55.3, 53, 89, 35.3], bardo: [-50, 48, 83, -48, 49, 52, 50, 89.5, 32] },
+    'gnome_minotauro-m': { barbaro: [-39, 39, 85.3, -38, 38, 64, 58, 88.8, 35], feiticeiro: [-39, 39, 85.3, -38, 38, 64, 58, 88.8, 36], ladino: [-39, 39, 85.3, -38, 38, 64, 58, 88.8, 35.3], clerigo: [-44, 44, 84, -44, 44, 55, 52, 88, 28.6], bardo: [-48, 50, 85, -51, 51, 58, 52, 88, 29] },
+    'gnome_minotauro-f': { barbaro: [-38, 38, 85.3, -38, 38, 60.5, 57.5, 89, 36.5], feiticeiro: [-38, 38, 85.3, -38, 38, 60.5, 57.5, 89, 38.8], ladino: [-38, 38, 85.3, -38, 38, 60.5, 57.5, 89, 37.4], clerigo: [-38, 38, 85.3, -38, 38, 60.5, 57.5, 89, 38.4], bardo: [-49, 50, 84, -52, 52, 54, 50, 88, 31.4] },
+    'gnome_gnomo-m': { barbaro: [-44, 44, 86.5, -33, 36, 65, 59, 98, 39.8], feiticeiro: [-44, 44, 86.5, -33, 36, 65, 59, 98, 41], ladino: [-50, 50, 86.7, -41, 41, 62, 52, 98, 32.3], clerigo: [-50, 50, 86.7, -41, 41, 62, 52, 98, 31.2], bardo: [-43, 47, 86.5, -37, 48, 60.5, 55, 98, 35.6] },
+    'gnome_gnomo-f': { barbaro: [-44, 44, 84.5, -40, 40, 62.8, 60.5, 98, 39.5], feiticeiro: [-44, 44, 84.5, -40, 40, 62.8, 60.5, 98, 40.5], ladino: [-44, 44, 84.5, -40, 40, 62.8, 60.5, 98, 39], clerigo: [-44, 44, 84.5, -40, 40, 62.8, 60.5, 98, 40], bardo: [-43, 48, 87, -39, 50, 62.8, 59, 98, 35.3] },
+    'anao_elfo-m': { barbaro: [-37, 34, 92, -27, 29, 76.7, 71, 99, 45], feiticeiro: [-37, 34, 92, -27, 29, 76.7, 71, 99, 45], ladino: [-37, 34, 92, -27, 29, 76.7, 71, 99, 44], clerigo: [-37, 34, 92, -27, 29, 76.7, 71, 99, 45], bardo: [-31, 33, 92, -26, 28, 74.5, 70, 99, 45.3] },
+    'anao_elfo-f': { barbaro: [-38, 40, 91.4, -33, 33, 74.4, 70, 99, 45], feiticeiro: [-38, 40, 91.4, -33, 33, 74.4, 70, 99, 45.3], ladino: [-38, 40, 91.4, -33, 33, 74.4, 70, 99, 45.3], clerigo: [-38, 40, 91.4, -33, 33, 74.4, 70, 99, 45], bardo: [-33, 33, 92, -28, 28, 75.8, 71, 99, 49.3] },
+  };
+  for (const k in MESTICOS) { ROSTO['novato-' + k] = MESTICOS[k]; for (const c in MESTICOS_CL[k]) ROSTO[c + '-' + k] = MESTICOS_CL[k][c]; }
+  // barbas dos mestiços: [meia largura, altura] de cima para baixo
+  const BARBAO = [[46, 76], [47, 66], [42, 56], [33, 48], [15, 45], [16, 39], [0, 36.5]];
+  const BARBA_MIX = { 'anao_elfo': [[46, 76], [46, 70], [42, 65], [35, 57], [15, 50], [0, 47.5]], 'anao_draconato': [[50, 76], [49, 65], [46, 55], [42, 48], [15, 45], [0, 40]], 'anao_orc': BARBAO, 'anao_minotauro': BARBAO, 'anao_gnomo': [[36, 76], [35, 67], [20, 63], [0, 61]], 'anao_gnome': [[49, 76], [50, 65], [45, 55], [33, 50], [12, 45], [0, 42]],
+    'elfo_gnome': [[27, 70], [28, 60], [22, 50], [17, 40], [8, 30], [0, 22]], 'gnome_orc': [[47, 65], [46, 55], [40, 48], [15, 44], [0, 40.5]], 'draconato_gnome': [[52, 60], [48, 50], [25, 45], [13, 43], [14, 38], [0, 34.5]], 'gnome_minotauro': [[45, 63], [43, 55], [22, 47], [11, 44], [11, 40], [0, 36]], 'gnome_gnomo': [[44, 72], [40, 62], [22, 57], [0, 55]] };
+  // de baixo para cima, quando o Jeitinho junta dois do mesmo lugar
+  const CAMADA = ['Vestido de Gala Blindado', 'Túnica Sagrada', 'Cota de Tampinhas', 'Moletom do Herói', 'Armadura de Papelão', 'Armadura Brilhante', 'Colete de Couro Velho', 'Avental de Cozinheiro', 'Meia na Cabeça', 'Peruca Mágica', 'Bandana do Valentão', 'Capacete de Panela', 'Elmo de Chifre', 'Coroa de Papelão', 'Tiara de Princesa', 'Gorro de Jardim', 'Chapéu de Sofrência', 'Chapéu Pontudo', 'Auréola de Arame'];
   // altura do cinto, para a barra das roupas curtas
   const CINTO = { barbaro: [52, 54, 45, 46, 54, 57, 47, 48], feiticeiro: [51, 54, 44, 46, 54, 57, 43, 46], ladino: [47, 52, 41, 43, 53, 55, 43, 46], clerigo: [44, 53, 45, 45, 53, 57, 45, 47], novato: [44, 52, 42, 43, 50, 56, 45, 44], bardo: [48, 54, 43, 45, 53, 56, 45, 46] };
   const CINTO_ORC = { barbaro: [50, 50], feiticeiro: [51, 52], ladino: [51, 51], clerigo: [51, 52], novato: [47, 49], bardo: [48, 50] };
@@ -141,14 +207,36 @@ const Vestir = (() => {
     }
   }
 
+  // recorta a barba pela cor, a partir do queixo: a roupa pintada em volta fica de fora
+  const TRANCA = ['anao_elfo', 'anao_gnome', 'draconato_gnome', 'gnome_minotauro']; // mulheres de trança na frente da roupa
+  const COR_BARBA = { anao: (r, g, z) => r > 120 && r > g * 1.22 && g > z * 1.25 && g > r * .3, elfo: (r, g, z) => r > 110 && g > r * .58 && g > z * 1.45, gnome: (r, g, z) => r + g + z > 400 && Math.max(r, g, z) - Math.min(r, g, z) < Math.max(r, g, z) * .17 };
+  function soBarba(corpo, cl, raca, sx, duo, [, , , rosE, rosD, queixo], X, Y) {
+    const w = corpo.width, m = (rosE + rosD) / 2, meia = (rosD - rosE) * .8, x0 = Math.round(X(m - meia) * E), x1 = Math.round(X(m + meia) * E), y0 = Math.round(Y(queixo + 7) * E), y1 = Math.round(Y(queixo - 50) * E), W = x1 - x0, A = y1 - y0;
+    const [c, x] = tela(corpo.width, corpo.height), I = corpo.getContext('2d').getImageData(x0, y0, W, A), D = I.data, tons = raca === 'anao_elfo' ? ['elfo'] : raca === 'anao_gnome' ? ['anao', 'gnome'] : [/anao/.test(raca) ? 'anao' : 'gnome'], pelo = new Uint8Array(W * A), pil = [];
+    const ouro = cl === 'clerigo' || cl === 'bardo'; // o dourado da roupa não é barba ruiva
+    const aco = duo && sx === 'm' && /gnome/.test(raca), fundo = { gnome: 7, gnome_gnomo: 6, draconato_gnome: 8, gnome_orc: 8.5, gnome_minotauro: 9, elfo_gnome: 10.5 }[raca] || 11.5, lim = (Y(queixo - fundo) - Y(queixo + 7)) * E, larB = (rosD - rosE) * (raca === 'anao_gnome' ? .7 : .58) * E; // a barba branca não passa para a armadura prateada
+    const loiro = duo && sx === 'm' && raca === 'anao_elfo', l2 = (Y(queixo - 9) - Y(queixo + 7)) * E; // nem a loira para o dourado da túnica
+    const cor = q => { if (loiro && ((q / W | 0) > lim * 26.5 / (7 + fundo) || Math.abs(q % W - W / 2) > (rosD - rosE) * ((q / W | 0) > l2 ? .3 : .56) * E)) return false; if (aco && ((q / W | 0) > lim * (1 - .3 * ((q % W - W / 2) / larB) ** 2) || Math.abs(q % W - W / 2) > larB)) return false; if (sx === 'f' && Math.abs(q % W - W / 2) < W * .17) return false; const r = D[q * 4], g = D[q * 4 + 1], z = D[q * 4 + 2]; return D[q * 4 + 3] > 150 && (tons.some(t => COR_BARBA[t](r, g, z) && !(t === 'anao' && ouro && (r < g * 1.5 || (cl === 'bardo' && g < r * .36)))) || (raca === 'anao_gnome' && cl === 'bardo' && sx === 'm' && r > 215 && g > 140 && z > 60)); };
+    for (let q = 0; q < W * A; q++) { const u = q % W, v = q / W | 0; if ((sx === 'f' || Math.abs(u - W / 2) < W * .2) && v < h100(12) && cor(q)) { pelo[q] = 1; pil.push(q); } }
+    // passa por cima dos riscos finos entre os fios
+    while (pil.length) { const q = pil.pop(), u = q % W; for (const [i, j] of [[2, 0], [-2, 0], [0, 2], [0, -2], [5, 0], [-5, 0], [0, 5], [0, -5], [0, 11], [0, 18]]) { const t = q + j * W + i; if (u + i < 0 || u + i >= W || t < 0 || t >= W * A || pelo[t] || !cor(t) || (j > 5 && !COR_BARBA.gnome(D[t * 4], D[t * 4 + 1], D[t * 4 + 2]))) continue; pelo[t] = 1; pil.push(t); } }
+    const r = 2.5 * E | 0, fica = new Uint8Array(W * A); for (let q = 0; q < W * A; q++) if (pelo[q]) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = q + j * W + i; if (i * i + j * j <= r * r && t >= 0 && t < W * A) fica[t] = 1; }
+    // buraco cercado de pelo também é barba
+    const fora = new Uint8Array(W * A), fila = []; for (let q = 0; q < W * A; q++) { const u = q % W, v = q / W | 0; if ((!u || u === W - 1 || !v || v === A - 1) && !fica[q]) { fora[q] = 1; fila.push(q); } }
+    while (fila.length) { const q = fila.pop(), u = q % W; for (const t of [u ? q - 1 : -1, u < W - 1 ? q + 1 : -1, q - W, q + W]) if (t >= 0 && t < W * A && !fica[t] && !fora[t]) { fora[t] = 1; fila.push(t); } }
+    if (sx === 'm') for (let q = 0; q < W * A; q++) if (!fora[q]) fica[q] = 1;
+    for (let q = 0; q < W * A; q++) if (!fica[q]) D[q * 4 + 3] = 0; x.putImageData(I, x0, y0); return c;
+    function h100(v) { return Math.round((Y(0) - Y(v)) * E); }
+  }
   async function montar(p) {
-    const nome = figNome(p), M = PECAS.corpos[nome], md = MEDIDAS[nome], h = M.h, [cl, rc, sx] = nome.split('-'), raca = rc.startsWith('humano') ? 'humano' : rc, R = ROSTO[nome], [cabE, cabD, testa, rosE, rosD, queixo, gola] = R;
+    const nome = figNome(p), M = PECAS.corpos[nome], md = MEDIDAS[nome], h = M.h, [cl0, rc, sx] = nome.split('-'), duo = cl0.includes('x'), cl = duo ? 'bardo' : cl0, raca = rc.startsWith('humano') ? 'humano' : rc, R = duo ? M.r : ROSTO[nome], [cabE, cabD, testa, rosE, rosD, queixo, gola, topoC = raca === 'minotauro' ? 96 : 99] = R;
+    const tr = raca.split('_'), mix = duo || (tr.length > 1 && MESTICOS[rc + '-' + sx]), boi = tr.includes('minotauro'), dra = tr.includes('draconato'), chifre = boi || dra, baixo = tr.includes('gnome') ? 24 : 34;
     const eq = p.equip || [], corpo0 = await img(base(nome)), P = {}; await Promise.all([...eq.map(k => k.nome), ...(p.galinha ? ['Galinha'] : [])].map(async n => { P[n] = await peca(n).catch(() => null); }));
     // tela com sobra em volta; no fim tudo é encaixado no quadro
     const S = 130, LT = PECAS.L + S * 2, AT = PECAS.A + S, cx = LT / 2, chao = PECAS.CHAO + S, tam = Math.pow(h / 330, .6);
-    const tem = n => eq.some(k => k.nome === n) && P[n], de = s => eq.filter(k => k.slot === s && P[k.nome]).map(k => k.nome), prop = n => P[n].height / P[n].width;
+    const tem = n => eq.some(k => k.nome === n) && P[n], de = s => eq.filter(k => k.slot === s && P[k.nome]).map(k => k.nome).sort((a, b) => CAMADA.indexOf(a) - CAMADA.indexOf(b)), prop = n => P[n].height / P[n].width;
     const pes = de('pes'), larPe = Math.max(md.pe[0][1] - md.pe[0][0], md.pe[1][1] - md.pe[1][0]), mola = pes.includes('Botas de Mola'), altMola = larPe * 1.3 / .67, sobe = mola ? altMola * .25 : 0;
-    const Y = f => chao - sobe - h * f / 100, X = v => cx + v, meio = (cabE + cabD) / 2, cinto = CINTO_NOVO[raca] ? CINTO_NOVO[raca][cl][sx === 'f' ? 1 : 0] : CINTO[cl][(sx === 'f' ? 4 : 0) + ['humano', 'elfo', 'anao', 'gnomo'].indexOf(raca)];
+    const Y = f => chao - sobe - h * f / 100, X = v => cx + v, meio = (cabE + cabD) / 2, cinto = mix ? R[8] : CINTO_NOVO[raca] ? CINTO_NOVO[raca][cl][sx === 'f' ? 1 : 0] : CINTO[cl][(sx === 'f' ? 4 : 0) + ['humano', 'elfo', 'anao', 'gnomo'].indexOf(raca)];
     // lados do tronco numa altura qualquer
     const T = md.t.length ? md.t : [[50, -42, 34], [42, -52, 42], [35, -53, 50]], lados = f => { if (f >= T[0][0]) return [T[0][1], T[0][2]]; for (let i = 1; i < T.length; i++) if (f >= T[i][0]) { const a = T[i - 1], b = T[i], t = (a[0] - f) / (a[0] - b[0]); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; } const z = T[T.length - 1]; return [z[1], z[2]]; };
     const pernas = f => md.pernas.reduce((a, b) => !a || Math.abs(b[0] - f) < Math.abs(a[0] - f) ? b : a, null), axila = Math.max(T[0][0], gola - 21), chapeus = de('cabeca'), fecha = chapeus.some(n => CABECA[n] && CABECA[n].fecha), capa = tem('Capa da Sombra');
@@ -158,13 +246,23 @@ const Vestir = (() => {
     xc.drawImage(corpo0, S, S - sobe, PECAS.L, PECAS.A); xc.restore();
     const [B, b] = tela(LT, AT, E), atras = f => { b.globalCompositeOperation = 'destination-over'; f(); b.globalCompositeOperation = 'source-over'; };
     b.drawImage(corpo, 0, 0, LT, AT);
+    if (cl === 'barbaro' && (raca === 'draconato' || raca === 'minotauro') && (tem('Manto Vermelho') || de('armadura').some(n => TRONCO[n] && n !== 'Avental de Cozinheiro'))) {
+      const n2 = nome.replace('barbaro', 'ladino'), im = await img(base(n2)), z = h / PECAS.corpos[n2].h, [ae, ad] = lados(axila), baixoB = { 'minotauro-m': 55, 'minotauro-f': 57.5, 'draconato-m': 61, 'draconato-f': 63 }[raca + '-' + sx], den = boi ? 14 : 8, [nu, y] = tela(LT, AT, E);
+      y.drawImage(im, cx - PECAS.L / 2 * z, chao - sobe - PECAS.CHAO * z, PECAS.L * z, PECAS.A * z);
+      // o verde do Ladrão vira couro
+      const I = y.getImageData(0, 0, nu.width, nu.height), D = I.data; for (let o = 0; o < D.length; o += 4) { const g = D[o + 1]; if (g > D[o] * 1.05 && g > D[o + 2]) { D[o] = g * 1.05; D[o + 1] = g * .66; D[o + 2] = g * .44; } } y.putImageData(I, 0, 0);
+      b.save(); b.beginPath(); for (const [a, o] of [[ae, -1], [ad, 1]]) { [[a - o * den, gola + 11], [a + o * 90, gola + 11], [a + o * 90, baixoB], [a + o * 4, baixoB], [a - o * (den + 8), axila], [a - o * (den + 8), gola + 2]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(u), Y(v))); b.closePath(); }
+      b.clip(); b.clearRect(0, 0, LT, AT); b.drawImage(nu, 0, 0, LT, AT); b.restore();
+    }
     // meia: cobre a cabeça inteira e deixa ver o rosto por baixo do tecido; a cabeça é acertada antes das roupas e o tecido vem depois delas
     let panoMeia, fundoMeia, topoMeia;
     if (tem('Meia na Cabeça')) {
       const n = 'Meia na Cabeça', mR = (rosE + rosD) / 2;
-      const larg = (rosD - rosE) * .5 * 1.32, topo = Y(99.5), base = Y(queixo - 2.5), L = [[.27, .06, .94, topo, X(mR - larg), X(mR + larg)], [.95, .16, .84, base, X(mR - larg * .82), X(mR + larg * .82)]], [k, xk] = tela(LT, AT, E); moldar(xk, P[n], L);
+      const larg = (rosD - rosE) * .5 * 1.32, topo = Y(topoC + (chifre ? 1.5 : .5)), base = Y(queixo - 2.5), L = [[.27, .06, .94, topo, X(mR - larg), X(mR + larg)], [.95, .16, .84, base, X(mR - larg * .82), X(mR + larg * .82)]], [k, xk] = tela(LT, AT, E); moldar(xk, P[n], L);
       const I = xk.getImageData(0, 0, k.width, k.height), D = I.data, [mk, xm] = tela(LT, AT, E); xm.drawImage(k, 0, 0, LT, AT);
       for (let o = 0; o < D.length; o += 4) if (D[o + 3]) { const luz = D[o] + D[o + 1] + D[o + 2], no = (o / 4 / k.width) / E < topo + 2; if (!no && luz > 200) D[o + 3] *= .62; } xk.putImageData(I, 0, 0);
+      // quem tem chifre fica com chifre e orelha para fora
+      if (!chifre) {
       // cabelo e orelhas somem para dentro da meia
       const [c, xc2] = tela(LT, AT, E); xc2.drawImage(B, 0, 0, LT, AT); xc2.globalCompositeOperation = 'destination-in'; xc2.drawImage(mk, 0, 0, LT, AT);
       // o capuz verde do Ladrão fica; o que é cabelo, orelha ou pele fora da meia sai
@@ -180,13 +278,14 @@ const Vestir = (() => {
       // buraco entre os dois lados do capuz vira a sombra de dentro dele
       for (let y = 0; y < ate; y++) { let e = -1, d = -1; const l = y * larG; for (let x = 0; x < larG; x++) if (verde[l + x] === 2) { if (e < 0) e = x; d = x; } const c = X(mR) * E, dentro = e >= 0 && e < c && d > c; for (let x = 0; x < larG; x++) if (verde[l + x] !== 2) { const o = (l + x) * 4; if (dentro && x > e && x < d) { H[o] = 18; H[o + 1] = 34; H[o + 2] = 24; H[o + 3] = 255; } else H[o + 3] = 0; } }
       b.putImageData(G, 0, 0); b.drawImage(c, 0, 0, LT, AT);
-      panoMeia = k; fundoMeia = mk; topoMeia = topo - (base - topo) * .3;
       // o rabo de cavalo da Orc desce atrás do ombro: sai o que estiver para fora do verde
       if (raca === 'orc' && sx === 'f') {
-        const A = Math.round(h * .16 * E), G = b.getImageData(0, ate, larG, A), H = G.data, vd = o => H[o + 3] > 150 && H[o + 1] > H[o] * 1.12 && H[o] + H[o + 1] + H[o + 2] > 60;
-        for (let y = 0; y < A; y++) { const l = y * larG; let e = 0; while (e < larG && !(vd((l + e) * 4) && vd((l + e + 3) * 4) && vd((l + e + 6) * 4))) e++; for (let x = 0; x < e - 5; x++) H[(l + x) * 4 + 3] = 0; }
+        const A = Math.round(h * .16 * E), G = b.getImageData(0, ate, larG, A), H = G.data, vd = cl === 'ladino' ? o => H[o + 3] > 150 && H[o + 1] > H[o] * 1.12 && H[o] + H[o + 1] + H[o + 2] > 60 : o => H[o + 3] > 150 && Math.max(H[o], H[o + 1], H[o + 2]) > 78;
+        for (let y = 0; y < A; y++) { const l = y * larG; let e = 0; while (e < larG && !(vd((l + e) * 4) && vd((l + e + 3) * 4) && vd((l + e + 6) * 4))) e++; if (e < larG) for (let x = 0; x < e - 5; x++) H[(l + x) * 4 + 3] = 0; }
         b.putImageData(G, 0, ate);
       }
+      }
+      panoMeia = k; fundoMeia = mk; topoMeia = topo - (base - topo) * .3;
     }
     // apaga de um retângulo só o que é cor de pele, com a linha preta em volta
     const apagaPele = (x, y, w, a, cor, topo, raio, luz = .3, dif = .16) => {
@@ -207,15 +306,17 @@ const Vestir = (() => {
       b.putImageData(I, x0, y0);
     };
     // calçados: um para cada pé
-    const tunica = /feiticeiro|clerigo/.test(cl), manto = tunica && /orc|draconato|minotauro/.test(raca), saiote = tunica && /gnome|draconato|minotauro/.test(raca), novaRaca = CINTO_NOVO[raca] && !/orc|gnome/.test(raca), bainha = raca === 'draconato' ? .085 : raca === 'minotauro' ? .046 : .055; // saiote: a túnica cobre o cano da bota
-    for (const n of pes) for (const s of [0, 1]) {
+    const tunica = /feiticeiro|clerigo/.test(cl), manto = tunica && /orc|draconato|minotauro/.test(raca), saiote = tunica && /gnome|draconato|minotauro/.test(raca), novaRaca = !duo && CINTO_NOVO[raca] && !/orc|gnome/.test(raca), bainha = raca === 'draconato' ? .085 : raca === 'minotauro' ? .046 : .055; // saiote: a túnica cobre o cano da bota
+    // com Jeitinho vai um calçado em cada pé
+    for (const [j, n] of pes.entries()) for (const s of [0, 1]) {
+      if (pes.length > 1 && j !== s) continue;
       const [e, d, yb] = md.pe[s], lar = larPe, bx = s ? 1 : -1, q = PES[n], chaoPe = Y(yb) + 2;
       if (!q) { // chinelo: pé descalço na cor da pele, com a barra da calça por cima do tornozelo
         const pele = await figMao('pe-pele'), chi = await figMao('pe-chinelo'), W = pele.width, H = pele.height, cor = MAOS[nome][0][7], fora = X(s ? d : e), dentro = X(s ? e : d);
-        const lg0 = pernas(9), peludo = raca === 'gnomo' && /bardo|barbaro/.test(cl), nu = (raca === 'gnomo' || cl === 'novato') && raca !== 'draconato' && !peludo && (() => { const q = b.getImageData(Math.round(X((s ? lg0[3] + lg0[4] : lg0[1] + lg0[2]) / 2) * E), Math.round(Y(9) * E), 1, 1).data, c = [1, 3, 5].map(j => parseInt(cor.slice(j, j + 2), 16)), sc = c[0] + c[1] + c[2], t = q[0] + q[1] + q[2]; return t > sc * .62 && c.reduce((u, v, j) => u + Math.abs(v / sc - q[j] / t), 0) < .1; })();
+        const lg0 = pernas(9), peludo = raca === 'gnomo' && /bardo|barbaro/.test(cl), nu = (raca === 'gnomo' || cl === 'novato') && !dra && !peludo && (() => { const q = b.getImageData(Math.round(X((s ? lg0[3] + lg0[4] : lg0[1] + lg0[2]) / 2) * E), Math.round(Y(9) * E), 1, 1).data, c = [1, 3, 5].map(j => parseInt(cor.slice(j, j + 2), 16)), sc = c[0] + c[1] + c[2], t = q[0] + q[1] + q[2]; return t > sc * .62 && c.reduce((u, v, j) => u + Math.abs(v / sc - q[j] / t), 0) < .1; })();
         const k = (manto ? h * .17 : d - e + 10) / (W * .84), corte = chaoPe - (manto ? h * (raca !== 'orc' ? bainha : cl === 'clerigo' ? .05 : .035) : W * .84 * k * .56), lg = pernas(Math.max(6, (Y(0) - corte) / h * 100)), pa = X(s ? lg[3] : lg[1]), pz = X(s ? lg[4] : lg[2]);
         if (nu) apagaPele(Math.min(X(e), pa) - 6, Y(17), Math.max(X(d), pz) - Math.min(X(e), pa) + 12, chaoPe - Y(17) + 4, cor, Y(17), 5, .42, .11);
-        else { b.save(); b.globalCompositeOperation = 'destination-out'; b.beginPath(); b.rect(s ? cx : 0, corte, cx, AT); b.fill(); b.restore(); }
+        else { b.save(); b.globalCompositeOperation = 'destination-out'; b.beginPath(); if (mix && dra) b.rect(Math.min(X(e), pa) - 6, corte, Math.max(X(d), pz) - Math.min(X(e), pa) + 12, AT); else b.rect(s ? cx : 0, corte, cx, AT); b.fill(); b.restore(); }
         if (!manto && !nu && !peludo) { b.strokeStyle = '#0c0808'; b.lineWidth = 3; b.lineCap = 'round'; b.beginPath(); b.moveTo(pa, corte - 1); b.quadraticCurveTo((pa + pz) / 2, corte + 3, pz, corte - 1); b.stroke(); }
         const [t, y] = tela(W, H); y.fillStyle = cor; y.fillRect(0, 0, W, H); y.globalCompositeOperation = 'multiply'; y.drawImage(pele, 0, 0); y.globalCompositeOperation = 'destination-in'; y.drawImage(pele, 0, 0); y.globalCompositeOperation = 'source-over'; y.drawImage(chi, 0, 0);
         // tornozelo no meio da perna, sola no chão e a asa encostada por fora da perna
@@ -234,25 +335,36 @@ const Vestir = (() => {
         for (let i = 0; i < W; i++) { let j = A - 1; for (; j >= 0; j--) { const o = (j * W + i) * 4, t = D[o] + D[o + 1] + D[o + 2]; if (D[o + 3] > 200 && (D[o + 2] > D[o] + 25 || (t > 250 && D[o + 1] / t > .345))) break; } for (j = Math.max(raca === 'draconato' ? Math.round(A - (alt * .7 + 6) * E) : 0, j < 0 ? 0 : j + Math.round(4 * E)); j < A; j++) D[(j * W + i) * 4 + 3] = 0; }
         b.putImageData(I, x0, y0);
       }
-      b.save(); b.globalCompositeOperation = 'destination-out'; b.beginPath(); b.rect(s ? cx : 0, chaoPe - (saiote ? h * bainha : alt * .62), cx, alt); b.fill(); b.restore();
+      b.save(); b.globalCompositeOperation = 'destination-out'; b.beginPath(); if (mix && dra) b.rect(X(e) - 5, chaoPe - alt * .62, d - e + 10, alt); else b.rect(s ? cx : 0, chaoPe - (saiote ? h * bainha : alt * .62), cx, alt); b.fill(); b.restore();
       if (saiote) { atras(() => { b.save(); b.beginPath(); b.rect(0, Y(novaRaca ? 22 : 9), LT, AT); b.clip(); moldar(b, lado(P[n]), L); b.restore(); }); continue; }
       atras(() => moldar(b, lado(P[n]), L)); moldar(b, fr, L);
     }
+    // o pé sem a bota de mola também ganha a mola embaixo
+    if (mola && pes.length > 1) for (const s of [0, 1]) if (pes[s] && pes[s] !== 'Botas de Mola') { const im = P['Botas de Mola'], [e, d] = md.pe[s], w = im.width * .47, y0 = im.height * .735, a = im.height - y0, z = (d - e + 10) / w, y = Y(0) - 2; atras(() => b.drawImage(im, s ? im.width - w : 0, y0, w, a, X(e) - 5, y, w * z, chao - y)); }
     const joelho = () => { const n = 'Joelheiras do Carisma'; if (!tem(n)) return; let m; const im = P[n], lg = de('armadura').some(k => (TRONCO[k] || {}).longo) ? null : pernas(26), ok = lg && lg[0] >= 14, _m = Math.max(...pes.map(k => PES[k] ? 22 : 0), ok ? lg[0] : 26), ult = md.pernas[md.pernas.length - 1][0], barraM = pes.some(k => PES[k]) || manto || de('armadura').some(k => (TRONCO[k] || {}).longo) ? 0 : cl === 'feiticeiro' ? ult : cl === 'clerigo' && raca !== 'gnomo' ? 22 : 0, [volta, xv] = tela(LT, AT, E); m = _m; if (barraM) { m = barraM - 5; xv.drawImage(B, 0, 0, LT, AT); } for (const s of [0, 1]) { const [e, d] = ok ? (s ? [lg[3], lg[4]] : [lg[1], lg[2]]) : (s ? [md.pe[1][0] - 4, md.pe[1][0] + 34] : [md.pe[0][1] - 34, md.pe[0][1] + 4]), w = Math.min(d - e + 8, h * .125), a = w * 1.25; b.drawImage(im, s ? im.width * .53 : 0, 0, im.width * .47, im.height, X((e + d) / 2) - w / 2, Y(m) - a / 2, w, a); } if (barraM) { b.save(); b.beginPath(); b.rect(0, 0, LT, Y(barraM + 1.2)); b.clip(); b.drawImage(volta, 0, 0, LT, AT); b.restore(); } };
     // roupas do tronco
-    for (const n of de('armadura')) {
-      if (!TRONCO[n]) continue;
-      const q = TRONCO[n], fr = frente(n, P[n], q.furo), barra = q.longo || cinto - 5, cint = Math.max(barra + 3, Math.min(axila - 4, cinto + 2)), g = 4, [ae, ad] = lados(axila), [ce, cd] = lados(cint), be = lados(Math.max(barra, raca === 'gnome' ? 24 : 34)), mb = (be[0] + be[1]) / 2, lb = q.saia ? Math.max(Math.min((ad - ae) * q.saia, md.pe[1][1] - md.pe[0][0] + 26), be[1] - be[0] + 16) / 2 : 0;
+    const armad = de('armadura').filter(n => TRONCO[n]);
+    const vestirTronco = (n, q, y, g, barra, cinta) => {
+      const b = y, atras = f => { b.globalCompositeOperation = 'destination-over'; f(); b.globalCompositeOperation = 'source-over'; };
+      const fr = frente(n, P[n], q.furo), cint = Math.max(barra + 3, Math.min(axila - 4, cinta)), [ae, ad] = lados(axila), [ce, cd] = lados(cint), be = lados(Math.max(barra, baixo)), mb = (be[0] + be[1]) / 2, lb = q.saia ? Math.max(Math.min((ad - ae) * q.saia, md.pe[1][1] - md.pe[0][0] + 26), be[1] - be[0] + 16) / 2 : 0;
       const alvo = [[gola + (q.sobe || 0), ae - g, ad + g], [axila, ae - g, ad + g], [cint, ce - g, cd + g], [barra, ...(q.saia ? [mb - lb, mb + lb] : [be[0] - g, be[1] + g])]], L = q.l.map((l, i) => {
         if (!q.reto) return [...l, Y(alvo[i][0]), X(alvo[i][1]), X(alvo[i][2])];
-        const f = gola + (barra - gola) * (l[0] - q.l[0][0]) / (q.l[3][0] - q.l[0][0]), [e, d] = f > axila ? [ae, ad] : lados(Math.max(f, raca === 'gnome' ? 24 : 34)); return [...l, Y(f), X(e - g), X(d + g)];
+        const f = gola + (barra - gola) * (l[0] - q.l[0][0]) / (q.l[3][0] - q.l[0][0]), [e, d] = f > axila ? [ae, ad] : lados(Math.max(f, baixo)); return [...l, Y(f), X(e - g), X(d + g)];
       });
       if (q.furo) atras(() => moldar(b, P[n], L)); moldar(b, fr, L);
-    }
+    };
+    // corta de uma roupa o que está fora da faixa e passa para o herói
+    const porBaixo = (f, corta) => { const [k, y] = tela(LT, AT, E); f(y); y.globalCompositeOperation = 'destination-out'; corta(y); b.drawImage(k, 0, 0, LT, AT); };
+    const soMeio = y => { const [ae, ad] = lados(axila); y.fillRect(0, 0, X(ae * .8), Y(cinto - 3)); y.fillRect(X(ad * .8), 0, LT, Y(cinto - 3)); y.fillRect(0, 0, LT, Y(gola + 1)); }; // debaixo da capa só o meio aparece
+    armad.forEach((n, i) => {
+      const q = TRONCO[n], cima = armad[i + 1], g = (boi ? 9 : 4) + i * 5, veste = y => vestirTronco(n, q, y, g, q.longo ? q.longo : cinto - 5 - i * 1.5, cinto + 2);
+      // a de baixo perde as mangas quando a de cima tem as dela
+      if (cima && !/Colete|Avental/.test(cima)) { const [ae, ad] = lados(axila); porBaixo(veste, y => { y.fillRect(0, 0, X(ae - 2), Y(cinto + 3)); y.fillRect(X(ad + 2), 0, LT, Y(cinto + 3)); y.fillRect(0, 0, LT, Y(gola - 3)); }); } else if (capa) porBaixo(veste, soMeio); else veste(b);
+    });
     // manto: cai por trás do corpo e dos braços; na frente ficam só a gola, os ombros e o cordão
     let fundoManto = null;
     if (tem('Manto Vermelho')) {
-      const n = 'Manto Vermelho', im = P[n], omb = Math.min(118, Math.max(...M.lg.slice(12, 15)) / 2), pes2 = (md.pe[1][1] - md.pe[0][0]) / 2, pesc = Math.max(24, (rosD - rosE) * .56), mR = (rosE + rosD) / 2, om = raca !== 'minotauro' ? 0 : sx === 'm' ? 6 + (cl === 'barbaro' ? 3.5 : 0) : cl === 'barbaro' ? 6 : 1.5, L = [[.02, .34, .66, Y(gola + 5 + om * .5), X(mR - pesc), X(mR + pesc)], [.12, .19, .81, Y(gola - 4.5 + om), X(-omb * .93), X(omb * .93)], [.25, .13, .87, Y(Math.max(axila + 2, gola - 15)), X(-omb - 7), X(omb + 7)], [.83, 0, 1, Y(20), X(M.e[0] - 20), X(M.d[0] + 20)], [1, .07, .93, Y(9), X(Math.min(M.e[0] - 8, -pes2)), X(Math.max(M.d[0] + 8, pes2))]];
+      const n = 'Manto Vermelho', im = P[n], omb = Math.min(118, Math.max(...(PECAS.corpos[boi && cl === 'barbaro' ? nome.replace('barbaro', 'ladino') : nome].lg).slice(12, 15)) / 2), pes2 = (md.pe[1][1] - md.pe[0][0]) / 2, pesc = Math.max(24, (rosD - rosE) * .56), mR = (rosE + rosD) / 2, om = raca !== 'minotauro' ? 0 : sx === 'm' ? 6 : 1.5, L = [[.02, .34, .66, Y(gola + 5 + om * .5), X(mR - pesc), X(mR + pesc)], [.12, .19, .81, Y(gola - 4.5 + om), X(-omb * .93), X(omb * .93)], [.25, .13, .87, Y(Math.max(axila + 2, gola - 15)), X(-omb - 7), X(omb + 7)], [.83, 0, 1, Y(20), X(M.e[0] - 20), X(M.d[0] + 20)], [1, .07, .93, Y(9), X(Math.min(M.e[0] - 8, -pes2)), X(Math.max(M.d[0] + 8, pes2))]];
       const [f, xf] = tela(im.width, im.height); xf.beginPath(); MANTO.forEach(z => { z.forEach(([u, v], i) => xf[i ? 'lineTo' : 'moveTo'](u * im.width, v * im.height)); xf.closePath(); }); xf.clip(); xf.drawImage(im, 0, 0);
       const I = xf.getImageData(0, 0, f.width, f.height), D = I.data; for (let o = 0; o < D.length; o += 4) if (Math.abs((o / 4 % f.width) / f.width - .498) < .072 && D[o] > 38 && D[o] < 125 && D[o + 1] < 30 && D[o + 2] < 60) D[o + 3] = 0; xf.putImageData(I, 0, 0);
       fundoManto = () => atras(() => moldar(b, im, L)); moldar(b, f, L);
@@ -265,12 +377,14 @@ const Vestir = (() => {
     if (de('armadura').length || tem('Amuleto da Sorte') || tem('Colar de Dentes')) {
       b.save(); b.beginPath(); const mR = (rosE + rosD) / 2, mj = queixo + (testa - queixo) * .36;
       b.moveTo(X(rosE), Y(testa)); b.lineTo(X(rosE), Y(mj)); b.quadraticCurveTo(X(rosE + 4), Y(queixo + 1), X(mR), Y(queixo - .6)); b.quadraticCurveTo(X(rosD - 4), Y(queixo + 1), X(rosD), Y(mj)); b.lineTo(X(rosD), Y(testa)); b.closePath();
-      if (raca === 'anao' && sx === 'm') { const k = cl === 'clerigo' ? 1.1 : 1, z = cl === 'feiticeiro' ? BARBA.slice(0, 5) : BARBA; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(-u * k), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(u * k), Y(v))); b.closePath(); }
-      if (raca === 'gnome' && sx === 'm' && BARBA_GNOME[cl]) { const z = BARBA_GNOME[cl]; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(mR - u), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(mR + u), Y(v))); b.closePath(); }
+      if (raca === 'anao' && sx === 'm' && !duo) { const k = cl === 'clerigo' ? 1.1 : 1, z = cl === 'feiticeiro' ? BARBA.slice(0, 5) : BARBA; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(-u * k), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(u * k), Y(v))); b.closePath(); }
+      if (raca === 'gnome' && sx === 'm' && !duo && BARBA_GNOME[cl]) { const z = BARBA_GNOME[cl]; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(mR - u), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(mR + u), Y(v))); b.closePath(); }
+      if (mix && cl === 'novato' && sx === 'm' && BARBA_MIX[raca]) { const z = BARBA_MIX[raca], c = raca === 'gnome_gnomo' ? 0 : raca === 'anao_elfo' ? 1 : mR; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(c - u), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(c + u), Y(v))); b.closePath(); }
       b.clip(); b.drawImage(corpo, 0, 0, LT, AT); b.restore();
+      if (mix && cl !== 'novato' && (sx === 'm' ? BARBA_MIX[raca] || raca === 'anao' || raca === 'gnome' : TRANCA.includes(raca) && nome !== 'clerigo-anao_gnome-f')) b.drawImage(soBarba(corpo, cl, raca, sx, duo, R, X, Y), 0, 0, LT, AT);
     }
     if (capa) {
-      const n = 'Capa da Sombra', [ae, ad] = lados(axila), my = (M.e[1] + M.d[1]) / 2, L = [[.06, .3, .7, Y(97), X(cabE - 7), X(cabD + 7)], [.245, .3, .7, Y(gola + 1), X(cabE - 7), X(cabD + 7)], [.32, .19, .81, Y(gola - 6), X(Math.min(ae - 12, M.e[0] * (raca === 'minotauro' ? 1.04 : raca === 'draconato' ? 1.16 : .9))), X(Math.max(ad + 12, M.d[0] * (raca === 'minotauro' ? 1.04 : raca === 'draconato' ? 1.16 : .9)))], [.62, .02, .98, chao - sobe + my - h * .015, X(M.e[0] - (raca === 'minotauro' ? 34 : raca === 'draconato' ? 32 : 24)), X(M.d[0] + (raca === 'minotauro' ? 34 : raca === 'draconato' ? 32 : 24))], [.97, .1, .9, Y(6), X(md.pe[0][0] - 4), X(md.pe[1][1] + 4)]];
+      const n = 'Capa da Sombra', [ae, ad] = lados(axila), my = (M.e[1] + M.d[1]) / 2, L = [[.06, .3, .7, Y(97), X(cabE - 7), X(cabD + 7)], [.245, .3, .7, Y(gola + 1), X(cabE - 7), X(cabD + 7)], [.32, .19, .81, Y(gola - 6), X(Math.min(ae - 12, M.e[0] * (raca === 'minotauro' ? .86 : raca === 'draconato' ? 1.16 : .9))), X(Math.max(ad + 12, M.d[0] * (raca === 'minotauro' ? .86 : raca === 'draconato' ? 1.16 : .9)))], [.62, .02, .98, chao - sobe + my - h * .015, X(M.e[0] - (raca === 'minotauro' ? 34 : raca === 'draconato' ? 32 : 24)), X(M.d[0] + (raca === 'minotauro' ? 34 : raca === 'draconato' ? 32 : 24))], [.97, .1, .9, Y(6), X(md.pe[0][0] - 4), X(md.pe[1][1] + 4)]];
       atras(() => moldar(b, P[n], L)); moldar(b, frente(n, P[n], CAPA), L);
     }
     joelho();
@@ -278,23 +392,40 @@ const Vestir = (() => {
     const mR = (rosE + rosD) / 2, boca = queixo + (testa - queixo) * (sx === 'm' ? -.06 : .2);
     if (tem('Barba de Aço')) { const n = 'Barba de Aço', [ae, ad] = lados(axila), w = Math.max((rosD - rosE) * 1.5, (ad - ae) * .9), a = w * prop(n); b.drawImage(P[n], X(mR) - w / 2, Y(boca) - a * .26, w, a); }
     // cabeça: peruca, chapéus e galinha
-    let alto = Y(99);
-    chapeus.forEach((n, i) => {
-      if (n === 'Meia na Cabeça') { b.drawImage(panoMeia, 0, 0, LT, AT); atras(() => b.drawImage(fundoMeia, 0, 0, LT, AT)); alto = Math.min(alto, topoMeia); return; }
-      if (n === 'Auréola de Arame') { const w = (cabD - cabE) * 1.2, a = w * prop(n), y = Y(99.5) - w * .24 - a * .15; atras(() => b.drawImage(P[n], X(meio) - w * .53, y, w, a)); alto = Math.min(alto, y); return; }
+    let alto = Y(topoC);
+    const comMeia = chapeus.includes('Meia na Cabeça');
+    chapeus.forEach((n, ord) => {
+      const i = ord - comMeia;
+      if (n === 'Meia na Cabeça') { b.save(); if (chapeus.length > 1) { b.beginPath(); b.rect(0, Y(topoC - 2), LT, AT); b.clip(); } b.drawImage(panoMeia, 0, 0, LT, AT); atras(() => b.drawImage(fundoMeia, 0, 0, LT, AT)); b.restore(); alto = Math.min(alto, chapeus.length > 1 ? Y(topoC) : topoMeia); return; }
+      if (n === 'Auréola de Arame') { const w = (cabD - cabE) * 1.2, a = w * prop(n), y = Y(topoC + .5) - w * .24 - a * .15; atras(() => b.drawImage(P[n], X(meio) - w * .53, y, w, a)); alto = Math.min(alto, y); return; }
       if (n === 'Peruca Mágica') {
         const lar = rosD - rosE, L = [[.44, .29, .7, Y(testa - 1), X(rosE - 2), X(rosD + 2)], [.77, .29, .7, Y(queixo - 1), X(rosE - 2), X(rosD + 2)]];
         b.save(); b.globalCompositeOperation = 'destination-out'; b.fillRect(X(meio) - lar * 1.6, 0, lar * 3.2, Y(testa + 3)); b.restore();
         atras(() => moldar(b, P[n], L)); moldar(b, frente(n, P[n], PERUCA), L); alto = Math.min(alto, L[0][3] - .42 * (L[1][3] - L[0][3]) / .33); return;
       }
-      const q = CABECA[n], lar = Math.min(cabD - cabE, q.max ? 72 : 999) * (raca === 'orc' ? 1.2 : 1), w = lar * q.k / (q.b - q.a), a = w * prop(n), yb = Y(testa + (q.sobe ? (99 - testa) * q.sobe : 0) - (raca === 'orc' ? 1 : 0) + (raca === 'gnomo' && n === 'Elmo de Chifre' ? 2.5 : 0)) - i * h * .075, gi = q.g * Math.PI / 180;
+      const q = CABECA[n], lar = Math.min(cabD - cabE, q.max ? 72 : 999) * (raca === 'orc' ? 1.2 : 1), w = lar * q.k / (q.b - q.a), a = w * prop(n), yb = Y(testa + (q.sobe ? (topoC - testa) * q.sobe : 0) - (raca === 'orc' ? 1 : 0) + (raca === 'gnomo' && n === 'Elmo de Chifre' ? 2.5 : 0)) - i * h * .075, gi = q.g * Math.PI / 180;
       const poe = im => { b.save(); b.translate(X(meio), yb); b.rotate(gi); b.drawImage(im, -w * (q.a + q.b) / 2, -a * q.y, w, a); b.restore(); };
-      if (q.fecha && !i && !novaRaca) { b.save(); b.globalCompositeOperation = 'destination-out'; const mw = n === 'Chapéu Pontudo' ? w : n === 'Gorro de Jardim' ? w * .2 : w * (q.b - q.a) / 2 - 1, my = yb - h * .012; b.beginPath(); [[-mw, my], [-mw, my - h * .035], [-mw - 26, my + h * .03], [-mw - 90, my + h * .16], [-LT, -AT], [LT, -AT], [mw + 90, my + h * .16], [mw + 26, my + h * .03], [mw, my - h * .035], [mw, my]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(meio) + u, v)); b.fill(); b.restore(); }
+      if (q.fecha && !i && !chifre && !comMeia) { b.save(); b.globalCompositeOperation = 'destination-out'; const mw = n === 'Chapéu Pontudo' ? w : n === 'Gorro de Jardim' ? w * .2 : w * (q.b - q.a) / 2 - 1, my = yb - h * .012; b.beginPath(); [[-mw, my], [-mw, my - h * .035], [-mw - 26, my + h * .03], [-mw - 90, my + h * .16], [-LT, -AT], [LT, -AT], [mw + 90, my + h * .16], [mw + 26, my + h * .03], [mw, my - h * .035], [mw, my]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(meio) + u, v)); b.fill(); b.restore(); }
       if (q.furo) atras(() => poe(P[n])); poe(i ? P[n] : frente(n, P[n], q.furo));
       alto = Math.min(alto, yb - a * (q.y - (n === 'Chapéu Pontudo' ? .12 : n === 'Elmo de Chifre' ? .4 : n === 'Coroa de Papelão' ? .2 : .05)));
     });
+    // chifres furam o capuz, a meia e a peruca
+    if (chifre && (capa || comMeia || chapeus.includes('Peruca Mágica'))) {
+      const [k, y] = tela(LT, AT, E), m = (cabE + cabD) / 2, r = (cabD - cabE) / 2, pe0 = testa - (mix && /gnom/.test(raca) ? 8.5 : 4.5); y.beginPath();
+      for (const o of [-1, 1]) { (boi ? [[r - 3, pe0], [r + 90, pe0], [r + 90, 130], [r - 3, 130]] : [[r * .4, testa + 2.5], [r * .75, testa - 1.5], [r + 6, testa - 2.5], [r + 40, testa - 1], [r + 40, 130], [r * .4, 130]]).forEach(([u, v], j) => y[j ? 'lineTo' : 'moveTo'](X(m + o * u), Y(v))); y.closePath(); }
+      y.save(); y.clip(); y.drawImage(corpo0, S, S - sobe, PECAS.L, PECAS.A); y.restore();
+      const I = y.getImageData(0, 0, k.width, Math.round(Y(pe0 - .5) * E)), D = I.data; for (let o = 0; o < D.length; o += 4) { const a = Math.max(D[o], D[o + 1], D[o + 2]); if (a > 70 && (a - Math.min(D[o], D[o + 1], D[o + 2])) / a > .46) D[o + 3] = 0; } 
+      // só os pedaços grandes e com cor de chifre por perto: tira riscos soltos da orelha
+      const w = k.width, vis = new Uint8Array(D.length / 4), perto = new Uint8Array(D.length / 4), v = 4.5 * E | 0;
+      const cor = q => D[q * 4 + 3] > 150 && Math.max(D[q * 4], D[q * 4 + 1]) > 36, miolo = q => { let n = 0; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) n += cor(q + (y * w + x) * E | 0); return n > 20; };
+      for (let q = 0; q < perto.length; q++) if (cor(q) && miolo(q)) for (let y = -v; y <= v; y++) for (let x = -v; x <= v; x++) perto[q + y * w + x] = 1;
+      for (let q = 0; q < perto.length; q++) if (!perto[q]) D[q * 4 + 3] = 0;
+      for (let q = 0; q < vis.length; q++) { if (vis[q] || D[q * 4 + 3] < 40) continue; const L = [q]; vis[q] = 1; for (let j = 0; j < L.length; j++) for (const u of [L[j] - 1, L[j] + 1, L[j] - w, L[j] + w]) if (u >= 0 && u < vis.length && !vis[u] && D[u * 4 + 3] >= 40) { vis[u] = 1; L.push(u); } if (L.length < h * h * .0012 * E * E) for (const u of L) D[u * 4 + 3] = 0; }
+      y.putImageData(I, 0, 0);
+      b.drawImage(k, 0, 0, LT, AT);
+    }
     // argola: as pontas entram nas narinas
-    if (tem('Argola de Nariz')) { const n = 'Argola de Nariz', boi = raca === 'minotauro', w = (rosD - rosE) * (boi ? .44 : .3), nar = queixo + (testa - queixo) * (boi ? .31 : raca === 'draconato' ? .45 : .4); b.drawImage(P[n], X(mR) - w / 2, Y(nar) - w * prop(n) * .12, w, w * prop(n)); }
+    if (tem('Argola de Nariz')) { const n = 'Argola de Nariz', w = (rosD - rosE) * (boi ? .44 : .3), nar = queixo + (testa - queixo) * (boi ? .31 : dra ? .45 : .4); b.drawImage(P[n], X(mR) - w / 2, Y(nar) - w * prop(n) * .12, w, w * prop(n)); }
     if (tem('Bigode Postiço')) { const n = 'Bigode Postiço', w = (rosD - rosE) * 1.25, a = w * prop(n); b.save(); b.translate(X(mR), Y(queixo + (testa - queixo) * .27)); b.rotate(-5 * Math.PI / 180); b.drawImage(P[n], -w / 2, -a * .5, w, a); b.restore(); }
     if (P.Galinha) { const g = P.Galinha, w = 62 * tam, a = g.height * .72; b.drawImage(g, 0, 0, g.width, a, X(meio) - w / 2, alto - w * a / g.width + 9, w, w * a / g.width); }
     // atrás de tudo: sombra, trambolhos e a arma que não coube nas mãos
@@ -310,7 +441,7 @@ const Vestir = (() => {
     // troca a mão do desenho pela que segura: apaga a antiga, põe a nova por baixo da manga, o item e os dedos por cima dele
     const mao = async (i, tipo, giro, item) => {
       const [px, py, , e, d, base, nua0, cor] = MM[i], nua = capa && novaRaca ? 0 : nua0, l = i ? 1 : -1, q = PEGADA[tipo], k = larMao / q.larg, fig = await maoDe(tipo, cor), X0 = X(px), Y0 = chao - sobe + py, ex = (e + d) / 2;
-      const solta = raca === 'gnome' && !nua; if (solta) soltaManga(X(e) - 12, d - e + 24, Y0 - 24, 34, cor);
+      const solta = raca === 'gnome' && !duo && !nua; if (solta) soltaManga(X(e) - 12, d - e + 24, Y0 - 24, 34, cor);
       const [antes, xa] = tela(LT, AT, E); xa.drawImage(B, 0, 0, LT, AT);
       if (!mangaLarga) {
         apagaPele(X(e) - 4, Y0 - 1, d - e + 8, base - py + (novaRaca ? 14 : 5), cor, Y0, novaRaca ? 8 : 6);
@@ -330,13 +461,13 @@ const Vestir = (() => {
       if (i === mAnel) naMao(() => { const g = k > 0 && 1.8; b.translate(q.dedo[0], q.dedo[1]); b.rotate(q.dedo[2] * Math.PI / 180); b.drawImage(aro, -42 * g, -30 * g, 84 * g, 60 * g); });
     };
     const segurar = async (n, i) => {
-      const [a0, gx, g0, jeito, extra = 0, grosso = 1] = ARMAS[n] || [160, .5, .8, 'cabo'], l = i ? 1 : -1, m = i ? M.d : M.e;
+      const [a0, gx, g0, jeito0, extra = 0, grosso = 1] = ARMAS[n] || [160, .5, .8, 'cabo'], jeito = boi && /Machado|Marreta/.test(n) ? 'vara' : jeito0, l = i ? 1 : -1, m = i ? M.d : M.e;
       const poe = (ang, a, gy) => (mx, my) => { const w = a / prop(n) * grosso; b.save(); b.translate(mx, my); if (l > 0) b.scale(-1, 1); b.rotate(ang * Math.PI / 180); b.drawImage(P[n], -w * gx, -a * gy, w, a); b.restore(); };
       if (jeito === 'unha') return mao(i, 'unha', 4);
       if (jeito === 'braco') { const a = a0 * tam; poe(0, a, g0)(X(m[0]) + l * 4, chao - sobe + m[1] - h * .03); return; }
       const q = PEGADA[jeito === 'cabo' ? 'cabo' : 'vara'], [px, py, , , , , nua] = MM[i], k = larMao / q.larg, chaoMao = -py - (q.cabo[1] - q.pulso[1] - (nua ? 0 : 24)) * k - 1;
       if (jeito !== 'cabo') {
-        let a = a0 ? a0 * tam : chaoMao / (jeito === 'taco' ? .87 : 1 - g0), gy = n === 'Violão Desafinado' && h < 350 ? .41 : g0; // braço curto pega mais perto da caixa
+        let a = a0 ? a0 * tam : chaoMao / (jeito === 'taco' ? .87 : 1 - g0), gy = n === 'Violão Desafinado' && (h < 350 || boi) ? .41 : g0; // braço curto pega mais perto da caixa
         if (jeito === 'vara' && a * (1 - gy) > chaoMao) { if (n === 'Arco de Folhas' || n === 'Violão Desafinado') a = chaoMao / (1 - gy); else gy = 1 - chaoMao / a; }
         if (n === 'Regador de Combate') a = Math.min(a, chaoMao / (1 - gy));
         return mao(i, 'vara', jeito === 'taco' ? 8 : 0, poe(jeito === 'taco' ? -172 : -extra, a, gy));
@@ -359,7 +490,7 @@ const Vestir = (() => {
     const [f, xf] = tela(PECAS.L, PECAS.A, E); xf.drawImage(C, PECAS.L / 2 - cx * k, PECAS.CHAO - chao * k, LT * k, AT * k);
     const url = (t, q) => new Promise(ok => t.toBlob(b => ok(URL.createObjectURL(b)), 'image/webp', q));
     // retrato: a cabeça já com o chapéu
-    const [r, xr] = tela(144, 144), lado = h * (raca === 'gnomo' ? .52 : raca === 'gnome' ? .56 : raca === 'anao' ? .46 : raca === 'minotauro' ? .48 : raca === 'draconato' ? .36 : .42);
+    const [r, xr] = tela(144, 144), lado = h * (mix ? Math.max(.4, (100 - queixo) / 100 * 1.32) : raca === 'gnomo' ? .52 : raca === 'gnome' ? .56 : raca === 'anao' ? .46 : raca === 'minotauro' ? .48 : raca === 'draconato' ? .36 : .42);
     xr.drawImage(C, (X(meio) - lado / 2) * E, (Y(queixo) + h * .07 - lado) * E, lado * E, lado * E, 0, 0, 144, 144);
     return [await url(f, .92), await url(r, .9)];
   }

@@ -44,12 +44,25 @@ const MANGA = { barbaro: [82, -98], feiticeiro: [80, -96], ladino: [79, -100], c
         return [res, foto];
       }, ['data:image/webp;base64,' + fs.readFileSync(path.join(raiz, 'img/herois-g', n + '.webp')).toString('base64'), M, CENTRO[n], PECAS.L, PECAS.CHAO, n, !!prova, PULSO[n]]);
       if (n === 'ladino-gnome-m') { const [e, d] = r[0]; r[0][1] = [-e[0], e[1], e[2], -e[4], -e[3], e[5], e[6], d[7]]; } // mão direita encostada na túnica: usa a medida da esquerda
-      if (n === 'bardo-minotauro-m') { const [e, d] = r[0]; r[0][0] = [-d[0], d[1], d[2], -d[4], -d[3], d[5], d[6], e[7]]; } // mão esquerda: usa a medida da direita
+      if (n === 'bardo-minotauro-m' || n === 'clerigo-anao_gnomo-m') { const [e, d] = r[0]; r[0][0] = [-d[0], d[1], d[2], -d[4], -d[3], d[5], d[6], e[7]]; } // mão esquerda: usa a medida da direita
       const mg = /-gnome-/.test(n) && (n === 'novato-gnome-m' ? [88, -105] : MANGA[n.split('-')[0]]); if (mg) r[0].forEach((q, i) => { q[0] = (i ? 1 : -1) * mg[0]; q[1] = mg[1]; q[2] = 12; q[6] = 0; });
       R[n] = r[0]; F.push(r[1]);
     }
     if (prova) { await p.setViewportSize({ width: 1800, height: 1870 }); await p.setContent('<body style="margin:0;line-height:0;background:#333">' + F.map(f => `<img src="${f}">`).join('')); await p.screenshot({ path: prova }); }
   } finally { await b.close(); }
+  // duas classes: as 10 figuras da folha têm a mesma mão; a que destoar (luva, casaco atrás) usa a do meio
+  const folhas = {}; for (const n in R) if (/^[a-z]+x[a-z]+-/.test(n)) (folhas[n.replace(/^[a-z]+-/, '')] = folhas[n.replace(/^[a-z]+-/, '')] || []).push(n);
+  const meio = L => L.slice().sort((a, b) => a - b)[L.length >> 1], tom = c => [1, 3, 5].map(j => parseInt(c.slice(j, j + 2), 16)), trocas = [];
+  for (const L of Object.values(folhas)) {
+    const cm = [0, 1, 2].map(j => meio(L.map(n => tom(R[n][0][7])[j]))), cor = '#' + cm.map(v => v.toString(16).padStart(2, '0')).join('');
+    for (const s of [0, 1]) {
+      const M = L.map(n => { const q = R[n][s], h = PECAS.corpos[n].h, c = (q[3] + q[4]) / 2; return [q[0] - c, q[1] / h, q[2], q[4] - q[3], q[5] / h, q[6], c]; }), m = M[0].map((_, j) => meio(M.map(v => v[j])));
+      L.forEach((n, i) => { const v = M[i], q = R[n][s]; if (tom(q[7]).every((t, j) => Math.abs(t - cm[j]) < 34) && Math.abs(v[3] - m[3]) < m[3] * .3 && Math.abs(v[4] - m[4]) < .045 && Math.abs(v[1] - m[1]) < .06) return;
+        const h = PECAS.corpos[n].h, c = [PECAS.corpos[n].e, PECAS.corpos[n].d][s][0], a = v => +v.toFixed(1), x = Math.abs(c - m[6]) < 14 ? c : m[6]; R[n][s] = [a(x + m[0]), a(m[1] * h), a(m[2]), a(x - m[3] / 2), a(x + m[3] / 2), a(m[4] * h), m[5], cor]; trocas.push(n + (s ? ' dir' : ' esq')); });
+    }
+    for (const n of L) { const [a, b] = R[n]; if (a[7] !== b[7]) a[7] = b[7] = cor; }
+  }
+  console.log('trocadas:', trocas.join(', '));
   fs.writeFileSync(path.join(raiz, 'maos.js'), `// Gerado por arte/medir-maos.js. Para cada mão (esq, dir): pulso x, y e largura; mão esq, dir e base; braço nu; cor da pele\nconst MAOS = {\n${Object.entries(R).map(([k, v]) => `  '${k}': ${JSON.stringify(v)}`).join(',\n')}\n};\n`);
   console.log(Object.keys(R).length, 'corpos');
 })();

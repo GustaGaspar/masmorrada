@@ -36,7 +36,7 @@ const VISUAIS = { ouro: '#ffd45a', fogo: '#ff6a2a', gelo: '#8adcff', sombra: '#9
 
 function heroi(p, o) {
   o = o || {};
-  const cls = (p.classes || []).map(k => k.cl), rac = (p.racas || []).map(k => k.ra), eq = o.nu ? [] : (p.equip || []);
+  const cls = classesVis(p), rac = (p.racas || []).map(k => k.ra), eq = o.nu ? [] : (p.equip || []);
   const k = ['h', p.nome, p.sexo, cls.join(), rac.join(), eq.map(i => i.nome).join(), p.galinha ? 1 : 0, p.visual || ''].join('|');
   return guarda(k, () => desenha(p, cls, rac, eq));
 }

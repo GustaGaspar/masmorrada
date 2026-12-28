@@ -17,10 +17,17 @@ const mini = k => { const u = Arte.pintura && Arte.pintura(k); return u ? `<i cl
 
 // ===== Heróis pintados =====
 const NOVATO = { 'Brutus': 3, 'Dona Zica': 2, 'Tobias': 1, 'Maga Lu': 1, 'Seu Juca': 2, 'Pipoca': 4 };
+// com duas classes o visual é um só, tanto faz qual entrou primeiro
+const ORDEM_CL = ['bardo', 'clerigo', 'barbaro', 'ladino', 'feiticeiro'];
+const classesVis = p => (p.classes || []).map(k => k.cl).sort((a, b) => ORDEM_CL.indexOf(a) - ORDEM_CL.indexOf(b));
 function figNome(p) {
-  const c = (p.classes || [])[0], r = (p.racas || [])[0], s = p.sexo === 'f' ? 'f' : 'm';
+  const [c, c2] = classesVis(p), r = (p.racas || [])[0], s = p.sexo === 'f' ? 'f' : 'm';
+  // duas classes: corpo pintado com a roupa das duas
+  if (c2) { const n = `${c}x${c2}-${(p.racas || []).map(k => k.ra).sort().join('_') || 'humano'}-${s}`; if (typeof PECAS === 'undefined' || PECAS.corpos[n]) return n; }
+  // duas raças: corpo próprio da mistura, pintado com cada classe
+  if (p.racas && p.racas[1]) { const n = `${c || 'novato'}-${p.racas.map(k => k.ra).sort().join('_')}-${s}`; if (typeof PECAS === 'undefined' || PECAS.corpos[n]) return n; }
   if (c || r) {
-    const cl = c ? c.cl : 'novato', n = `${cl}-${r ? r.ra : 'humano'}-${s}`;
+    const cl = c || 'novato', n = `${cl}-${r ? r.ra : 'humano'}-${s}`;
     // raça sem corpo pintado usa o de humano
     return r && typeof PECAS !== 'undefined' && !PECAS.corpos[n] ? (c ? `${cl}-humano-${s}` : `novato-humano1-${s}`) : n;
   }
