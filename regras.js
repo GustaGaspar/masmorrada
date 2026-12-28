@@ -471,9 +471,12 @@ function detalheForca(E, j) {
   if (t < 0) L.push({ rotulo: 'Mínimo é 0', valor: -t });
   return L;
 }
-// só um herói ajuda por luta; no Todos Juntos entra quem quiser
+// só um herói ajuda por luta; no Trio entram os dois parceiros; no Todos Juntos entra quem quiser
 const ajudantes = c => c.ajudantes || (c.ajudantes = []);
-const temVaga = E => E.modo === 'coop' || !ajudantes(E.combate).length;
+const temVaga = E => { const L = ajudantes(E.combate); return E.modo === 'coop' || !L.length || (E.tam === 3 && L.length < 2 && L.every(i => aliados(E, i, E.combate.quem))); };
+// Duplas e Trio: cada parceiro na luta dá ao monstro +50% do nível dele (só força: tesouros e níveis não mudam)
+const parceirosNaLuta = E => E.modo === 'duplas' && E.combate ? ajudantes(E.combate).filter(i => aliados(E, i, E.combate.quem)).length : 0;
+const bonusTime = (E, m) => Math.ceil(m.carta.nivel * parceirosNaLuta(E) / 2);
 function participantes(c) { return [c.quem, ...ajudantes(c)]; }
 const bonusDupla = E => ajudantes(E.combate).length ? daMasm(E, 'dupla') : 0;
 function forcaHerois(E) { const c = E.combate; return c.her + bonusDupla(E) + soma(participantes(c), j => forcaJog(E, j)); }
@@ -488,6 +491,7 @@ function extrasMonstro(E, m) {
   }
   if (daMasm(E, 'mon')) L.push([E.masm.nome, daMasm(E, 'mon')]);
   if (furiaBonus(E)) L.push(['Fúria da masmorra', furiaBonus(E)]);
+  if (bonusTime(E, m)) L.push([parceirosNaLuta(E) > 1 ? 'Trio inteiro na luta (100%)' : doTime(E, 'Dupla na luta (50%)', 'Dois do trio na luta (50%)'), bonusTime(E, m)]);
   return L;
 }
 function forcaMonstro(E, m) {
@@ -1100,7 +1104,7 @@ function aplicar0(E, a, agora) {
       // Bardo: 3+ no dado obriga alguém a ajudar de graça
       case 'serenata': {
         if (!c || c.quem !== j || !temCl(p, 'bardo')) return 'agora não';
-        if (!temVaga(E)) return 'você já tem ajudante nesta luta';
+        if (E.modo === 'coop' ? !temVaga(E) : ajudantes(c).length) return 'você já tem ajudante nesta luta';
         const q = E.jog[a.alvo]; if (!q || a.alvo === j) return 'escolha um jogador';
         if (emCombate(E, a.alvo)) return `${q.nome} já está na luta`;
         if (!descartaDaMao(a.id)) return 'descarte uma carta da mão';
@@ -1164,7 +1168,7 @@ function aplicar0(E, a, agora) {
         if (emTime(E)) {
           if (!aliados(E, j, c.quem)) return doTime(E, 'nas duplas só o parceiro pode ajudar', 'no Trio só quem é do seu trio pode ajudar');
           entra(j, 0, false); c.acordo[j].livre = true; voto()[j] = 1;
-          log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.`); return '';
+          const b = parceirosNaLuta(E); log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.${b ? ` 😤 ${c.monstros.length > 1 ? 'Os monstros ficam' : 'O monstro fica'} com +${b * 50}%.` : ''}`); return '';
         }
         c.ofertas[j] = joelho(j) ? 0 : temRa(p, 'draconato') ? precoDragao(E) : Math.max(0, Math.min(10, a.pede | 0));
         (c.escolhe || (c.escolhe = {}))[j] = !!(a.escolhe && c.ofertas[j]);
@@ -1681,7 +1685,7 @@ function botAliado(E, j, agora) {
   if (livre) {
     // no Todos Juntos soma um por um, do que mais ajuda para o que menos ajuda
     const L = ajudantes(c), n0 = L.length; let base = s;
-    for (let k = 0; k < (E.modo === 'coop' ? bots.length : 1); k++) {
+    for (let k = 0; k < (E.modo === 'coop' ? bots.length : (E.tam || 2) - 1 - n0); k++) {
       let g = 0, x = -1; for (const i of bots) if (!emCombate(E, i)) { const v = comAjudante(E, i, () => saldo(E)) - base; if (v > g) { g = v; x = i; } }
       if (x < 0) break; if (melhor < 0) melhor = x; G += g; base += g; L.push(x);
     }
@@ -1709,7 +1713,7 @@ function botNaJanela(E) {
 }
 // bot Bardo: canta para quem resolve a luta, sem dar a vitória a um Elfo
 function botSerenata(E, q) {
-  const c = E.combate, p = E.jog[q]; if (!temCl(p, 'bardo') || !temVaga(E) || !p.mao.length) return null;
+  const c = E.combate, p = E.jog[q]; if (!temCl(p, 'bardo') || (E.modo === 'coop' ? !temVaga(E) : ajudantes(c).length) || !p.mao.length) return null;
   const lixo = lixoDe(p); if (valorCarta(p, lixo) > 5) return null;
   const L = E.jog.map((x, i) => i).filter(i => !emCombate(E, i) && !(temRa(E.jog[i], 'elfo') && !aliados(E, i, q) && (E.modo === 'duplas' ? somaTime(E, i) + c.monstros.length >= E.alvo : E.jog[i].nivel + c.monstros.length >= meta(E))));
   const v = i => comAjudante(E, i, () => saldo(E)), alvo = L.sort((a, b) => v(b) - v(a))[0];
@@ -1747,7 +1751,7 @@ function botLutando(E, agora) {
     if (E.jog.some((h, i) => !h.bot && i !== q) && agora - c.inicio < 25000) return null;
     return { t: 'fugir', j: q };
   }
-  if (E.modo === 'coop' && faltaVotar(E).length) return null;
+  if (emTime(E) && faltaVotar(E).length) return null;
   const canta = botSerenata(E, q); if (canta) return canta;
   // ajuda: a mais barata que resolve; pechincha uma vez
   if (!ajudantes(c).length) {
@@ -1931,6 +1935,6 @@ function botAgir(E, agora) {
 }
 
 const R = { reacoes, valorBafo, jaSaiu, precoDragao, ehDev, LIGAR_ESPERA, ehBr, BRASIL, maxRessus, baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, trocasPara, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
-  meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, bonusLotada, nomesE, acharItem, listaIds, opcoesPerda, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
+  meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, bonusTime, bonusLotada, nomesE, acharItem, listaIds, opcoesPerda, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);

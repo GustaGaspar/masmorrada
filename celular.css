@@ -422,3 +422,6 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 .cel #tuto.aula{font-size:15.5px}
 .cel .aulaT i{flex-basis:54px;height:54px}
 .cel #tuto.aula button{min-height:38px;padding:0 16px}
+/* entrar na luta: a conta vai na linha de baixo, para não vazar do botão */
+.cel .cmb-acoes .barra>.bEntra { line-height: 1.05; }
+.cel .cmb-acoes .barra>.bEntra small { display: block; font-size: 12px; }

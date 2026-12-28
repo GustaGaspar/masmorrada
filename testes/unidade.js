@@ -504,8 +504,14 @@ for (const n of [0, 1]) {
   ok(!R.novoEstado([1, 2, 3, 4].map(n => ({ nome: 'J' + n })), { modo: 'trio' }).modo, 'trio com 4 vira clássico');
   E.masm = null; for (const p of E.jog) { E.portas.push(...p.mao); p.mao = []; p.equip = []; p.classes = []; p.racas = []; }
   E.vez = 0; E.jog[0].nivel = E.jog[2].nivel = 9; E.jog[4].nivel = 8; ok(R.teto(E, 0, false) === 9 && R.quaseVence(E, 4), 'trio: o último nível só com monstro');
-  E.portas.unshift(pegar(E, k => k.tipo === 'monstro' && k.nivel === 1)); R.aplicar(E, { t: 'porta', j: 0 }, 0);
-  ok(R.aplicar(E, { t: 'ajuda', j: 1 }, 0) !== '' && R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' && R.aplicar(E, { t: 'ajuda', j: 4 }, 0) !== '', 'trio: um ajudante, só do trio');
+  E.portas.unshift(pegar(E, k => k.tipo === 'monstro' && k.nivel === 1 && !R.reacoes(k).length)); R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  ok(R.aplicar(E, { t: 'ajuda', j: 1 }, 0) !== '' && R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' , 'trio: só o trio ajuda');
+  { const c = E.combate, x = c.monstros[0].carta, n0 = x.nivel, t = R.tesourosCombate(E); x.nivel = 5;
+    ok(R.forcaMonstros(E) === 8, 'trio: 2 na luta, monstro +50% (para cima)');
+    ok(R.aplicar(E, { t: 'ajuda', j: 4 }, 0) === '' && R.forcaMonstros(E) === 10 && R.tesourosCombate(E) === t, 'trio: 3 na luta, +100% e nenhum tesouro a mais');
+    ok(R.detalheMonstro(E, 0).reduce((s, l) => s + l.valor, 0) === 10 && !R.temVaga(E), 'trio: conta bate e não cabe mais ninguém'); x.nivel = n0;
+    // adversário chamado pelo Bardo não conta como parceiro e fecha a vaga
+    c.ajudantes = [1]; ok(R.bonusTime(E, c.monstros[0]) === 0 && !R.temVaga(E), 'trio: rival encantado não dá bônus'); c.ajudantes = [2, 4]; }
   E.combate.her = 50; R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 9e9);
   ok(E.fim && E.vencedores.join() === '0,2,4', 'trio: os três vencem');
 }
@@ -545,6 +551,7 @@ for (const n of [0, 1]) {
   ok(R.aplicar(E, { t: 'ajuda', j: 1, pede: 0 }, 0) !== '', 'duplas: adversário não ajuda');
   ok(R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' && E.combate.ajudantes.join() === '2', 'duplas: parceiro entra direto');
   ok(R.podeInterferir(E, 2) === false, 'duplas: aliado não segura a última chance');
+  ok(R.forcaMonstros(E) === 5 && R.aplicar(E, { t: 'lutar', j: 0 }, 0) !== '', 'duplas: parceiro na luta, monstro 3 vira 5'); E.combate.her = 3;
   ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '', 'duplas: lutar');
   E.combate.janela.ate = 0; R.tique(E, 1);
   ok(!E.combate && E.partilha && E.partilha.livre && E.partilha.de === 0 && E.partilha.para === 2 && E.jog[0].nivel === 3, 'duplas: venceu e divide livre');
