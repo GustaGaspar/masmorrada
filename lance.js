@@ -3,7 +3,7 @@
 function fotoLuta() {
   const c = E.combate; if (!c) return null;
   const forca = {}; R.participantes(c).forEach(j => { forca[j] = R.forcaJog(E, j); });
-  return { ef: (c.ef || []).length, usados: (c.usados || []).map(k => k.id), refs: Object.fromEntries(c.monstros.map(x => [x.carta.id, x.ref.map(r => r.id)])), dobro: Object.keys(c.dobro || {}).filter(j => c.dobro[j]).map(Number), forca, H: R.forcaHerois(E), M: R.forcaMonstros(E) };
+  return { ef: (c.ef || []).length, usados: (c.usados || []).map(k => k.id), refs: Object.fromEntries(c.monstros.map(x => [x.carta.id, x.ref.map(r => r.id)])), tm: Object.fromEntries(c.monstros.map(x => [x.carta.id, R.bonusTime(E, x)])), dobro: Object.keys(c.dobro || {}).filter(j => c.dobro[j]).map(Number), forca, H: R.forcaHerois(E), M: R.forcaMonstros(E) };
 }
 // o que foi jogado: { i: quem, k: carta, lado, mid: monstro, j: herói, tom: 'furia' | 'fraqueza', txt }
 function acharLances(a, ev) {
@@ -20,6 +20,8 @@ function acharLances(a, ev) {
     if (!antes) { const i = dono(x.carta.id), er = sairam.find(s => s[0] === i && s[1] !== x.carta.id); L.push({ i, k: x.carta, lado: 'mon', mid: x.carta.id, tom: 'furia', novo: true, junto: er && er[1], txt: `Entrou na luta! +${R.forcaMonstro(E, x)}` }); return; }
     x.ref.filter(r => !antes.includes(r.id)).forEach(r => L.push({ i: dono(r.id), k: r, lado: 'mon', mid: x.carta.id, tom: r.bonus < 0 ? 'fraqueza' : 'furia', txt: `${r.bonus < 0 ? 'Enfraqueceu' : 'Ficou furioso'}! ${sinal(r.bonus)}` }));
   });
+  // parceiro entrou e o time está ganhando: o monstro fica mais forte
+  c.monstros.forEach(x => { const d = R.bonusTime(E, x) - ((f.tm || {})[x.carta.id] ?? 1e9); if (d > 0) L.push({ i: c.ajudantes[c.ajudantes.length - 1], k: null, lado: 'mon', mid: x.carta.id, tom: 'furia', txt: `Ficou mais forte! +${d}` }); });
   // poções e poderes de classe
   (c.ef || []).slice(f.ef).forEach(x => {
     const u = (c.usados || []).find(k => k.nome === x.rotulo && !f.usados.includes(k.id) && !L.some(l => l.k === k)), i = u ? dono(u.id) : ev.ator;

@@ -551,7 +551,9 @@ for (const n of [0, 1]) {
   ok(R.aplicar(E, { t: 'ajuda', j: 1, pede: 0 }, 0) !== '', 'duplas: adversário não ajuda');
   ok(R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' && E.combate.ajudantes.join() === '2', 'duplas: parceiro entra direto');
   ok(R.podeInterferir(E, 2) === false, 'duplas: aliado não segura a última chance');
-  ok(R.forcaMonstros(E) === 5 && R.aplicar(E, { t: 'lutar', j: 0 }, 0) !== '', 'duplas: parceiro na luta, monstro 3 vira 5'); E.combate.her = 3;
+  ok(E.combate.naFrente && R.forcaMonstros(E) === 5 && R.aplicar(E, { t: 'lutar', j: 0 }, 0) !== '', 'duplas: ganhando com o parceiro na luta, monstro 3 vira 5'); E.combate.her = 3;
+  E.combate.naFrente = false; ok(R.forcaMonstros(E) === 3, 'duplas: quem não está ganhando não fortalece o monstro'); E.combate.naFrente = true;
+  { const a = E.jog[1].nivel, f = R.naFrente(E, 0); E.jog[1].nivel = R.somaTime(E, 0) - E.jog[3].nivel; ok(f && !R.naFrente(E, 0) && !R.naFrente(E, 1), 'duplas: empate não conta como ganhando'); E.jog[1].nivel = a; }
   ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '', 'duplas: lutar');
   E.combate.janela.ate = 0; R.tique(E, 1);
   ok(!E.combate && E.partilha && E.partilha.livre && E.partilha.de === 0 && E.partilha.para === 2 && E.jog[0].nivel === 3, 'duplas: venceu e divide livre');

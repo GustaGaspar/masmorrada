@@ -474,8 +474,10 @@ function detalheForca(E, j) {
 // só um herói ajuda por luta; no Trio entram os dois parceiros; no Todos Juntos entra quem quiser
 const ajudantes = c => c.ajudantes || (c.ajudantes = []);
 const temVaga = E => { const L = ajudantes(E.combate); return E.modo === 'coop' || !L.length || (E.tam === 3 && L.length < 2 && L.every(i => aliados(E, i, E.combate.quem))); };
-// Duplas e Trio: cada parceiro na luta dá ao monstro +50% do nível dele (só força: tesouros e níveis não mudam)
-const parceirosNaLuta = E => E.modo === 'duplas' && E.combate ? ajudantes(E.combate).filter(i => aliados(E, i, E.combate.quem)).length : 0;
+// o time de j está na frente de todos os outros (empate não conta)
+const naFrente = (E, j) => E.modo === 'duplas' && inimigos(E, j).every(i => somaTime(E, i) < somaTime(E, j));
+// Duplas e Trio: se o time começou a luta na frente, cada parceiro nela dá ao monstro +50% do nível dele (só força)
+const parceirosNaLuta = E => E.modo === 'duplas' && E.combate && E.combate.naFrente ? ajudantes(E.combate).filter(i => aliados(E, i, E.combate.quem)).length : 0;
 const bonusTime = (E, m) => Math.ceil(m.carta.nivel * parceirosNaLuta(E) / 2);
 function participantes(c) { return [c.quem, ...ajudantes(c)]; }
 const bonusDupla = E => ajudantes(E.combate).length ? daMasm(E, 'dupla') : 0;
@@ -491,7 +493,7 @@ function extrasMonstro(E, m) {
   }
   if (daMasm(E, 'mon')) L.push([E.masm.nome, daMasm(E, 'mon')]);
   if (furiaBonus(E)) L.push(['Fúria da masmorra', furiaBonus(E)]);
-  if (bonusTime(E, m)) L.push([parceirosNaLuta(E) > 1 ? 'Trio inteiro na luta (100%)' : doTime(E, 'Dupla na luta (50%)', 'Dois do trio na luta (50%)'), bonusTime(E, m)]);
+  if (bonusTime(E, m)) L.push([parceirosNaLuta(E) > 1 ? 'Trio ganhando, 3 na luta (100%)' : doTime(E, 'Dupla ganhando (50%)', 'Trio ganhando, 2 na luta (50%)'), bonusTime(E, m)]);
   return L;
 }
 function forcaMonstro(E, m) {
@@ -558,7 +560,7 @@ function bonusFuga(E, j, m) {
 
 function iniciarCombate(E, j, carta, agora) {
   E.combate = { quem: j, ajudantes: [], acordo: {}, ofertas: {}, contras: {}, monstros: [{ carta, ref: [] }], her: 0, mon: 0, ef: [], usados: [], fumaca: {}, gasto: {}, punhal: {}, voo: {}, dobro: {}, gnomo: {}, janela: null, inicio: agora, pensou: {}, voto: {} };
-  E.fase = 'combate';
+  E.fase = 'combate'; if (naFrente(E, j)) E.combate.naFrente = true; // vale até o fim da luta
   if (E.modo === 'coop') {
     const c = E.combate;
     // a Masmorra joga no começo de cada luta; com a Fúria alta, joga mais
@@ -1168,7 +1170,7 @@ function aplicar0(E, a, agora) {
         if (emTime(E)) {
           if (!aliados(E, j, c.quem)) return doTime(E, 'nas duplas só o parceiro pode ajudar', 'no Trio só quem é do seu trio pode ajudar');
           entra(j, 0, false); c.acordo[j].livre = true; voto()[j] = 1;
-          const b = parceirosNaLuta(E); log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.${b ? ` 😤 ${c.monstros.length > 1 ? 'Os monstros ficam' : 'O monstro fica'} com +${b * 50}%.` : ''}`); return '';
+          const b = parceirosNaLuta(E); log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.${b ? ` 😤 ${doTime(E, 'A dupla', 'O trio')} está ganhando: ${c.monstros.length > 1 ? 'os monstros ficam' : 'o monstro fica'} com +${b * 50}%.` : ''}`); return '';
         }
         c.ofertas[j] = joelho(j) ? 0 : temRa(p, 'draconato') ? precoDragao(E) : Math.max(0, Math.min(10, a.pede | 0));
         (c.escolhe || (c.escolhe = {}))[j] = !!(a.escolhe && c.ofertas[j]);
@@ -1935,6 +1937,6 @@ function botAgir(E, agora) {
 }
 
 const R = { reacoes, valorBafo, jaSaiu, precoDragao, ehDev, LIGAR_ESPERA, ehBr, BRASIL, maxRessus, baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, trocasPara, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
-  meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, bonusTime, bonusLotada, nomesE, acharItem, listaIds, opcoesPerda, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
+  meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, naFrente, bonusTime, bonusLotada, nomesE, acharItem, listaIds, opcoesPerda, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);
