@@ -909,3 +909,20 @@ body.naFaixa #narrador,body:has(#chama.on) #faixa,body:has(#aviso.on) #faixa{opa
 @media (min-width:701px){#arena{scrollbar-width:none}}
 /* o "abra!" fica dentro do monte, senão o monte de baixo cobre */
 @media (min-width:701px){.monte .chama{bottom:6px;z-index:2;padding:2px 7px;border-radius:7px;background:rgba(14,7,3,.85)}}
+
+/* aprender a jogar: luz no alvo e balão da Vó Mineira */
+#foco{position:fixed;z-index:37;border-radius:16px;pointer-events:none;opacity:0;box-shadow:0 0 0 3px #ffd36b,0 0 26px 6px rgba(255,200,90,.55),0 0 0 9999px rgba(8,4,2,.55);transition:opacity .3s,left .3s,top .3s,width .3s,height .3s}
+#foco.on{opacity:1}
+#foco.acao{animation:focoP 1.4s ease-in-out infinite}
+@keyframes focoP{50%{box-shadow:0 0 0 5px #ffe39a,0 0 36px 12px rgba(255,200,90,.75),0 0 0 9999px rgba(8,4,2,.45)}}
+#tuto.aula{box-sizing:border-box;transition:opacity .3s,transform .3s,left .3s,top .3s;font-size:17px}
+#tuto.aula::after{display:none}
+@media (min-width:1900px){#tuto.aula{font-size:19.5px}}
+.aulaT{display:flex;gap:12px;align-items:center}
+.aulaT i{flex:0 0 68px;height:68px;border-radius:50%;background-size:cover;background-position:50% 18%;border:3px solid #d79a22;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#tuto .aulaT p{margin:0}
+.aulaB{display:flex;align-items:center;gap:8px;margin-top:8px}
+.aulaB u{flex:1;height:7px;border-radius:9px;background:#cdb583;overflow:hidden;text-decoration:none}
+.aulaB s{display:block;height:100%;border-radius:9px;background:#b5651d;transition:width .4s}
+.aulaFim ul{margin:6px auto 14px;padding-left:20px;max-width:620px;text-align:left;line-height:1.45}
+.aulaFim li{margin:6px 0}

@@ -847,5 +847,16 @@ for (const paga of ['item', 'masmorra']) {
   ok(vai({ t: 'desequipar', id: 'd', volta: ['a', 'f'] }) !== '' && tem() === 'c,d' && p.mao.length === 5, 'desfazer inválido não mexe em nada');
   ok(vai({ t: 'desequipar', id: 'd', volta: ['a', 'b'] }) === '' && tem() === 'a,b,c' && p.mao.length === 4, 'desfez a troca');
 }
+// aula: dado combinado é usado uma vez só, e testar numa cópia não gasta
+{
+  const E = luta('Lich Aposentado'); E.jog[0].nivel = 5; E.dados = [5];
+  R.aplicar(E, { t: 'porta', j: 0 }, 0);
+  const copia = JSON.parse(JSON.stringify(E));
+  R.aplicar(copia, { t: 'fugir', j: 0 }, 0);
+  ok(copia.dado.v === 5 && E.dados.length === 1, 'a cópia não gasta o dado da aula');
+  R.aplicar(E, { t: 'fugir', j: 0 }, 0);
+  ok(E.dado.v === 5 && !E.dados.length && !E.combate, 'dado combinado da aula');
+}
+
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);

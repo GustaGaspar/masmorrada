@@ -28,7 +28,7 @@ function arte(fn, ...a) {
 const VEL = { calma: [2.2, '🐌', 'Bem lenta'], lenta: [1.6, '🐢', 'Lenta'], normal: [1, '🏃', 'Normal'], rapida: [0.5, '🐇', 'Rápida'] }, VEL0 = 'calma';
 let vel = (() => { try { return VEL[localStorage.getItem('masmorrada.ritmo')] ? localStorage.getItem('masmorrada.ritmo') : VEL0; } catch (e) { return VEL0; } })();
 // no online vale a velocidade do anfitrião para a sala inteira
-const velAgora = () => typeof ON !== 'undefined' && ON && !ON.host && E && VEL[E.vel] ? E.vel : vel;
+const velAgora = () => Aula.on ? 'normal' : typeof ON !== 'undefined' && ON && !ON.host && E && VEL[E.vel] ? E.vel : vel;
 const fator = () => VEL[velAgora()][0];
 function mudarVel(v) {
   vel = VEL[v] ? v : VEL0;
@@ -193,6 +193,7 @@ function executar(a) {
   a.j = meu(); if (a.j < 0 || !E) return;
   if (typeof semRede === 'function' && ON && ON.vivo === false) return aviso('Sem conexão: esperando a internet voltar…');
   fechar();
+  const nao = Aula.on && Aula.veta(a); if (nao) return aviso(nao);
   if (souHost()) {
     if (E.jog[a.j].parado && typeof voltouHumano === 'function') voltouHumano(a.j);
     const r = R.aplicar(E, a, horaJogo());
@@ -209,7 +210,7 @@ function executar(a) {
 // depois de equipar, o botão Desfazer fica uns segundos na tela
 let desfaz = null;
 function podeDesfazer(a, S) {
-  esconderDesfazer(); if (a.t !== 'equipar') return;
+  esconderDesfazer(); if (a.t !== 'equipar' || Aula.on) return;
   const k = S.jog[a.j].equip.find(x => x.id === a.id), volta = { t: 'desequipar', id: a.id, volta: a.tira || [] };
   if (!k || R.aplicar(JSON.parse(JSON.stringify(S)), { ...volta, j: a.j }, horaJogo())) return;
   desfaz = volta; const el = $('desfaz');
@@ -240,7 +241,7 @@ function passo() {
   if (!E || E.fim || !souHost() || (typeof semRede === 'function' && semRede())) { desenharRelogio(); return; }
   const agora = horaJogo();
   // contra os bots o jogo espera a leitura, e os prazos esperam junto
-  if (segurando() && !naSala()) { pausaEm = pausaEm || agora; return; }
+  if ((segurando() || Aula.trava()) && !naSala()) { pausaEm = pausaEm || agora; return; }
   const parou = pausaEm ? agora - pausaEm : 0; pausaEm = 0;
   if (parou && E.combate) { if (E.combate.janela) E.combate.janela.ate += parou; if (E.combate.votoAte) E.combate.votoAte += parou; }
   let mudou = R.tique(E, agora) || parou > 0;
@@ -263,7 +264,7 @@ function passo() {
   // quem voltou a jogar cancela a jogada que o bot ia fazer por ele
   if (botPend && botPend.a.t !== 'maldade' && botPend.a.j != null && E.jog[botPend.a.j] && !E.jog[botPend.a.j].bot) botPend = null;
   if (!botPend) for (let i = 0; i < 12; i++) {
-    const a = R.botAgir(E, agora); if (!a) break;
+    const a = Aula.on ? Aula.bot(E) : R.botAgir(E, agora); if (!a) break;
     if (a.t === 'ok' || a.t === 'semAjuda') { if (R.aplicar(E, a, agora)) break; mudou = true; continue; }
     botPend = { a, fase: 0, neg }; break;
   }
@@ -1655,6 +1656,7 @@ const TUTO = [
 ];
 function esconderTuto() { const el = $('tuto'); if (el) el.classList.remove('on'); document.querySelectorAll('.tuto-alvo').forEach(x => x.classList.remove('tuto-alvo')); }
 function tutorial() {
+  if (Aula.on) return;
   if (V && E && E !== V) return comV(tutorial);
   const m = meu();
   if (!E || E.fim || m < 0 || tutoVistos.pular || $('fundo').classList.contains('on')) return esconderTuto();
@@ -1916,8 +1918,8 @@ function telaMenu() {
   const on = typeof ON !== 'undefined' && ON, conv = on && !ON.host, va = velAgora(), log = document.body.classList.contains('log-aberto');
   const barra = (k, rot, off) => `<label class="cfgVol ${off ? 'off' : ''}"><span>${rot}</span><input type="range" min="0" max="100" step="5" value="${Math.round(Som.volume(k) * 100)}" oninput="volMenu('${k}',+this.value)"><b id="vol_${k}">${Math.round(Som.volume(k) * 100)}%</b></label>`;
   abrir(`<div class="cfg"><h3>⚙️ ${E ? 'Menu' : 'Configurações'}</h3>
-  <h4>Velocidade</h4><div class="cfgVel">${Object.entries(VEL).map(([k, v]) => `<button class="${k === va ? 'pri' : ''}" ${conv ? 'disabled' : ''} onclick="mudarVel('${k}');telaMenu()">${v[2]}</button>`).join('')}</div>
-  <p class="sub">${conv ? 'Na sala online vale a velocidade do anfitrião.' : on ? 'Você é o anfitrião: vale para todos da sala.' : 'Tempo dos bots, das cenas e dos avisos.'}</p>
+  <h4>Velocidade</h4><div class="cfgVel">${Object.entries(VEL).map(([k, v]) => `<button class="${k === va ? 'pri' : ''}" ${conv || Aula.on ? 'disabled' : ''} onclick="mudarVel('${k}');telaMenu()">${v[2]}</button>`).join('')}</div>
+  <p class="sub">${Aula.on ? 'Na aula a velocidade é sempre a normal.' : conv ? 'Na sala online vale a velocidade do anfitrião.' : on ? 'Você é o anfitrião: vale para todos da sala.' : 'Tempo dos bots, das cenas e dos avisos.'}</p>
   ${animMenu()}
   <h4>Som</h4>${barra('musica', '🎵 Música', Som.mudo || Som.musicaOff)}${barra('efeitos', '🎺 Efeitos', Som.mudo)}
   <div class="op"><button onclick="alternarMusica()">${Som.musicaOff ? 'Ligar música' : 'Desligar música'}</button><button onclick="alternarSom()">${Som.mudo ? 'Ligar todo o som' : 'Silenciar tudo'}</button>${Celular.botoes()}</div>
@@ -1946,7 +1948,7 @@ function escolherModo(k) {
   telaInicio();
 }
 function telaInicio() {
-  E = null; fimMostrado = false; ultimoN = -1; desenhar(); $('msg').textContent = '';
+  Aula.desligar(); E = null; fimMostrado = false; ultimoN = -1; desenhar(); $('msg').textContent = '';
   const nome = localStorage.getItem('masmorrada.nome') || 'Você', sx = localStorage.getItem('masmorrada.sexo') || 'm', curta = localStorage.getItem('masmorrada.curta') === '1';
   // duplas: 4 ou 6 na mesa, então 3 ou 5 bots; trio: sempre 6 na mesa
   const modo = modoGuardado(), dif = guardado('dif', 'normal'), opBots = modo === 'trio' ? [5] : modo === 'duplas' ? [3, 5] : [1, 2, 3, 4, 5], nb = opBots.includes(+guardado('bots', 3)) ? +guardado('bots', 3) : opBots.includes(3) ? 3 : 5;
@@ -1960,7 +1962,7 @@ function telaInicio() {
   <label>Velocidade <select id="nVel" onchange="mudarVel(this.value)">${Object.entries(VEL).map(([k, v]) => `<option value="${k}" ${k === vel ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="nCurta" ${curta ? 'checked' : ''}> Partida curta (${txtCurta(modo)})</label>
   <label class="chk"><input type="checkbox" id="nTuto" ${tutoVistos.pular ? '' : 'checked'}> Dicas de tutorial</label></div>
-  ${Celular.dica()}<div class="op"><button class="pri grande" onclick="iniciar()">${modo === 'coop' ? '👑 Jogar com bots' : modo === 'duplas' ? '🤝 Jogar em dupla com um bot' : modo === 'trio' ? '🛡️ Jogar em trio com dois bots' : '⚔️ Jogar contra bots'}</button><button onclick="telaOnline()">🌐 Online</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a>${Celular.botoes()}</div></div>`);
+  ${Celular.dica()}<div class="op"><button class="pri grande" onclick="iniciar()">${modo === 'coop' ? '👑 Jogar com bots' : modo === 'duplas' ? '🤝 Jogar em dupla com um bot' : modo === 'trio' ? '🛡️ Jogar em trio com dois bots' : '⚔️ Jogar contra bots'}</button><button onclick="telaOnline()">🌐 Online</button><button class="${Aula.feita() ? '' : 'pri '}bAula" onclick="Aula.comecar()">🎓 Aprender a jogar</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a>${Celular.botoes()}</div></div>`);
 }
 const NOMES_BOT = ['Brutus', 'Dona Zica', 'Tobias', 'Maga Lu', 'Seu Juca', 'Pipoca'];
 function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n === 'Você' ? '' : n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }
@@ -1988,6 +1990,7 @@ function mostrarFim() {
 function mostrarRegras(voltar) {
   const mt = meta();
   abrir(`<h3>Regras</h3><div id="regras">
+  ${E ? '' : '<div class="op"><button class="pri" onclick="Aula.comecar()">🎓 Aprender jogando</button></div>'}
   <p>Todos começam no <b>nível 1</b> com 4 cartas de Porta e 4 de Tesouro. ${coop() ? 'Neste modo a turma vence junta, derrotando o Chefão (veja <b>Modos de jogo</b> abaixo).' : duplas() ? `Vence ${deTime('a dupla', 'o trio')} que juntar <b>${E.alvo} níveis</b> — e o último nível só vem derrotando um monstro.` : `Vence quem chegar ao <b>nível ${E ? mt : 10}</b>${E ? '' : ' (8 na partida curta)'} — e o último nível só vem derrotando um monstro.`}</p>
   <h4>Seu turno</h4><ol><li><b>Abra a porta</b>: a carta vira para cima. Monstro = luta. Maldição = pega você. Outra carta vai para a sua mão.</li>
   <li>Se não apareceu monstro: jogue um monstro da mão para <b>procurar encrenca</b>, ou <b>saqueie a sala</b> (pega 1 porta escondida).</li>
@@ -2000,7 +2003,7 @@ function mostrarRegras(voltar) {
   <p>Se a luta mudar (força do monstro ou de alguém), as ofertas de ajuda feitas antes <b>expiram</b> e precisam ser refeitas.</p>
   <p>Qualquer um pode jogar poções a favor de qualquer lado, reforçar o monstro, soltar um Monstro Errante e amaldiçoar alguém a qualquer hora.</p>
   <h4>Itens</h4><p>1 na cabeça, 1 armadura, 1 nos pés, até 2 mãos, 1 montaria, 1 capanga e só 1 item grande (Anão pode mais). Item com requisito só conta para quem cumpre. O <b>Jeitinho</b> fica preso a um item e libera tudo isso para ele, até o item ser descartado, vendido, trocado ou roubado.</p>
-  <h4>Masmorras</h4><p>Quando uma carta de <b>Masmorra</b> aparece, a mesa inteira muda de lugar e a regra dela vale para <b>todo mundo</b>, até outra masmorra entrar. Se ela sair da porta, o turno segue como se não houvesse monstro. Da mão, você joga no seu turno, fora das lutas. Toque na placa com o nome do lugar para reler a regra. Cada masmorra tem a sua música.</p>
+  <h4>Masmorras</h4><p>Quando uma carta de <b>Masmorra</b> aparece, a mesa inteira muda de lugar e a regra dela vale para <b>todo mundo</b>, até outra masmorra entrar. Se ela sair da porta, o turno segue como se não houvesse monstro. Da mão, você joga no seu turno, fora das lutas. Toque na placa com o nome do lugar para reler a regra.</p>
   <h4>Classes e raças</h4><p>${Object.values(R.CLASSES).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p><p>${Object.values(R.RACAS).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p>
   <p>Super-Herói permite duas classes; Mestiço, duas raças (entram a qualquer hora fora da luta e ficam na mesa, mesmo que você ainda não tenha classe ou raça). Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p>
   <h4>Modos de jogo</h4><p><b>🤝 Duplas</b> (4 ou 6 na mesa): vence a dupla que juntar <b>18 níveis</b> (14 na partida curta); o último nível da dupla só vem derrotando um monstro. O parceiro entra na sua luta <b>de graça</b> (um ajudante por luta) e quem venceu divide os tesouros como quiser. Entre parceiros, dar itens é na hora, a caridade vai para o parceiro e ninguém amaldiçoa, rouba nem apunhala o outro.</p>

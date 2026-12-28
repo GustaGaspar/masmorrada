@@ -788,7 +788,7 @@ function pegou(E, j, m) {
 }
 // rola o dado contra um monstro; se falhar e ainda houver saída, espera a decisão de quem corre
 function rolarFuga(E, j, m, antes) {
-  const c = E.combate, p = E.jog[j], b = bonusFuga(E, j, m), d = d6(), ok = d + b >= 5;
+  const c = E.combate, p = E.jog[j], b = bonusFuga(E, j, m), d = (E.dados && E.dados.shift()) || d6(), ok = d + b >= 5; // E.dados: dados combinados da aula
   E.dado = { j, v: d, n: E.n + 1, ok };
   const tx = `${antes || `🎲 ${p.nome} tirou`} ${d}${b ? (b > 0 ? ' +' : ' ') + b : ''} contra ${m.carta.nome}: `;
   if (ok) { log(E, tx + 'escapou!'); return livrou(E, m); }

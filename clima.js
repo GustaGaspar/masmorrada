@@ -316,6 +316,7 @@ const CONQ = [
 const feito = (T, c) => c[4] === 'todas' ? CONQ.filter(o => o[4] !== 'todas' && (T[o[4]] || 0) >= o[5]).length : T[c[4]] || 0;
 const NOME_AURA = { ouro: 'Aura de ouro', fogo: 'Aura de fogo', gelo: 'Aura de gelo', sombra: 'Aura das sombras', trevo: 'Aura da sorte', platina: 'Aura arco-íris' };
 function conquista(k, n, nivel) {
+  if (Aula.on) return;
   const T = LER('feitos', {}), antes = CONQ.filter(c => feito(T, c) >= c[5]);
   T[k] = (T[k] || 0) + n; if (nivel >= 14) T.chefes = (T.chefes || 0) + 1;
   GUARDAR('feitos', T);

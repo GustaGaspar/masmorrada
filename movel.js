@@ -69,6 +69,7 @@ function inicio(o) {
         <label class="hmChk"><input type="checkbox" id="nTuto" ${tutoVistos.pular ? '' : 'checked'}><span>Dicas</span></label></div>
       <button class="pri hmJogar" onclick="iniciar()">${M[0]}<span><b>Jogar</b><small>${sub}</small></span></button>
       <button class="hmOnline" onclick="telaOnline()">🌐<span><b>Jogar online</b><small>com amigos ou partida rápida</small></span></button>
+      <button class="${Aula.feita() ? '' : 'pri '}bAula" onclick="Aula.comecar()">🎓 Aprender a jogar</button>
       <div class="hmNav"><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a>${Celular.botoes()}</div>
     </div></div>`;
 }
