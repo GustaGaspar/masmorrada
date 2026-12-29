@@ -579,20 +579,40 @@ const Vestir = (() => {
     }
     // pochete: a tira acompanha a cintura e a parte de trás dela some atrás do corpo
     if (tem('Pochete de Ouro')) { const n = 'Pochete de Ouro', [ce, cd] = lados(cinto), w = cd - ce, a = w * prop(n) * 1.16, por = y => y.drawImage(frente(n, P[n], POCHETE), X((ce + cd) / 2) - w / 2, Y(cinto) - a * .4, w, a); por(b); panos.push(por); }
-    // colares: o cordão nasce dos lados do pescoço, some atrás dele e nunca passa pela frente
+    // colares: o cordão nasce dos lados do pescoço, some atrás dele e nunca passa pela frente; com cachecol, gorjal ou gola alta ele sai de baixo do pano
     if (tem('Amuleto da Sorte') || tem('Colar de Dentes')) {
-      const [ae, ad] = lados(axila), C = ENCAIXES[nome], mR = (rosE + rosD) / 2, mf = Math.min((rosD - rosE) * .4, (ad - ae) * .27), pesc = [0, 1].map(k => { const s = k ? 1 : -1; return [cx + mR + s * Math.min(mf, Math.abs(C[k * 26] / 2 - mR)), Math.max(Y(queixo + 2), chao - sobe - C[k * 26 + 1] / 2)]; });
-      const fio = (pts, cores) => { b.save(); b.globalCompositeOperation = 'source-atop'; b.lineCap = b.lineJoin = 'round'; for (const [c, l] of cores) { b.lineWidth = l; for (const [a, p, q, z] of pts) { const g = b.createLinearGradient(0, a[1], 0, a[1] + 8); g.addColorStop(0, c + '00'); g.addColorStop(1, c); b.strokeStyle = g; b.beginPath(); b.moveTo(...a); b.bezierCurveTo(...p, ...q, ...z); b.stroke(); } } b.restore(); };
+      const [ae, ad] = lados(axila), C = ENCAIXES[nome], mR = (rosE + rosD) / 2, mf = Math.min((rosD - rosE) * .4, (ad - ae) * .27), pesc = [0, 1].map(k => { const s = k ? 1 : -1; return [cx + mR + s * Math.min(mf, Math.abs(C[k * 26] / 2 - mR)), Math.max(Y(queixo + 1), chao - sobe - C[k * 26 + 1] / 2 - 5)]; });
+      const [kc, yc2] = tela(LT, AT, E), GO = typeof GOLAS !== 'undefined' && GOLAS[nome], livre = !armad.length && GO;
+      // altura na tela da beirada do pano (sem pano, não segura nada)
+      const beira = x => { if (!livre) return -1e9; const z = Math.max(0, Math.min(11.999, (x - cx + 36) / 6)), q = z | 0; return chao - sobe - (GO[q] + (GO[q + 1] - GO[q]) * (z - q)) / 2; };
+      const fio = (pts, cores) => { yc2.save(); yc2.lineCap = yc2.lineJoin = 'round'; for (const [c, l] of cores) { yc2.lineWidth = l; for (const [a, p, q, z] of pts) { const g = yc2.createLinearGradient(0, a[1], 0, a[1] + 6); g.addColorStop(0, c + '00'); g.addColorStop(1, c); yc2.strokeStyle = g; yc2.beginPath(); yc2.moveTo(...a); yc2.bezierCurveTo(...p, ...q, ...z); yc2.stroke(); } } yc2.restore(); };
       if (tem('Amuleto da Sorte')) {
-        const im = P['Amuleto da Sorte'], w = Math.max(56, (ad - ae) * .62), k = w / im.width, xm = X((ae + ad) / 2), ya = Y(gola + 1) + 250 * k;
+        const im = P['Amuleto da Sorte'], w = Math.max(56, (ad - ae) * .62), k = w / im.width, xm = X((ae + ad) / 2), ya = Math.max(Y(gola + 1) + 250 * k, beira(xm) + 5);
         fio(pesc.map(p => [p, [p[0] + (xm - p[0]) * .08, p[1] + (ya - p[1]) * .55], [p[0] + (xm - p[0]) * .55, ya - (ya - p[1]) * .08], [xm, ya + 2 * k]]), [['#0c0808', 5], ['#c98a2b', 2.9], ['#ffe08a', 1.2]]);
-        for (const [u, v, l, a] of [[82, 272, 218, im.height - 272], [170, 234, 43, 39]]) b.drawImage(im, u, v, l, a, xm + (u - 191) * k, ya + (v - 250) * k, l * k, a * k);
+        for (const [u, v, l, a] of [[82, 272, 218, im.height - 272], [170, 234, 43, 39]]) yc2.drawImage(im, u, v, l, a, xm + (u - 191) * k, ya + (v - 250) * k, l * k, a * k);
       }
       if (tem('Colar de Dentes')) {
-        const n = 'Colar de Dentes', im = P[n], w0 = Math.max(62, (ad - ae) * .9), w = Math.max((ad - ae) * .62, Math.min(w0, (Y(cinto) - Y(gola + 2)) * .78 / prop(n))), k = w / im.width, x0 = X((ae + ad) / 2) - w / 2, y0 = Y(gola + 2), yc = 172;
+        const n = 'Colar de Dentes', im = P[n], w0 = Math.max(62, (ad - ae) * .9), w = Math.max((ad - ae) * .62, Math.min(w0, (Y(cinto) - Y(gola + 2)) * .78 / prop(n))), k = w / im.width, x0 = X((ae + ad) / 2) - w / 2, yc = 172; let y0 = Y(gola + 2); for (let u = -1; u <= 1; u += .25) y0 = Math.max(y0, beira(x0 + w / 2 + u * 174 * k) + 4 - (185 + 85 * (1 - u * u)) * k);
         fio(pesc.map((p, i) => { const z = [x0 + (i ? 397 : 50) * k, y0 + 185 * k], d = z[1] - p[1]; return [p, [p[0], p[1] + d * .4], [z[0], z[1] - d * .35], z]; }), [['#0c0808', 4.4], ['#4a3e42', 2.2]]);
-        b.drawImage(im, 0, yc, im.width, im.height - yc, x0, y0 + yc * k, w, (im.height - yc) * k);
+        yc2.drawImage(im, 0, yc, im.width, im.height - yc, x0, y0 + yc * k, w, (im.height - yc) * k);
       }
+      if (GO) {
+        const [km, m] = tela(LT, AT, E); m.beginPath(); m.moveTo(cx - 60, 0); GO.forEach((v, q) => { const y = chao - sobe - v / 2; if (!q) m.lineTo(cx - 60, y); m.lineTo(cx - 36 + q * 6, y); if (q === GO.length - 1) m.lineTo(cx + 60, y); }); m.lineTo(cx + 60, 0); m.closePath(); m.fill();
+        // armadura por cima do pano: ali o cordão passa por fora
+        if (armad.length) { const x0 = Math.round((cx - 60) * E), y0 = Math.round(Y(testa) * E), W = Math.round(120 * E), A = Math.round((Y(cinto) - Y(testa)) * E), I = m.getImageData(x0, y0, W, A), D = I.data, B = b.getImageData(x0, y0, W, A).data, O = xc.getImageData(x0, y0, W, A).data; for (let o = 0; o < D.length; o += 4) if (D[o + 3] && Math.abs(B[o] - O[o]) + Math.abs(B[o + 1] - O[o + 1]) + Math.abs(B[o + 2] - O[o + 2]) > 24) D[o + 3] = 0; m.putImageData(I, x0, y0); }
+        yc2.globalCompositeOperation = 'destination-out'; yc2.drawImage(km, 0, 0, LT, AT);
+      }
+      // cabelo loiro comprido fica na frente do cordão: segue a cor a partir dos lados do rosto
+      if (tr.includes('elfo') && !boi && !duo) {
+        const x0 = Math.round((cx - 60) * E), y0 = Math.round(Y(testa) * E), W = Math.round(120 * E), A = Math.round((Y(cinto) - Y(testa)) * E), O = xc.getImageData(x0, y0, W, A).data, I = yc2.getImageData(x0, y0, W, A), D = I.data, B = b.getImageData(x0, y0, W, A).data, v = new Uint8Array(W * A), L = [], fim = (Y(queixo) * E - y0) | 0;
+        const loiro = q => { const r = O[q * 4], g = O[q * 4 + 1], z = O[q * 4 + 2]; return O[q * 4 + 3] > 150 && r > 95 && g > r * .55 && g < r * .97 && g > z * 1.35; };
+        for (let r = 0; r < fim; r++) for (let u = 0; u < W; u++) { const q = r * W + u, x = u / E - 60; if ((x < rosE || x > rosD) && loiro(q)) { v[q] = 1; L.push(q); } }
+        while (L.length) { const q = L.pop(), u = q % W; for (const t of [u ? q - 1 : -1, u < W - 1 ? q + 1 : -1, q + W, q - W]) if (t >= 0 && t < v.length && !v[t] && loiro(t)) { v[t] = 1; L.push(t); } }
+        // com o contorno do cabelo junto
+        const g = Math.round(1.5 * E); for (let q = 0; q < v.length; q++) if (v[q]) for (let j = -g; j <= g; j++) for (let i = -g; i <= g; i++) { const t = q + j * W + i; if (t >= 0 && t < v.length && Math.abs(B[t * 4] - O[t * 4]) + Math.abs(B[t * 4 + 1] - O[t * 4 + 1]) < 24) D[t * 4 + 3] = 0; }
+        yc2.putImageData(I, x0, y0);
+      }
+      b.save(); b.globalCompositeOperation = 'source-atop'; b.drawImage(kc, 0, 0, LT, AT); b.restore();
     }
     // rosto e barba voltam para a frente da roupa
     if (de('armadura').length || tem('Amuleto da Sorte') || tem('Colar de Dentes')) {
