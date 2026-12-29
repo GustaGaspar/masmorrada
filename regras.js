@@ -1194,17 +1194,22 @@ function aplicar0(E, a, agora) {
           entra(j, 0, false); c.acordo[j].livre = true; voto()[j] = 1;
           const b = parceirosNaLuta(E); log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.${b ? ` 😤 ${doTime(E, 'A dupla', 'O trio')} está ganhando: ${c.monstros.length > 1 ? 'os monstros ficam' : 'o monstro fica'} com +${b * 50}%.` : ''}`); return '';
         }
-        c.ofertas[j] = joelho(j) ? 0 : temRa(p, 'draconato') ? precoDragao(E) : Math.max(0, Math.min(10, a.pede | 0));
+        const pediu = temRa(p, 'draconato') ? precoDragao(E) : Math.max(0, Math.min(10, a.pede | 0));
+        c.ofertas[j] = joelho(j) ? 0 : pediu;
+        // pediu tesouro e a joelheira zerou: o registro só conta depois que a ajuda for aceita
+        (c.carisma || (c.carisma = {}))[j] = pediu > 0 && !c.ofertas[j];
         (c.escolhe || (c.escolhe = {}))[j] = !!(a.escolhe && c.ofertas[j]);
         delete contras()[j]; delete (c.contraEsc || {})[j]; delete (c.expirou || {})[j]; voto()[j] = 1; negociando(j);
-        log(E, `🤝 ${p.nome} ofereceu ajuda${c.ofertas[j] ? ` em troca de ${c.ofertas[j]} ${c.ofertas[j] > 1 ? 'tesouros' : 'tesouro'}${c.escolhe[j] ? ', escolhendo primeiro' : ''}` : ' de graça'}.`); return '';
+        log(E, `🤝 ${p.nome} ofereceu ajuda${c.ofertas[j] ? ` em troca de ${c.ofertas[j]} ${c.ofertas[j] > 1 ? 'tesouros' : 'tesouro'}${c.escolhe[j] ? ', escolhendo primeiro' : ''}` : c.carisma[j] ? '' : ' de graça'}.`); return '';
       }
       case 'aceitar': {
         if (!c || c.quem !== j || ajudantes(c).length || c.ofertas[a.de] == null) return 'agora não';
         if (!vence(E) && faltaVotar(E).length) return 'espere todos responderem';
         if (!cabe(c.ofertas[a.de])) return 'os tesouros não dão para pagar mais essa ajuda';
         entra(a.de, c.ofertas[a.de], !!(c.escolhe || {})[a.de]);
-        log(E, `${p.nome} aceitou a ajuda de ${E.jog[a.de].nome}.`); return '';
+        log(E, `${p.nome} aceitou a ajuda de ${E.jog[a.de].nome}.`);
+        if ((c.carisma || {})[a.de]) log(E, `🦵 ${E.jog[a.de].nome} caiu no carisma de ${p.nome} e ofereceu ajuda de graça sem perceber!`);
+        return '';
       }
       case 'semAjuda': {
         if (!c || emCombate(E, j) || !temVaga(E)) return 'agora não';

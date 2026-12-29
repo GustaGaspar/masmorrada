@@ -525,6 +525,18 @@ const Vestir = (() => {
       const volta = l => { y.save(); y.beginPath(); l.forEach(([u, v], i) => y[i ? 'lineTo' : 'moveTo'](cx + u, chao - sobe - v)); y.closePath(); y.clip(); y.drawImage(corpo, 0, 0, LT, AT); y.restore(); }, outro = l => l.map(([u, v]) => [-u, v]);
       if (G && G.gola) volta([...G.gola, ...outro(G.gola.slice(0, -1).reverse())]); if (G && G.pad) { volta(G.pad); volta(outro(G.pad)); }
     };
+    // avental: as alças sobem retas até o ombro e somem atrás do pescoço; o peito e a barra seguem a largura do corpo
+    const avental = y => {
+      const n = 'Avental de Cozinheiro', im = P[n], W = im.width, H = im.height, C = ENCAIXES[nome], barra = TRONCO[n].longo, yB = h * barra / 100, [ae, ad] = lados(axila), pn = pernas(barra), meia = (ad - ae) / 2, de = [], para = [], topos = [];
+      const om = [0, 1].map(k => { const pt = []; for (let i = 0; i < 6; i++) pt.push([Math.abs(C[k * 26 + i * 2] / 2), C[k * 26 + i * 2 + 1] / 2]); return x => { let i = 1; while (i < 5 && pt[i][0] < x) i++; const p = pt[i - 1], q = pt[i], z = Math.max(0, Math.min(1, (x - p[0]) / ((q[0] - p[0]) || 1))); return p[1] + (q[1] - p[1]) * z; }; });
+      const lg = Math.max(8, meia * .2), xi = [0, 1].map(k => Math.max(Math.min(Math.abs(C[k * 26] / 2) + 1, meia * .62), meia * .42)), yT = (om[0](xi[0] + lg / 2) + om[1](xi[1] + lg / 2)) / 2, yP = yT - (yT - yB) * .2, e = (yP - yB) / 503, yy = v => yP - (v - 157) * e, cT = (ae + ad) / 2;
+      const lar = [0, 1].map(k => { const s = k ? 1 : -1, l = f => s * lados(Math.max(f, baixo))[k], b = Math.min(Math.max(l(barra), s * (k ? pn[4] : pn[1])) + 4, l(baixo) * 1.3 + 4); return { s, b, c: l(yy(360) / h * 100) + 3, p: meia * .8 + s * cT }; });
+      for (const { s, b, c, p } of lar) { const k = s > 0 ? 1 : 0, L = [[103, 41, xi[k] + lg, om[k](xi[k] + lg)], [129, 50, xi[k], om[k](xi[k])], [106, 157, p * .66, yP], [62, 157, p, yP], [45, 290, p + (c - p) * .6, yy(290)], [24, 360, c, yy(360)], [16, 500, c + (b - c) * .55, yy(500)], [8, 640, b, yy(640)], [100, 667, b * .5, yy(667)]]; L.forEach(([u, v, x, z]) => { de.push([s < 0 ? u : W - u, v]); para.push([s * x, z]); }); topos.push([s * L[0][2], L[0][3], s * L[1][2], L[1][3]]); }
+      for (const v of [175, 360, 520, 680]) { de.push([W / 2, v]); const z = (v - 157) / 503; para.push([(v < 360 ? cT : (lar[1].b - lar[0].b) / 2 * Math.min(1, z)), yy(v)]); }
+      const kp = nome + '|' + n; let pz = puxados.get(kp); if (pz) puxados.delete(kp); else pz = puxar([frente(n, im, [[-.01, -.01], [1.01, -.01], [1.01, 39 / H], [(W - 103) / W, 41 / H], [(W - 129) / W, 50 / H], [(W - 136) / W, 64 / H], [136 / W, 64 / H], [129 / W, 50 / H], [103 / W, 41 / H], [-.01, 39 / H]])], de, para); puxados.set(kp, pz); if (puxados.size > (window.LEVE ? 4 : 8)) puxados.delete(puxados.keys().next().value);
+      y.drawImage(pz.telas[0], cx + pz.x0, chao - sobe - pz.y1, pz.w, pz.a);
+      y.strokeStyle = '#0c0808'; y.lineWidth = 2.6; y.lineCap = 'butt'; for (const [a, b, c, d] of topos) { y.beginPath(); y.moveTo(cx + a, chao - sobe - b); y.lineTo(cx + c, chao - sobe - d); y.stroke(); }
+    };
     // corta de uma roupa o que está fora da faixa e passa para o herói
     const porBaixo = (f, corta, em = b) => { const [k, y] = tela(LT, AT, E); f(y); y.globalCompositeOperation = 'destination-out'; corta(y); em.drawImage(k, 0, 0, LT, AT); };
     // roupas que podem passar pela mão: se a troca da mão apagar um pedaço delas, ele é desenhado de novo
@@ -554,7 +566,7 @@ const Vestir = (() => {
     const refaz = (x, y, w, a) => { if (!panos.length) return; if (!pano) { const [k, z] = tela(LT, AT, E); panos.forEach(f => f(z)); pano = k; } b.save(); b.beginPath(); b.rect(x, y, w, a); b.clip(); b.globalCompositeOperation = 'destination-over'; b.drawImage(pano, 0, 0, LT, AT); b.restore(); };
     const soMeio = y => { const [ae, ad] = lados(axila); y.fillRect(0, 0, X(ae * .8), Y(cinto - 3)); y.fillRect(X(ad * .8), 0, LT, Y(cinto - 3)); y.fillRect(0, 0, LT, Y(gola + 1)); }; // debaixo da capa só o meio aparece
     armad.forEach(n => {
-      const q = TRONCO[n], veste = y => ENCAIXE[n] && ENCAIXES[nome] ? encaixar(n, y) : vestirTronco(n, q, y, boi ? 9 : 4, q.longo ? q.longo : cinto - (raca === 'gnome' ? 9 : 5), cinto + 2);
+      const q = TRONCO[n], veste = y => n === 'Avental de Cozinheiro' && ENCAIXES[nome] ? avental(y) : ENCAIXE[n] && ENCAIXES[nome] ? encaixar(n, y) : vestirTronco(n, q, y, boi ? 9 : 4, q.longo ? q.longo : cinto - (raca === 'gnome' ? 9 : 5), cinto + 2);
       const poe = y => { if (capa) porBaixo(veste, soMeio, y); else veste(y); }; poe(b); panos.push(poe);
     });
     // manto: cai por trás do corpo e dos braços; na frente ficam só a gola, os ombros e o cordão
@@ -566,9 +578,22 @@ const Vestir = (() => {
       fundoManto = () => atras(() => moldar(b, im, L)); moldar(b, f, L);
     }
     // pochete: a tira acompanha a cintura e a parte de trás dela some atrás do corpo
-    if (tem('Pochete de Ouro')) { const n = 'Pochete de Ouro', [ce, cd] = lados(cinto), w = cd - ce + 8, a = w * prop(n) * 1.08, por = y => y.drawImage(frente(n, P[n], POCHETE), X((ce + cd) / 2) - w / 2, Y(cinto) - a * .4, w, a); por(b); panos.push(por); }
-    if (tem('Amuleto da Sorte')) { const n = 'Amuleto da Sorte', [ae, ad] = lados(axila), w = Math.max(56, (ad - ae) * .62); b.drawImage(P[n], X((ae + ad) / 2) - w / 2, Y(gola + 1), w, w * prop(n)); }
-    if (tem('Colar de Dentes')) { const n = 'Colar de Dentes', [ae, ad] = lados(axila), w0 = Math.max(62, (ad - ae) * .9), w = Math.max((ad - ae) * .62, Math.min(w0, (Y(cinto) - Y(gola + 2)) * .78 / prop(n))); b.drawImage(P[n], X((ae + ad) / 2) - w / 2, Y(gola + 2), w, w * prop(n)); }
+    if (tem('Pochete de Ouro')) { const n = 'Pochete de Ouro', [ce, cd] = lados(cinto), w = cd - ce, a = w * prop(n) * 1.16, por = y => y.drawImage(frente(n, P[n], POCHETE), X((ce + cd) / 2) - w / 2, Y(cinto) - a * .4, w, a); por(b); panos.push(por); }
+    // colares: o cordão nasce dos lados do pescoço, some atrás dele e nunca passa pela frente
+    if (tem('Amuleto da Sorte') || tem('Colar de Dentes')) {
+      const [ae, ad] = lados(axila), C = ENCAIXES[nome], mR = (rosE + rosD) / 2, mf = Math.min((rosD - rosE) * .4, (ad - ae) * .27), pesc = [0, 1].map(k => { const s = k ? 1 : -1; return [cx + mR + s * Math.min(mf, Math.abs(C[k * 26] / 2 - mR)), Math.max(Y(queixo + 2), chao - sobe - C[k * 26 + 1] / 2)]; });
+      const fio = (pts, cores) => { b.save(); b.globalCompositeOperation = 'source-atop'; b.lineCap = b.lineJoin = 'round'; for (const [c, l] of cores) { b.lineWidth = l; for (const [a, p, q, z] of pts) { const g = b.createLinearGradient(0, a[1], 0, a[1] + 8); g.addColorStop(0, c + '00'); g.addColorStop(1, c); b.strokeStyle = g; b.beginPath(); b.moveTo(...a); b.bezierCurveTo(...p, ...q, ...z); b.stroke(); } } b.restore(); };
+      if (tem('Amuleto da Sorte')) {
+        const im = P['Amuleto da Sorte'], w = Math.max(56, (ad - ae) * .62), k = w / im.width, xm = X((ae + ad) / 2), ya = Y(gola + 1) + 250 * k;
+        fio(pesc.map(p => [p, [p[0] + (xm - p[0]) * .08, p[1] + (ya - p[1]) * .55], [p[0] + (xm - p[0]) * .55, ya - (ya - p[1]) * .08], [xm, ya + 2 * k]]), [['#0c0808', 5], ['#c98a2b', 2.9], ['#ffe08a', 1.2]]);
+        for (const [u, v, l, a] of [[82, 272, 218, im.height - 272], [170, 234, 43, 39]]) b.drawImage(im, u, v, l, a, xm + (u - 191) * k, ya + (v - 250) * k, l * k, a * k);
+      }
+      if (tem('Colar de Dentes')) {
+        const n = 'Colar de Dentes', im = P[n], w0 = Math.max(62, (ad - ae) * .9), w = Math.max((ad - ae) * .62, Math.min(w0, (Y(cinto) - Y(gola + 2)) * .78 / prop(n))), k = w / im.width, x0 = X((ae + ad) / 2) - w / 2, y0 = Y(gola + 2), yc = 172;
+        fio(pesc.map((p, i) => { const z = [x0 + (i ? 397 : 50) * k, y0 + 185 * k], d = z[1] - p[1]; return [p, [p[0], p[1] + d * .4], [z[0], z[1] - d * .35], z]; }), [['#0c0808', 4.4], ['#4a3e42', 2.2]]);
+        b.drawImage(im, 0, yc, im.width, im.height - yc, x0, y0 + yc * k, w, (im.height - yc) * k);
+      }
+    }
     // rosto e barba voltam para a frente da roupa
     if (de('armadura').length || tem('Amuleto da Sorte') || tem('Colar de Dentes')) {
       b.save(); b.beginPath(); const mR = (rosE + rosD) / 2, mj = queixo + (testa - queixo) * .36;

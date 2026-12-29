@@ -170,9 +170,11 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   R.aplicar(E, { t: 'porta', j: 0 }, 0);
   R.aplicar(E, { t: 'ajuda', j: 1, pede: 3 }, 0);
   ok(E.combate.ofertas[1] === 0, 'joelheira zera oferta');
+  ok(!E.log.some(t => /de graça/.test(t)), 'o registro não entrega a joelheira antes');
   R.faltaVotar(E).forEach(i => R.aplicar(E, { t: 'semAjuda', j: i }, 0));
   R.aplicar(E, { t: 'contra', j: 0, de: 1, pede: 2 }, 0);
   ok(E.combate.contras[1] === 0, 'joelheira zera contra');
+  ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0) === '' && E.combate.acordo[1].pede === 0 && /caiu no carisma/.test(E.log[E.log.length - 1]), 'aceita a ajuda: o registro conta que caiu no carisma');
 }
 
 // partida curta

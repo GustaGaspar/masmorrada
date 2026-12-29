@@ -667,7 +667,7 @@ function htmlCombate(m) {
       <button class="mini pri" onclick="ofertar(+$('pede').value)">${c.ofertas[m] != null ? 'Pedir' : 'Oferecer'}</button></span>`;
     if (contras[m] != null) barra += `<div class="oferta destaque">🤝 ${esc(quem.nome)} quer sua ajuda por <b>${contras[m]} ${contras[m] === 1 ? 'tesouro' : 'tesouros'}</b>${(c.contraEsc || {})[m] ? ` <small>(${esc(quem.nome)} escolhe primeiro)</small>` : ''}
       <button class="mini pri" onclick="executar({t:'aceitarContra'})">Topar</button><button class="mini" onclick="executar({t:'recusarContra'})">Recusar</button></div>` + caixaOferta('ou peça', c.ofertas[m] != null ? Math.min(t, c.ofertas[m]) : Math.ceil(t / 2));
-    else if (c.ofertas[m] != null) barra += `<span class="tag">Você ofereceu ajuda por ${c.ofertas[m]} 💰${meuEsc ? ' (você escolhe primeiro)' : ''}. Esperando resposta…</span>` + (t && !c.janela ? '<button class="mini" onclick="telaOferta()">✏️ Mudar</button>' : '');
+    else if (c.ofertas[m] != null) barra += `<span class="tag">Você ofereceu ajuda${(c.carisma || {})[m] ? '' : ` por ${c.ofertas[m]} 💰`}${meuEsc ? ' (você escolhe primeiro)' : ''}. Esperando resposta…</span>` + (t && !c.janela ? '<button class="mini" onclick="telaOferta()">✏️ Mudar</button>' : '');
     else {
       const caiu = (c.expirou || {})[m] ? '⌛ A luta mudou e a sua oferta de ajuda expirou. ' : '';
       if (caiu && (v || !faltaV.includes(m))) barra += `<span class="tag pergunta">${caiu}Quer oferecer de novo?</span>`;
