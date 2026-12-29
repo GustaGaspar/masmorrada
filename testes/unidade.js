@@ -141,7 +141,42 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   E.jog[0].mao.push(a); E.vez = 0; E.fase = 'inicio'; E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário'));
   R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: a.id, presente: true }, 0); R.aplicar(E, { t: 'porta', j: 0 }, 0);
   const x = R.botAgir(E, 0);
-  ok(!x || x.t !== 'aceitarTroca', 'bot não tenta trocar no meio da luta');
+  ok(x && x.t === 'aceitarTroca' && R.aplicar(E, x, 0) === '' && E.jog[1].mao.includes(a), 'bot aceita presente no meio da luta');
+}
+// vender, mudar de classe e trocar valem a qualquer hora, até no meio da luta; na fuga não
+{
+  const nova = () => {
+    const E = R.novoEstado(['A', 'B', 'C'].map(nome => ({ nome }))); E.masm = null; E.vez = 0; E.fase = 'inicio';
+    E.jog.forEach(p => { p.mao = []; p.equip = []; p.classes = []; p.racas = []; p.duas = false; p.nivel = 1; });
+    return E;
+  };
+  const it = (i, valor, bonus = 0) => ({ id: 'vq' + i, tipo: 'item', nome: 'Item ' + i, bonus, valor, fugaB: 0, slot: 'pes', maos: 0 }), cl = c => R.baralhos().portas.find(k => k.cl === c);
+  const luta = (E, nivel) => { const k = pegar(E, k => k.tipo === 'monstro' && !R.reacoes(k).length && !k.regra && !k.poupa && !k.mal.morte); k.nivel = nivel; E.portas.unshift(k); R.aplicar(E, { t: 'porta', j: 0 }, 0); return E.combate; };
+  let E = nova(), B = E.jog[1]; B.mao = [it(1, 1000)];
+  ok(R.aplicar(E, { t: 'vender', j: 1, ids: ['vq1'] }, 0) === '' && B.nivel === 2, 'venda fora da própria vez');
+  E = nova(); let A = E.jog[0], c = luta(E, 3); A.equip = [it(2, 600, 2)]; A.mao = [it(3, 1400), cl('barbaro'), cl('ladino')];
+  ok(!!c && R.forcaHerois(E) === 3 && R.aplicar(E, { t: 'vender', j: 0, ids: ['vq3', 'vq2'] }, 0) === '' && A.nivel === 3 && !A.equip.length && R.forcaHerois(E) === 3, 'venda na luta: sobe nível e o item vestido deixa de contar');
+  ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) !== '' && R.aplicar(E, { t: 'jogar', j: 0, id: A.mao.find(k => k.cl === 'barbaro').id }, 0) === '' && R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '', 'virar Guerreiro no meio da luta vence o empate');
+  ok(E.combate.janela && R.aplicar(E, { t: 'abandonar', j: 0, qual: 'classe', id: A.classes[0].id }, 0) === '' && !E.combate.janela && !A.classes.length, 'largar a classe reabre a luta');
+  ok(R.aplicar(E, { t: 'jogar', j: 0, id: A.mao.find(k => k.cl === 'ladino').id }, 0) === '' && R.temCl(A, 'ladino'), 'assume outra classe na luta');
+  B = E.jog[1]; B.equip = [it(4, 100, 1)]; A.mao.push(it(5, 100));
+  ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: ['vq5'], quero: ['vq4'] }, 0) === '' && R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && A.mao.some(k => k.id === 'vq4'), 'troca no meio da luta');
+  ok(R.aplicar(E, { t: 'equipar', j: 0, id: 'vq4' }, 0) !== '', 'vestir item na luta continua proibido');
+  // na fuga nada disso vale
+  A.mao.push(it(6, 1000), cl('barbaro')); R.aplicar(E, { t: 'propor', j: 1, alvo: 0, dou: ['vq5'], presente: true }, 0);
+  E.combate.fuga = { ordem: [0], k: 0, feito: [], pend: { mid: E.combate.monstros[0].carta.id, d: 1 } };
+  const n = A.nivel, t = E.trocas[0].id;
+  ok([{ t: 'vender', ids: ['vq6'] }, { t: 'abandonar', qual: 'classe', id: A.classes[0].id }, { t: 'jogar', id: A.mao.find(k => k.cl === 'barbaro').id }, { t: 'propor', alvo: 1, dou: ['vq6'], presente: true }, { t: 'aceitarTroca', id: t }].every(a => /fuga/.test(R.aplicar(E, { ...a, j: 0 }, 0))) && A.nivel === n && E.trocas.length === 1, 'fugindo não vende, não troca e não muda de classe');
+  // último nível continua só com monstro
+  E = nova(); luta(E, 20); E.jog[0].nivel = E.meta ? E.meta - 1 : 9; E.jog[0].mao = [it(7, 5000)]; ok(R.aplicar(E, { t: 'vender', j: 0, ids: ['vq7'] }, 0) !== '', 'vender na luta não dá o último nível');
+  // Halfling: dobro uma vez por rodada, não a cada vez dos outros
+  E = nova(); A = E.jog[0]; A.racas = [R.baralhos().portas.find(k => k.ra === 'gnomo')]; A.mao = [it(8, 500), it(9, 500)];
+  ok(R.aplicar(E, { t: 'vender', j: 0, ids: ['vq8'] }, 0) === '', 'Halfling vende pelo dobro'); E.fase = 'depois'; R.aplicar(E, { t: 'fimTurno', j: 0 }, 0);
+  ok(E.vez === 1 && R.aplicar(E, { t: 'vender', j: 0, ids: ['vq9'] }, 0) !== '', 'Halfling: o dobro não volta na vez dos outros'); E.vez = 2; E.fase = 'depois'; R.aplicar(E, { t: 'fimTurno', j: 2 }, 0);
+  ok(E.vez === 0 && R.aplicar(E, { t: 'vender', j: 0, ids: ['vq9'] }, 0) === '', 'Halfling: o dobro volta na vez dele');
+  // bot vende ou vira Guerreiro para virar a luta
+  E = nova(); E.jog[0].bot = true; c = luta(E, 1); E.jog[0].mao = [it(10, 1000)]; let x = R.botAgir(E, 1e6); ok(x && x.t === 'vender', 'bot vende na luta para vencer');
+  E.jog[0].mao = [cl('barbaro')]; x = R.botAgir(E, 1e6); ok(x && x.t === 'jogar' && R.aplicar(E, x, 1e6) === '' && R.temCl(E.jog[0], 'barbaro'), 'bot vira Guerreiro para vencer o empate');
 }
 
 // contraoferta
@@ -542,7 +577,7 @@ for (const n of [0, 1]) {
   ok(R.timeDe(E, 0).join() === '0,2,4' && !R.aliados(E, 0, 1), 'trio: times de 3');
   ok(!R.novoEstado([1, 2, 3, 4].map(n => ({ nome: 'J' + n })), { modo: 'trio' }).modo, 'trio com 4 vira clássico');
   E.masm = null; for (const p of E.jog) { E.portas.push(...p.mao); p.mao = []; p.equip = []; p.classes = []; p.racas = []; }
-  E.vez = 0; E.jog[0].nivel = E.jog[2].nivel = 9; E.jog[4].nivel = 8; ok(R.teto(E, 0, false) === 9 && R.quaseVence(E, 4), 'trio: o último nível só com monstro');
+  E.vez = 0; E.jog[0].nivel = E.jog[2].nivel = 9; E.jog[4].nivel = 8; ok(R.teto(E, 0, false) === 9 && R.quaseVence(E, 4), 'trio: o último nível só com monstro'); E.mira = R.miraTime(E); ok(E.mira === 0, 'trio: na mira pela média');
   E.portas.unshift(pegar(E, k => k.tipo === 'monstro' && k.nivel === 1 && !R.reacoes(k).length)); R.aplicar(E, { t: 'porta', j: 0 }, 0);
   ok(R.aplicar(E, { t: 'ajuda', j: 1 }, 0) !== '' && R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' , 'trio: só o trio ajuda');
   { const c = E.combate, x = c.monstros[0].carta, n0 = x.nivel, t = R.tesourosCombate(E); x.nivel = 5;
@@ -558,12 +593,19 @@ for (const n of [0, 1]) {
 // Cesta Básica e Sangue nos Olhos por time
 for (const [modo, n] of [['duplas', 4], ['duplas', 6], ['trio', 6]]) {
   const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'J' + i })), { modo }), nt = n / E.tam;
-  E.jog.forEach((p, i) => { p.equip = []; p.mao = []; p.nivel = p.time === 0 ? 7 : p.time === 1 ? (i === 1 ? 2 : 3) : 5; });
+  E.jog.forEach((p, i) => { p.equip = []; E.portas.push(...p.mao.filter(k => k.tipo !== 'item')); p.mao = []; p.nivel = p.time === 0 ? 7 : p.time === 1 ? (i === 1 ? 2 : 3) : 5; });
   ok(E.jog.map((_, i) => R.temCesta(E, i) ? i : '').join('') === '1', modo + n + ': só o mais fraco do time em último ganha a cesta');
   E.jog.forEach(p => { if (p.time === 0) p.nivel = 4; if (p.time === 2) p.nivel = 4; }); ok(!E.jog.some((_, i) => R.temCesta(E, i)), modo + n + ': times perto, sem cesta');
   E.vez = 1; E.fase = 'inicio'; E.jog[1].nivel = 4; E.masm = null; E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário')); R.aplicar(E, { t: 'porta', j: 1 }, 0);
   E.jog.forEach((_, i) => { if (R.aliados(E, i, 1)) R.aplicar(E, { t: 'semAjuda', j: i }, 0); }); E.dados = [6]; R.aplicar(E, { t: 'fugir', j: 1, mid: E.combate.monstros[0].carta.id }, 0); R.tique(E, 1e9);
   ok(!E.combate && E.jog[1].raiva === 2, modo + n + ': fugiu, ficou com sangue nos olhos');
+}
+// na mira: vale a média com os itens, não só os níveis somados, e avisa quando muda
+{
+  const E = R.novoEstado(['A', 'B', 'C', 'D'].map(nome => ({ nome })), { modo: 'duplas' }), it = i => ({ id: 'mm' + i, tipo: 'item', nome: 'X' + i, bonus: 10, valor: 0, fugaB: 0, slot: 'pes', maos: 0 });
+  E.jog.forEach(p => { p.equip = []; p.mao = []; }); [5, 4, 4, 4].forEach((n, i) => { E.jog[i].nivel = n; }); E.jog[1].equip = [it(1)]; E.jog[3].equip = [it(3)];
+  ok(R.somaTime(E, 0) > R.somaTime(E, 1) && R.miraTime(E) === 1, 'mira: itens pesam na média'); E.vez = 0; E.fase = 'depois'; R.aplicar(E, { t: 'fimTurno', j: 0 }, 0);
+  ok(E.mira === 1 && R.naFrente(E, 1) && R.naFrente(E, 3) && !R.naFrente(E, 0) && E.log.some(l => /^👹 Os monstros estão com raiva de C e D/.test(l)), 'mira: avisa e marca os dois');
 }
 // ===== Duplas =====
 {
@@ -594,7 +636,7 @@ for (const [modo, n] of [['duplas', 4], ['duplas', 6], ['trio', 6]]) {
   E.jog[2].mao = Array.from({ length: 5 }, () => pegar(E, k => k.tipo === 'uso')); ok(R.alvoCaridade(E, 0) == null, 'duplas: parceiro sem espaço = descarte');
   E.jog[2].mao = [];
   // luta: adversário não ajuda; parceiro entra direto e a divisão é livre
-  E.jog[0].nivel = 2; E.jog[2].nivel = 3; E.jog[0].equip = []; E.jog[2].equip = [];
+  E.jog[0].nivel = 2; E.jog[2].nivel = 3; E.jog[0].equip = []; E.jog[2].equip = []; E.mira = R.miraTime(E);
   E.portas.unshift(pegar(E, k => k.nome === 'Goblin Estagiário'));
   ok(R.aplicar(E, { t: 'porta', j: 0 }, 0) === '' && !!E.combate, 'duplas: abriu a porta');
   ok(R.faltaVotar(E).join() === '2', 'duplas: só o parceiro responde se ajuda');
@@ -603,7 +645,7 @@ for (const [modo, n] of [['duplas', 4], ['duplas', 6], ['trio', 6]]) {
   ok(R.podeInterferir(E, 2) === false, 'duplas: aliado não segura a última chance');
   ok(E.combate.naFrente && R.forcaMonstros(E) === 5 && R.aplicar(E, { t: 'lutar', j: 0 }, 0) !== '', 'duplas: ganhando com o parceiro na luta, monstro 3 vira 5'); E.combate.her = 3;
   E.combate.naFrente = false; ok(R.forcaMonstros(E) === 4 && R.detalheMonstro(E, 0).reduce((s, l) => s + l.valor, 0) === 4, 'duplas: sem estar ganhando, monstro 3 vira 4 (+25%)'); E.combate.naFrente = true;
-  { const a = E.jog[1].nivel, f = R.naFrente(E, 0); E.jog[1].nivel = R.somaTime(E, 0) - E.jog[3].nivel; ok(f && !R.naFrente(E, 0) && !R.naFrente(E, 1), 'duplas: empate não conta como ganhando'); E.jog[1].nivel = a; }
+  { const a = E.jog[1].nivel, f = R.naFrente(E, 0); E.jog[1].nivel = R.somaTime(E, 0) - E.jog[3].nivel; ok(f && R.naFrente(E, 0), 'duplas: a mira só muda no começo do turno'); E.jog.forEach(p => { p.nivel = 3; p.equip = []; p.mao.forEach(k => { delete k.guardou; }); }); ok(R.miraTime(E) === null, 'duplas: empate não irrita ninguém'); E.jog[0].nivel = 2; E.jog[2].nivel = 3; E.jog[1].nivel = a; }
   ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '', 'duplas: lutar');
   E.combate.janela.ate = 0; R.tique(E, 1);
   ok(!E.combate && E.partilha && E.partilha.livre && E.partilha.de === 0 && E.partilha.para === 2 && E.jog[0].nivel === 3, 'duplas: venceu e divide livre');

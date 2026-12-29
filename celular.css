@@ -428,3 +428,14 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 
 /* oferta de ajuda em celular baixo: o botão de recusar encolhe para caber tudo */
 @media (max-height:780px){.cel .cmb-acoes .barra:has(.oferta)>button.perigo{height:36px;font-size:15px}.cel .cmb-acoes .barra .oferta{gap:3px 5px;padding:4px 5px;font-size:13px}.cel .cmb-acoes .barra .oferta select{min-height:32px;padding:2px 6px}.cel .cmb-acoes .barra .oferta .mini{min-height:32px;padding:2px 9px}.cel .cmb-acoes .barra .oferta .chk{font-size:12.5px}}
+
+.cel .mop.mira{background:linear-gradient(rgba(170,20,10,.45),rgba(170,20,10,.45)),var(--painel)}
+.cel .mopM{position:absolute;right:-7px;top:-7px;font-style:normal;font-size:17px;filter:drop-shadow(0 1px 1px #000)}
+.cel .meuId .chip.mira s{display:none}.cel .meuId .chip.mira{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}.cel .meuId .chip.mira .ico{width:22px;height:22px;margin:0}
+/* na luta sobram só Vender e Trocar: faixa baixa para não apertar a cena */
+.cel #acoes:not(:has(.pri,.vezDe,.tag)) button{flex:1 1 0;height:38px;flex-direction:row;gap:6px;font-size:16px}
+.cel .cmb-acoes .barra>button .longo{display:none}
+.cel .cmb-acoes .barra:has(>button:nth-of-type(3))>button{min-width:0;padding:0 5px;font-size:16px;line-height:1}
+.cel .cmb-acoes .barra:has(>button:nth-of-type(3))>button small{display:block;font-size:11.5px}
+.cel #acoes:not(:has(.pri,.vezDe,.tag)):has(>button:nth-of-type(3)) button{min-width:0;padding:0 5px;gap:3px;font-size:13.5px}
+.cel #acoes:not(:has(.pri,.vezDe,.tag)):has(>button:nth-of-type(3)) button .ico{width:18px;height:18px}

@@ -102,7 +102,7 @@ const CLASSES = {
 const RACAS = {
   elfo: ['Elfo', '🧝', '+1 nas fugas. Ganha 1 nível por monstro que ajudar a derrotar.'],
   anao: ['Anão', '🧔', 'Pode ter 6 cartas na mão e usar qualquer número de itens grandes.'],
-  gnomo: ['Halfling', '🦶', 'Uma vez por turno, vende 1 item pelo dobro. Uma vez por luta, se o dado da fuga falhar, pode descartar 1 carta e rolar de novo.'],
+  gnomo: ['Halfling', '🦶', 'Uma vez por rodada, vende 1 item pelo dobro (volta no começo do seu turno). Uma vez por luta, se o dado da fuga falhar, pode descartar 1 carta e rolar de novo.'],
   orc: ['Orc', '👊', 'Briga sozinho: +2 de força quando luta sem ajudante. Casca grossa: quando uma maldição pega você, role um dado: com 5 ou 6 ela não faz nada.'],
   // a chave gnomo já é do Halfling
   gnome: ['Gnomo', '🍄', 'Ilusão: uma vez por luta, se estiver lutando sozinho, jogue um monstro da mão e some o nível dele à sua força. Gringo vacinado: +2 de força contra monstro brasileiro.'],
@@ -462,12 +462,18 @@ const colocacao = (E, j) => (4 * E.jog[j].nivel + forcaFixa(E, j)) / 5;
 // Cesta Básica (menos no Todos Juntos): o pior colocado, se estiver longe do primeiro, ganha tesouros no começo do turno
 // Duplas e Trio: compara a média dos times, e só o mais fraco do time em último ganha
 const CESTA = 2, CESTA_LONGE = 3, CESTA_LONGE_TIME = 2;
+const mediaTimes = E => Array.from({ length: E.jog.length / E.tam }, (_, t) => soma(E.jog.map((p, i) => p.time === t ? colocacao(E, i) : 0), x => x) / E.tam);
+// time na mira dos monstros: o de maior média, sozinho na frente (null = ninguém)
+function miraTime(E) {
+  if (E.modo !== 'duplas') return null;
+  const T = mediaTimes(E), mx = Math.max(...T); return T.filter(v => v > mx - 1e-9).length === 1 ? T.indexOf(mx) : null;
+}
 function temCesta(E, j) {
   if (E.modo === 'coop' || E.aula) return false; // na aula as cartas já estão combinadas
   const L = E.jog.map((p, i) => colocacao(E, i));
   if (E.modo === 'duplas') {
-    const T = E.jog.map(p => soma(L.filter((_, i) => E.jog[i].time === p.time), x => x) / E.tam);
-    return T[j] === Math.min(...T) && Math.max(...T) - T[j] >= CESTA_LONGE_TIME - 1e-9 && !L.some((v, i) => aliados(E, i, j) && v < L[j]);
+    const T = mediaTimes(E), v0 = T[E.jog[j].time];
+    return v0 < Math.min(...T) + 1e-9 && Math.max(...T) - v0 >= CESTA_LONGE_TIME - 1e-9 && !L.some((v, i) => aliados(E, i, j) && v < L[j]);
   }
   return L[j] === Math.min(...L) && Math.max(...L) - L[j] >= CESTA_LONGE;
 }
@@ -502,8 +508,8 @@ function detalheForca(E, j) {
 // só um herói ajuda por luta; no Trio entram os dois parceiros; no Todos Juntos entra quem quiser
 const ajudantes = c => c.ajudantes || (c.ajudantes = []);
 const temVaga = E => { const L = ajudantes(E.combate); return E.modo === 'coop' || !L.length || (E.tam === 3 && L.length < 2 && L.every(i => aliados(E, i, E.combate.quem))); };
-// o time de j está na frente de todos os outros (empate não conta)
-const naFrente = (E, j) => E.modo === 'duplas' && inimigos(E, j).every(i => somaTime(E, i) < somaTime(E, j));
+// o time de j está na mira: decidido no começo de cada turno e avisado a todos
+const naFrente = (E, j) => E.modo === 'duplas' && E.mira != null && E.mira === E.jog[j].time;
 // Duplas e Trio: cada parceiro na luta dá ao monstro +25% do nível dele (só força); +50% se o time começou a luta na frente
 const parceirosNaLuta = E => E.modo === 'duplas' && E.combate ? ajudantes(E.combate).filter(i => aliados(E, i, E.combate.quem)).length : 0;
 const pctTime = E => parceirosNaLuta(E) * (E.combate && E.combate.naFrente ? 50 : 25);
@@ -522,7 +528,7 @@ function extrasMonstro(E, m) {
   }
   if (daMasm(E, 'mon')) L.push([E.masm.nome, daMasm(E, 'mon')]);
   if (furiaBonus(E)) L.push(['Fúria da masmorra', furiaBonus(E)]);
-  if (bonusTime(E, m)) L.push([`${doTime(E, 'Dupla', 'Trio')}${E.combate.naFrente ? ' ganhando' : ''}, ${parceirosNaLuta(E) + 1} na luta (${pctTime(E)}%)`, bonusTime(E, m)]);
+  if (bonusTime(E, m)) L.push([`${doTime(E, 'Dupla', 'Trio')}${E.combate.naFrente ? ' na mira' : ''}, ${parceirosNaLuta(E) + 1} na luta (${pctTime(E)}%)`, bonusTime(E, m)]);
   return L;
 }
 function forcaMonstro(E, m) {
@@ -861,14 +867,16 @@ function alvoCaridade(E, j) {
   return outros.filter(i => E.jog[i].mao.length < limiteMao(E.jog[i])).sort((a, b) => colocacao(E, a) - colocacao(E, b) || E.jog[a].mao.length - E.jog[b].mao.length || ((a - j + n) % n) - ((b - j + n) % n))[0];
 }
 function proximaVez(E) {
-  E.jog.forEach(p => p.vendeu = false);
-  E.vez = (E.vez + 1) % E.jog.length; E.fase = 'inicio'; E.combate = null;
+  E.vez = (E.vez + 1) % E.jog.length; E.jog[E.vez].vendeu = false; // Halfling: um item em dobro por rodada, volta na vez dele
+  E.fase = 'inicio'; E.combate = null;
   if (E.modo === 'coop') {
     E.turnos++;
     const D = dif(E), f = Math.min(D.max || 30, Math.floor(E.turnos * D.ritmo));
     if (f > E.furia) { E.furia = f; log(E, `😈 A Fúria da masmorra subiu para ${f}: todo monstro ganha +${f}.`); }
     if (!E.chefeAberto && somaNiveis(E) >= E.chefeAlvo) { E.chefeAberto = true; E.chefeDesde = E.turnos; log(E, `👑 A turma juntou ${E.chefeAlvo} níveis: a porta do Chefão abriu! Quem está na vez escolhe quando enfrentar ${E.chefe.nome}.`); }
   }
+  const mira = miraTime(E), antes = E.mira == null ? null : E.mira; E.mira = mira;
+  if (mira !== antes) log(E, mira == null ? '👹 Os monstros se acalmaram: nenhum time está na frente.' : `👹 Os monstros estão com raiva de ${nomesE(E, E.jog.map((_, i) => i).filter(i => E.jog[i].time === mira))}: ${doTime(E, 'a dupla', 'o trio')} está na frente.`);
   log(E, `Vez de ${E.jog[E.vez].nome}.`);
   if (temCesta(E, E.vez)) { const n = darTesouros(E, E.vez, CESTA); if (n) log(E, `🧺 ${E.jog[E.vez].nome} ${E.modo ? 'é do time em último' : 'está em último'} e ganhou uma Cesta Básica: ${n} ${n > 1 ? 'tesouros' : 'tesouro'}.`); }
 }
@@ -884,8 +892,10 @@ function podeEquipar(p, it) {
   return '';
 }
 const emCombate = (E, j) => !!E.combate && participantes(E.combate).includes(j);
+// quem está correndo do monstro não mexe em mais nada: o castigo vale sobre o que tinha
+const fugindo = (E, j) => !!E.combate && !!E.combate.fuga && emCombate(E, j);
 const valorVenda = (p, it) => Math.floor((it.valor || 0) * (temRa(p, 'gnomo') ? 1.5 : 1));
-function totalVenda(p, cartas) { // o Gnomo vende o item mais caro pelo dobro, uma vez por turno
+function totalVenda(p, cartas) { // o Halfling vende o item mais caro pelo dobro, uma vez por rodada
   let t = soma(cartas, k => k.valor || 0);
   if (temRa(p, 'gnomo') && !p.vendeu && cartas.length) t += Math.max(...cartas.map(k => k.valor || 0));
   return t + (cartas.length ? p.feira || 0 : 0);
@@ -911,6 +921,8 @@ function aplicar(E, a, agora) {
   }
   if (!r && E.trocas && E.trocas.length) E.trocas = E.trocas.filter(t => itensDe(E.jog[t.de], t.dou) && itensDe(E.jog[t.para], t.quero));
   if (E.fim) delete E.perdas;
+  // mudou a força de quem luta na última chance: os outros podem reagir de novo
+  if (!r && c0 && E.combate === c0 && c0.janela && ['vender', 'abandonar', 'propor', 'aceitarTroca', 'jogar'].includes(a.t) && saldo(E) !== s0) c0.janela = null;
   // a luta piorou: quem disse que não ajudava pode responder de novo
   if (!r && c0 && E.combate === c0 && saldo(E) < s0) { c0.voto = {}; c0.contras = {}; }
   // caridade: se a mão já cabe, passa a vez
@@ -1016,10 +1028,10 @@ function aplicar0(E, a, agora) {
         log(E, P.de === P.para ? `${p.nome} ficou com ${vai.map(k => k.nome).join(', ')}.` : `${p.nome} deu ${vai.map(k => k.nome).join(', ')} para ${E.jog[P.para].nome}.`);
         dividir(E, dn, fica, P.fila || []); return '';
       }
-      // troca de itens entre jogadores (fora de combate): propor, aceitar ou recusar
+      // troca de cartas entre jogadores, até no meio da luta: propor, aceitar ou recusar
       case 'propor': {
-        if (c) return 'não dá para trocar no meio de uma luta';
         const q = E.jog[a.alvo]; if (!q || a.alvo === j) return 'escolha alguém';
+        if (fugindo(E, j) || fugindo(E, a.alvo)) return 'a luta já virou fuga';
         const dou = itensDe(p, a.dou), quero = itensDe(q, a.quero);
         if (!dou || !quero) return 'alguma dessas cartas já mudou de lugar';
         if (!dou.length) return 'escolha o que você dá';
@@ -1038,7 +1050,7 @@ function aplicar0(E, a, agora) {
         if (!t || (a.t === 'cancelarTroca' ? t.de !== j : t.para !== j)) return 'proposta não existe mais';
         E.trocas = T.filter(x => x !== t);
         if (a.t !== 'aceitarTroca') { if (a.t === 'recusarTroca') log(E, `${p.nome} recusou a troca de ${E.jog[t.de].nome}.`); return ''; }
-        if (c) return 'não dá para trocar no meio de uma luta';
+        if (fugindo(E, t.de) || fugindo(E, j)) { E.trocas.push(t); return 'a luta já virou fuga'; }
         const A = E.jog[t.de], dou = itensDe(A, t.dou), quero = itensDe(p, t.quero);
         if (!dou || !quero) return 'os itens já mudaram de lugar';
         for (const [L, de, para] of [[dou, A, p], [quero, p, A]]) for (const k of L) { tirarItem(de, k); soltarJeitinho(E, k); para.mao.push(k); }
@@ -1072,13 +1084,13 @@ function aplicar0(E, a, agora) {
         volta.forEach(k => { tirar(p.mao, k.id); delete k.guardou; }); p.equip = eq; p.mao.push(x); if (!volta.length || soma(volta, k => k.bonus) < x.bonus) x.guardou = j; return '';
       }
       case 'abandonar': { // largar classe ou raça
-        if (emCombate(E, j)) return 'não no meio da luta';
+        if (fugindo(E, j)) return 'a luta já virou fuga';
         const lista = a.qual === 'raca' ? p.racas : p.classes, x = tirar(lista, a.id); if (!x) return 'não tem';
         descartar(E, x); log(E, `${p.nome} largou ${x.nome}.`);
         return '';
       }
       case 'vender': {
-        if (!minha || !['inicio', 'porta2', 'depois'].includes(E.fase)) return 'só no seu turno, fora de combate';
+        if (fugindo(E, j)) return 'a luta já virou fuga';
         const cartas = listaIds(a.ids).map(id => p.mao.find(k => k.id === id) || p.equip.find(k => k.id === id));
         if (!cartas.length || cartas.some(k => !k || !(k.valor > 0))) return 'escolha só itens com valor';
         const total = totalVenda(p, cartas), nv = Math.floor(total / 1000);
@@ -1203,7 +1215,7 @@ function aplicar0(E, a, agora) {
         if (emTime(E)) {
           if (!aliados(E, j, c.quem)) return doTime(E, 'nas duplas só o parceiro pode ajudar', 'no Trio só quem é do seu trio pode ajudar');
           entra(j, 0, false); c.acordo[j].livre = true; voto()[j] = 1;
-          const b = pctTime(E); log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.${b ? ` 😤 ${c.naFrente ? doTime(E, 'A dupla', 'O trio') + ' está ganhando: ' : ''}${c.monstros.length > 1 ? (c.naFrente ? 'os' : 'Os') + ' monstros ficam' : (c.naFrente ? 'o' : 'O') + ' monstro fica'} com +${b}%.` : ''}`); return '';
+          const b = pctTime(E); log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.${b ? ` 😤 ${c.naFrente ? doTime(E, 'A dupla', 'O trio') + ' está na mira: ' : ''}${c.monstros.length > 1 ? (c.naFrente ? 'os' : 'Os') + ' monstros ficam' : (c.naFrente ? 'o' : 'O') + ' monstro fica'} com +${b}%.` : ''}`); return '';
         }
         const pediu = temRa(p, 'draconato') ? precoDragao(E) : Math.max(0, Math.min(10, a.pede | 0));
         c.ofertas[j] = joelho(j) ? 0 : pediu;
@@ -1344,7 +1356,7 @@ function aplicar0(E, a, agora) {
     const meteu = () => { c.usados.push(x); c.janela = null; };
     switch (x.tipo) {
       case 'classe': case 'raca': {
-        if (emCombate(E, j)) return 'não no meio da luta';
+        if (fugindo(E, j)) return 'a luta já virou fuga';
         const lista = x.tipo === 'classe' ? p.classes : p.racas, max = x.tipo === 'classe' ? maxClasses(p) : maxRacas(p);
         if (lista.some(k => (k.cl || k.ra) === (x.cl || x.ra))) return 'você já é ' + x.nome;
         if (lista.length >= max) {
@@ -1360,7 +1372,7 @@ function aplicar0(E, a, agora) {
       }
       case 'especial': {
         if (x.ef === 'super' || x.ef === 'mestico') {
-          if (emCombate(E, j)) return 'não no meio da luta';
+          if (fugindo(E, j)) return 'a luta já virou fuga';
           const k = x.ef === 'super' ? 'super' : 'mestico';
           if (p[k]) return 'você já tem essa carta';
           usar(); p[k] = x; log(E, `${x.e} ${p.nome} jogou ${x.nome}: agora pode ter duas ${x.ef === 'super' ? 'classes' : 'raças'}.`); return '';
@@ -1527,6 +1539,25 @@ function vendaBot(E, j) {
     const n = (aperto ? 15 : 12) * nv - soma(S, x => x.c); if (n > nota) { nota = n; melhor = S; }
   }
   return melhor && { t: 'vender', j, ids: melhor.map(x => x.k.id) };
+}
+// venda no meio da luta: os níveis que faltam para o bot vencer, sem tirar nada do corpo (null = não dá)
+function vendaNaLuta(E, j, falta) {
+  const p = E.jog[j]; if (naoSobe(E, j, '') || falta > teto(E, j, false) - p.nivel) return null;
+  const L = p.mao.filter(k => k.valor > 0 && !k.jeitinho && (k.tipo === 'item' || k.tipo === 'uso' && !k.ef)).sort((a, b) => valorCarta(p, a) / a.valor - valorCarta(p, b) / b.valor), S = [];
+  for (const k of L) { S.push(k); if (totalVenda(p, S) >= falta * 1000) return { t: 'vender', j, ids: S.map(x => x.id) }; }
+  return null;
+}
+// classe ou raça da mão que faz o bot virar a luta
+function trocaNaLuta(E, j) {
+  const p = E.jog[j];
+  for (const k of p.mao.filter(k => k.tipo === 'classe' ? !temCl(p, k.cl) : k.tipo === 'raca' && !temRa(p, k.ra))) {
+    const q = k.tipo === 'classe' ? 'classes' : 'racas', L = p[q], cheio = L.length >= (q === 'classes' ? maxClasses(p) : maxRacas(p));
+    for (const sai of cheio ? L : [null]) {
+      p[q] = [...L.filter(x => x !== sai), k]; const s = saldo(E); p[q] = L;
+      if (s > 0) return { t: 'jogar', j, id: k.id, ...(sai ? { troca: sai.id } : {}) };
+    }
+  }
+  return null;
 }
 // saldo > 0: os heróis vencem agora
 function saldo(E) { const c = E.combate; return forcaHerois(E) - forcaMonstros(E) + (participantes(c).some(j => temCl(E.jog[j], 'barbaro')) ? 1 : 0); }
@@ -1787,6 +1818,7 @@ function botLutando(E, agora) {
   if (itj && itj.bonus >= falta) return { t: 'jogar', j: q, id: jt.id, item: itj.id };
   const A = arsenal(E, q);
   if (A.total >= falta) { const a = usarArsenal(E, q, A, falta); if (a) return a; }
+  const muda = trocaNaLuta(E, q) || vendaNaLuta(E, q, falta); if (muda) return muda;
   // chefão: recua se nem todo mundo junto dá conta (com gente na luta, espera um pouco por elas)
   if (c.chefe) {
     if (E.jog.some((h, i) => !h.bot && i !== q) && agora - c.inicio < 25000) return null;
@@ -1950,12 +1982,14 @@ function botAgir(E, agora) {
   }
   if (P) { if (!E.jog[P.de].bot) return null; const q = E.jog[P.de]; const ord = [...P.cartas].sort((a, b) => valorCarta(q, a) - valorCarta(q, b)); if (P.de === P.para) ord.reverse(); return { t: 'partilhar', j: P.de, ids: ord.slice(0, P.n).map(k => k.id) }; }
   // bot responde propostas de troca: aceita se sai ganhando
-  if (!c) for (const t of E.trocas || []) {
-    const q = E.jog[t.para]; if (!q.bot) continue;
+  for (const t of E.trocas || []) {
+    const q = E.jog[t.para]; if (!q.bot || fugindo(E, t.de) || fugindo(E, t.para)) continue;
     const dou = itensDe(E.jog[t.de], t.dou), quero = itensDe(q, t.quero);
     // do que recebe, só o melhor conta inteiro: um monte de tralha não compra um item bom
     const vale = dou.map(k => ['item', 'classe', 'raca', 'nivel', 'uso', 'especial'].includes(k.tipo) ? valorCarta(q, k) : 1).sort((a, b) => b - a), ganha = soma(vale, (v, i) => i ? v * 0.6 : v) - soma(quero, k => valorCarta(q, k) + (q.equip.includes(k) ? 0.5 : 0));
-    return { t: ganha > 0.5 || !quero.length ? 'aceitarTroca' : 'recusarTroca', j: t.para, id: t.id };
+    // lutando, o bot não entrega o que está vestindo
+    const veste = c && emCombate(E, t.para) && quero.some(k => q.equip.includes(k));
+    return { t: !veste && ganha > 0.5 || !quero.length ? 'aceitarTroca' : 'recusarTroca', j: t.para, id: t.id };
   }
   if (pv.bot && E.fase === 'caridade' && pv.mao.length) return { t: 'dar', j: v, id: (E.modo === 'coop' ? lixoDe(pv) : doacaoBot(E, v)).id };
   if (c) {
@@ -1976,6 +2010,6 @@ function botAgir(E, agora) {
 }
 
 const R = { reacoes, valorBafo, jaSaiu, precoDragao, ehDev, LIGAR_ESPERA, ehBr, BRASIL, maxRessus, baralhos, novoEstado, aplicar, tique, botAgir, podeInterferir, forcaJog, forcaHerois, forcaMonstros, forcaMonstro, vence, podeEquipar, trocasPara, reqOk, limiteMao, bonusFuga, valorVenda, totalVenda, emCombate, participantes, tesourosCombate, temCl, temRa, maxClasses, maxRacas, SLOT_NOME, CLASSES, RACAS, MASMORRAS, bonusDupla,
-  meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, naFrente, bonusTime, bonusLotada, nomesE, acharItem, listaIds, opcoesPerda, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, colocacao, forcaFixa, temCesta, RAIVA_MAX, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
+  meta, chefeLivre, forcaChefe, forcaTurma, teto, naoSobe, quaseVence, emTime, aliados, timeDe, somaTime, somaNiveis, inimigos, furiaBonus, hostil, CHEFES, DIFS, comAjudante, chanceFuga, faltaVotar, alvoCaridade, alvosPunhal, temVaga, naFrente, bonusTime, bonusLotada, nomesE, acharItem, listaIds, opcoesPerda, quemCorre, faltaFugir, saidasFuga, malAfeta, detalheForca, detalheMonstro, detalheHerois, detalheMonstros, lider, colocacao, forcaFixa, temCesta, mediaTimes, miraTime, fugindo, RAIVA_MAX, saldo, lutaDecisiva, nvCombate, valorCarta, personalidade };
 if (typeof module !== 'undefined') module.exports = R; else G.R = R;
 })(typeof window !== 'undefined' ? window : globalThis);

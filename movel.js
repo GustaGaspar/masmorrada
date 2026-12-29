@@ -8,8 +8,8 @@ function outro(p, i) {
   const c = E.combate, luta = c && R.emCombate(E, i), vez = i === E.vez && !E.fim, n = p.mao.length;
   const ids = [...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : [])].map(k => mini(k)).join('');
   const mal = Object.keys(MARCAS).filter(k => p[k]).map(k => MARCAS[k][0]).join('');
-  return `<div class="mop ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente || p.caiu ? 'ausente' : ''} ${duplas() ? 'tm' + p.time : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">
-    <div class="mopA">${avatarHTML(p)}<b class="nvg" data-nv="${i}">${p.nivel}</b>${luta ? '<i class="mopL">⚔️</i>' : ''}</div>
+  return `<div class="mop ${naMira(i) ? 'mira' : ''} ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente || p.caiu ? 'ausente' : ''} ${duplas() ? 'tm' + p.time : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">
+    <div class="mopA">${avatarHTML(p)}<b class="nvg" data-nv="${i}">${p.nivel}</b>${luta ? '<i class="mopL">⚔️</i>' : ''}${naMira(i) ? '<i class="mopM">👹</i>' : ''}</div>
     <div class="mopT"><b>${esc(p.nome)}</b><span class="mopN"><span class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</span><span class="mleque" title="${n} ${n === 1 ? 'carta' : 'cartas'} na mão"><i></i><b>${n}</b></span></span>
       <span class="mopI">${ids}${mal ? `<em>${mal}</em>` : ''}${!E.fim && R.quaseVence(E, i) ? '<em class="quase">⚠️</em>' : ''}${p.ausente ? '<em>💤</em>' : p.caiu ? '<em>📡</em>' : ''}</span></div></div>`;
 }
@@ -18,13 +18,13 @@ function outro(p, i) {
 function eu(m, ac) {
   const p = E.jog[m], minhas = [...p.classes.map(k => ['classe', k]), ...p.racas.map(k => ['raca', k])], lim = R.limiteMao(p), f = R.bonusFuga(E, m);
   const livre = !E.fim && !E.combate && !E.partilha, v = E.jog[E.vez];
-  const troca = livre ? '<button class="bTroca" onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 <span>Trocar</span></button>' : '';
+  const troca = podeTrocar(m) ? '<button class="bTroca" onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 <span>Trocar</span></button>' : '';
   // fora da minha vez, o lugar do botão grande mostra de quem é a vez
   const fz = { inicio: 'vai abrir a porta', porta2: 'já abriu a porta', depois: 'está terminando o turno', caridade: 'está doando cartas' }[E.fase] || 'está jogando';
   const vez = livre && E.vez !== m && v ? `<span class="vezDe">${avatarHTML(v)}<span><b>${esc(v.nome)}</b> ${fz}</span></span>` : '';
   // cartas demais: o lugar do botão grande diz quantas faltam doar
   const sobra = p.mao.length - lim, doar = livre && E.vez === m && E.fase === 'caridade' && sobra > 0 ? `<span class="vezDe eu"><span>Toque em <b>${sobra}</b> ${sobra > 1 ? 'cartas' : 'carta'} da mão para doar</span></span>` : '';
-  return `<div class="acoes" id="acoes">${vez}${doar}${ac}${troca}</div>
+  return `<div class="acoes" id="acoes">${vez}${doar}${ac}${troca}${botoesTroca(m)}</div>
     <div class="meuB" data-solta="jog:${m}" onclick="Movel.heroi()">${avatarHTML(p)}<b class="nvg" data-nv="${m}">${p.nivel}</b>
       <span class="meuT"><b>${esc(p.nome)}</b><span class="meuN"><span class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)}</span><span title="Bônus no dado da fuga">🏃 ${f < 0 ? '−' : '+'}${Math.abs(f)}</span><span class="${p.mao.length > lim ? 'mal' : ''}" title="Cartas na mão e o limite">🃏 ${p.mao.length}/${lim}</span></span></span></div>
     <div class="meuId">${duplaHTML(p)}${minhas.map(([q, k]) => `<button class="chip cl" title="${esc(k.nome)}" onclick="menuIdentidade('${q}','${k.id}')">${mini(k)}</button>`).join('')}${marcasHTML(p)}</div>
@@ -116,7 +116,7 @@ function jogadas(m, k) {
     }
     case 'classe': case 'raca': {
       const cl = k.tipo === 'classe', L = cl ? p.classes : p.racas;
-      if (part) return no('Não no meio da luta.');
+      if (R.fugindo(E, m)) return no('A luta já virou fuga.');
       if (cl ? R.temCl(p, k.cl) : R.temRa(p, k.ra)) return no('Você já é ' + nomeC(k) + '.');
       if (duasCheias(p, k)) return por('Virar ' + nomeC(k) + '…', 'pri', menu(k));
       r.perde = L.length >= (cl ? R.maxClasses(p) : R.maxRacas(p));
@@ -138,7 +138,7 @@ function jogadas(m, k) {
       c.monstros.forEach((x, i) => por(sn(k.bonus) + ' em ' + nomeC(x.carta), k.bonus < 0 ? 'pri' : 'perigo', { t: 'jogar', id, alvo: i, mid: x.carta.id })); return r;
     case 'especial':
       if (k.ef === 'jeitinho') return [...p.mao, ...p.equip].some(x => x.tipo === 'item' && !x.jeitinho) ? por('🤞 Escolher o item…', 'pri', menu(k)) : no('Você não tem item para prender o Jeitinho.');
-      if (k.ef === 'super' || k.ef === 'mestico') { if (part) return no('Não no meio da luta.'); if (p[k.ef]) return no('Você já tem essa carta na mesa.'); }
+      if (k.ef === 'super' || k.ef === 'mestico') { if (R.fugindo(E, m)) return no('A luta já virou fuga.'); if (p[k.ef]) return no('Você já tem essa carta na mesa.'); }
       return por('Jogar', 'pri', { t: 'jogar', id });
     case 'uso':
       if (k.ef === 'anel') return no('Age sozinha: cancela a próxima maldição. Deixe na mão.');
