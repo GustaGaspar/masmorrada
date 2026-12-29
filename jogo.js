@@ -414,6 +414,7 @@ function mostrar(it) {
     document.body.classList.add('jogando');
     const m = meu(), ev = ant ? eventos(ant, m) : null;
     if (ev) { ev.quieto = lendo() === 2; reduzir(ev, m); antesDeTrocar(ev); }
+    $('outros').dataset.n = E.jog.length - (m >= 0 ? 1 : 0);
     set($('outros'), htmlModo(m) + E.jog.map((p, i) => i === m ? '' : htmlOutro(p, i)).join(''));
     document.body.classList.toggle('comModo', !!E.modo); document.body.classList.toggle('mesaCheia', !!E.modo && E.jog.length > 4); document.body.classList.toggle('lutaChefe', !!(E.combate && (E.combate.chefe || R.participantes(E.combate).length > 2)));
     set($('montes'), htmlMontes(m));
@@ -466,12 +467,12 @@ const MARCAS = {
 function marcasHTML(p) {
   const i = E ? E.jog.indexOf(p) : -1, m = (k, rot, tit, cls) => `<button class="chip ${cls}" title="${tit} Toque para ver a carta." onclick="event.stopPropagation();verMarca(${i},'${k}')">${rot}</button>`;
   return Object.entries(MARCAS).map(([k, x]) => p[k] ? m(k, `${x[0]} ${x[1](p)}`, x[2], x[4] || 'mal') : '').join('') +
-    (E && !E.fim && i >= 0 && R.quaseVence(E, i) ? `<span class="chip quase" title="Falta 1 nível para ${duplas() ? deTime('a dupla ', 'o trio ') : ''}vencer">⚠️ quase vence</span>` : '');
+    (E && !E.fim && i >= 0 && R.quaseVence(E, i) ? `<span class="chip quase" title="Falta 1 nível para ${duplas() ? deTime('a dupla ', 'o trio ') : ''}vencer">⚠️ <s>quase vence</s></span>` : '');
 }
 // Super-Herói e Mestiço na mesa: tocar mostra a carta
 function duplaHTML(p) {
   const i = E ? E.jog.indexOf(p) : -1;
-  return [['super', 'classes'], ['mestico', 'raças']].map(([k, q]) => p[k] ? `<button class="chip cl dupla" title="${esc(p[k].nome)}: pode ter duas ${q}. Toque para ver a carta." onclick="event.stopPropagation();verMarca(${i},'${k}')">${mini(p[k])} ${esc(p[k].nome)}</button>` : '').join('');
+  return [['super', 'classes'], ['mestico', 'raças']].map(([k, q]) => p[k] ? `<button class="chip cl dupla" title="${esc(p[k].nome)}: pode ter duas ${q}. Toque para ver a carta." onclick="event.stopPropagation();verMarca(${i},'${k}')">${mini(p[k])} <s>${esc(p[k].nome)}</s></button>` : '').join('');
 }
 function miniItem(k, p) {
   const il = arte('ilustracao', k);
@@ -480,14 +481,14 @@ function miniItem(k, p) {
 function htmlOutro(p, i) {
   if (Movel.on) return Movel.outro(p, i);
   const c = E.combate, luta = c && R.emCombate(E, i), vez = i === E.vez && !E.fim;
-  const ids = [...p.classes, ...p.racas].map(k => `<span>${mini(k)} ${esc(k.nome)}</span>`).join('') || (p.super || p.mestico ? '' : '<span class="vazio">sem classe nem raça</span>');
+  const ids = [...p.classes, ...p.racas].map(k => `<span title="${esc(k.nome)}">${mini(k)} <s>${esc(k.nome)}</s></span>`).join('') || (p.super || p.mestico ? '' : '<span class="vazio">sem classe nem raça</span>');
   const n = p.mao.length, nl = Math.min(n, 7);
   const leque = Array.from({ length: nl }, (_, k) => `<i style="--k:${k - (nl - 1) / 2}"></i>`).join('');
   return `<div class="op-j ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente || p.caiu ? 'ausente' : ''} ${duplas() ? 'tm' + p.time : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">
     <div class="selo">${luta ? '⚔️ lutando' : 'vez'}</div>
-    ${p.bot && !p.ausente ? `<span class="jeito" title="${esc(Sabor.perso(R.personalidade(p))[1])}">${Sabor.perso(R.personalidade(p))[0]}</span>` : ''}<button class="btReac" title="Reagir" onclick="menuReacao(${i},event)">🍅</button>
+    <button class="btReac" title="Reagir" onclick="menuReacao(${i},event)">🍅</button>
     <div class="op-fig">${figHTML(p, i)}</div><div class="op-top"><div class="nvg" data-nv="${i}">${p.nivel}<small>nível</small></div>
-      <div class="op-nome"><b>${esc(p.nome)}</b>${timeHTML(i)}${p.ausente ? '<em>(ausente)</em>' : p.caiu ? '<em>(sem conexão…)</em>' : ''}<div class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</div></div>
+      <div class="op-nome"><b>${esc(p.nome)}</b>${p.bot && !p.ausente ? `<span class="jeito" title="${esc(Sabor.perso(R.personalidade(p))[1])}">${Sabor.perso(R.personalidade(p))[0]}</span>` : ''}${timeHTML(i)}${p.ausente ? '<em>(ausente)</em>' : p.caiu ? '<em>(sem conexão…)</em>' : ''}<div class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</div></div>
       <div class="mleque" title="${n} ${n === 1 ? 'carta' : 'cartas'} na mão">${leque}<b>${n}</b></div></div>
     <div class="op-id">${duplaHTML(p)}${ids}${marcasHTML(p)}</div><div class="op-eq">${p.equip.map(k => miniItem(k, p)).join('') || '<span class="vazio">sem itens</span>'}</div></div>`;
 }
@@ -580,7 +581,7 @@ function htmlMesa(m) {
   return `<div class="mesa ${E.fase === 'porta2' && temMonstro ? 'zona' : ''}" ${E.fase === 'porta2' || temLugar ? 'data-solta="arena"' : ''}>${carta}<div class="dica grande"><span>${dica}</span></div></div>`;
 }
 // por que a doação vai para essa pessoa
-const quemRecebe = () => duplas() ? 'do seu time' : 'que está pior entre os outros (média entre nível e força)';
+const quemRecebe = () => duplas() ? 'do seu time' : 'que está pior entre os outros (conta o nível e um pouco da força)';
 // quem venceu com ajuda escolhe quais tesouros vão para o ajudante
 let partSel = new Set(), partPara = {}; // partPara: para qual ajudante vai cada tesouro (Todos Juntos)
 function htmlPartilha(m) {
@@ -995,7 +996,7 @@ function htmlBoneco(p) {
   // no PC cabem 3: com mais que isso, o terceiro lugar vira uma pilha com +N
   const pil = !Movel.on && ext.length > 3 ? ext.splice(2) : [];
   const exc = k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`);
-  return `<div class="boneco"><div class="palcoH" onclick="verSkin(${E.jog.indexOf(p)})" title="Ver seu personagem em tamanho grande">${figHTML(p, E.jog.indexOf(p))}<span class="lupaH">🔍</span></div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
+  return `<div class="boneco"><div class="palcoH" onclick="${Movel.on ? 'verSkin' : 'verJogador'}(${E.jog.indexOf(p)})" title="Ver seu personagem">${figHTML(p, E.jog.indexOf(p))}<span class="lupaH">🔍</span></div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
     ${duas ? '<div class="slot s-m2 duas"><span>duas mãos</span></div>' : slot('s-m2', 'mão', m2)}${slot('s-pes', 'pés', ach('pes'))}
     <div class="extras">${ext.map(k => `<div class="slot cheio">${exc(k)}</div>`).join('') || '<div class="slot"><span>extras</span></div>'}${pil.length ? `<div class="slot cheio pilhaE n${Math.min(3, pil.length)}" onclick="telaExtras()" title="Ver todos os itens extras">${pil.slice(-3).map(k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'))).join('')}<b class="maisE">+${pil.length}</b></div>` : ''}</div>
     <small class="rotEq">equipado</small></div>`;
@@ -2023,8 +2024,8 @@ function mostrarRegras(voltar) {
   <h4>Seu turno</h4><ol><li><b>Abra a porta</b>: a carta vira para cima. Monstro = luta. Maldição = pega você. Outra carta vai para a sua mão.</li>
   <li>Se não apareceu monstro: jogue um monstro da mão para <b>procurar encrenca</b>, ou <b>saqueie a sala</b> (pega 1 porta escondida).</li>
   <li><b>Troca</b>: fora das lutas, toque num jogador e proponha trocar (uma ou várias cartas de cada lado) ou dar de presente. Entra qualquer carta da mão (até as de subir nível) e os itens equipados; quem recebe vê as cartas antes de aceitar.</li>
-  <li><b>Caridade</b>: no fim do turno, se tiver mais de 5 cartas (6 para Anão, e mais 2 na Churrascada Gaúcha), doe o excesso para quem está <b>pior na partida</b> (a média entre nível e força) e ainda tem espaço na mão. No seu turno também dá para doar antes disso, mas não dá para jogar carta fora à toa: carta só vai para o descarte quando você usa.</li></ol>
-  <h4>Ficou para trás?</h4><p>No modo Clássico, quem está mal ganha uma força:</p><ul><li>🧺 <b>Cesta Básica</b>: quem está em último, bem longe do primeiro, ganha <b>2 tesouros</b> no começo do turno. A colocação é a média entre nível e força, e a diferença precisa ser de 3 ou mais.</li>
+  <li><b>Caridade</b>: no fim do turno, se tiver mais de 5 cartas (6 para Anão, e mais 2 na Churrascada Gaúcha), doe o excesso para quem está <b>pior na partida</b> e ainda tem espaço na mão. No seu turno também dá para doar antes disso, mas não dá para jogar carta fora à toa: carta só vai para o descarte quando você usa.</li></ol>
+  <h4>Ficou para trás?</h4><p>No modo Clássico, quem está mal ganha uma força:</p><ul><li>🧺 <b>Cesta Básica</b>: quem está em último, bem longe do primeiro, ganha <b>2 tesouros</b> no começo do turno. O que mais conta é o <b>nível</b>: cada 5 de força dos itens vale como 1 nível. A diferença precisa ser de 3 níveis ou mais.</li>
   <li>😡 <b>Sangue nos Olhos</b>: cada luta sua que termina em fuga, escapando ou não, dá <b>+2 de força</b> na sua próxima luta, até +6. Vencer zera.</li></ul>
   <p><b>Online:</b> quem perde a conexão tem <b>1 minuto</b> para voltar antes de um bot assumir. Quem fica 1 minuto e meio parado quando é a vez de agir também ganha um bot jogando no lugar, até a pessoa voltar e mexer no jogo. Se fechar a página, é só abrir de novo: você volta direto para a mesa.</p>
   <p>Fora de combate você pode equipar itens, assumir classe e raça, usar cartas de nível e <b>vender itens</b> (1000 de ouro = 1 nível) no seu turno.</p>
@@ -2039,7 +2040,7 @@ function mostrarRegras(voltar) {
   <h4>Modos de jogo</h4><p><b>🤝 Duplas</b> (4 ou 6 na mesa): vence a dupla que juntar <b>18 níveis</b> (14 na partida curta); o último nível da dupla só vem derrotando um monstro. O parceiro entra na sua luta <b>de graça</b> e quem venceu divide os tesouros como quiser; se a dupla que está <b>ganhando</b> lutar junta, o monstro ganha <b>+50% do nível dele</b> (arredondado para cima), sem dar tesouro a mais. Quem está perdendo ou empatado no começo da luta não tem esse peso. Entre parceiros, dar itens é na hora, a caridade vai para o parceiro e ninguém amaldiçoa, rouba nem apunhala o outro.</p>
   <p><b>🛡️ Trio</b> (6 na mesa): igual às Duplas, mas são <b>dois times de 3</b>. Vence o trio que juntar <b>27 níveis</b> (21 na partida curta). Os dois parceiros podem entrar na mesma luta: se o trio estiver <b>ganhando</b>, com 2 na luta o monstro ganha <b>+50%</b> do nível dele e com os 3 ganha <b>+100%</b>, sem tesouro a mais.</p>
   <p><b>👑 Todos Juntos</b> (2 a 6): todo mundo no mesmo time. As cartas que só atrapalham (maldições, reforços de monstro, Monstro Errante) saem das portas e viram o <b>baralho da Masmorra</b>: ela joga uma no começo de cada luta (duas ou três com a Fúria alta), ou cochila. A turma divide as <b>vidas</b>: monstro que pega alguém tira 1 (2 se matar). Em cada luta <b>entra quem quiser</b>, de graça, e quem abriu a porta divide os tesouros; do segundo ajudante em diante, cada um deixa os monstros com <b>+3</b>, e se der errado todos os que entraram correm. A <b>Fúria</b> sobe com os turnos e dá bônus a todo monstro. Juntando os níveis pedidos, abre a <b>porta do Chefão</b>: quem está na vez escolhe quando enfrentar, a turma inteira luta junto e recuar custa 2 vidas. Derrotou o Chefão, a turma vence; sem vidas, a Masmorra vence. O Ladrão apunhala o monstro (−2) e o Companheiro Carioca pega um nível de um amigo.</p>
-  <h4>Controles</h4><p>Toque no seu personagem para ver ele em tamanho grande. Toque num jogador e depois num item dele para ler, propor troca ou, se você for Ladrão, tentar roubar. Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela; em <b>Mostrar carta</b>, você escolhe se ela aparece para todos ou só para uma pessoa.</p>
+  <h4>Controles</h4><p>Toque no seu personagem para ver a sua ficha e, nela, toque nele de novo para ampliar. Toque num jogador e depois num item dele para ler, propor troca ou, se você for Ladrão, tentar roubar. Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela; em <b>Mostrar carta</b>, você escolhe se ela aparece para todos ou só para uma pessoa.</p>
   <h4>Créditos</h4><p class="creditos">Ilustrações: geradas com IA (Thrixel). Ícones: game-icons.net (CC BY 3.0). Sons e músicas: Kenney.nl, rubberduck, RandomMind (CC0).</p></div>
   <div class="op"><button onclick="${voltar || !E ? 'telaInicio()' : 'fechar()'}">Voltar</button></div>`);
 }

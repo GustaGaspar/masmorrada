@@ -453,8 +453,8 @@ function forcaFixa(E, j) {
   const p = E.jog[j], b = k => k.bonus && reqOk(p, k) ? k.bonus : 0;
   return Math.max(0, p.nivel + soma(p.equip, b) + soma(p.mao.filter(k => k.guardou === j), b) + ganancia({ ...p, espelho: false }) - (p.galinha ? 1 : 0));
 }
-// colocação = média entre o nível e a força (quanto menor, pior)
-const colocacao = (E, j) => (E.jog[j].nivel + forcaFixa(E, j)) / 2;
+// colocação: o que vale é o nível; cada 5 de força além dele conta como 1 nível (quanto menor, pior)
+const colocacao = (E, j) => (4 * E.jog[j].nivel + forcaFixa(E, j)) / 5;
 // Cesta Básica (Clássico): o pior colocado, se estiver longe do primeiro, ganha tesouros no começo do turno
 const CESTA = 2, CESTA_LONGE = 3;
 function temCesta(E, j) {

@@ -592,3 +592,33 @@ button.apagado{opacity:.6}
 .escNao{color:var(--sub);white-space:nowrap}.ofEsc{display:flex;justify-content:center;margin:0 0 10px}.ofEsc .chk{display:inline-flex;gap:8px;align-items:center;font-size:16px;cursor:pointer}.ofEsc .chk input{width:22px;height:22px;min-height:0;margin:0}
 
 button.chip.bom{background:#2f5a1c;color:#e6ffd2;border-color:#8fd05a}
+/* faixa dos adversários no PC: o boneco tem a coluna dele e nada fica por cima do texto */
+@media (min-width:701px){
+  #outros{--bon:132px;align-items:stretch}#outros[data-n="4"]{--bon:122px}#outros[data-n="5"]{--bon:108px}
+  #outros .op-j{display:flex;flex-direction:column;justify-content:center;gap:5px;box-sizing:border-box;flex:1 1 0;min-width:0;min-height:calc(var(--bon) + 12px);height:auto;padding:6px 10px 6px calc(var(--bon)*.88 + 10px)}
+  #outros .op-fig{left:4px;top:auto;bottom:4px;width:calc(var(--bon)*.88);height:var(--bon);overflow:visible}
+  #outros .op-fig .fig{width:100%;height:100%;max-width:none;max-height:none;margin:0;object-fit:contain;object-position:50% 100%}
+  #outros .op-top{gap:9px;min-width:0}
+  #outros .op-nome{flex-flow:row wrap;align-items:center;column-gap:6px;row-gap:2px}
+  #outros .op-nome>b{min-width:0;max-width:calc(100% - 26px)}#outros .op-nome .forca,#outros .op-nome .tmE,#outros .op-nome em{flex-basis:100%}
+  #outros .jeito{position:static;font-size:16px;line-height:1;flex:none}#outros .jeito .ico{margin:0;width:18px;height:18px;display:block}
+  #outros .op-id{margin:0;gap:4px;flex-wrap:wrap;overflow:visible;padding-right:0}
+  #outros .op-eq{margin:0;gap:5px 8px;flex-wrap:wrap;overflow:visible;min-height:0;padding-right:34px}
+  #outros .op-eq .mi{width:34px;height:34px}#outros .op-eq .mi b{right:-5px;bottom:-4px}
+  #outros[data-n="5"] .mleque{width:28px}#outros[data-n="5"] .mleque i:not(:first-child){display:none}#outros[data-n="5"] .mleque i{transform:none}
+}
+.op-id s,.meuId s{text-decoration:none}
+/* 5 adversários em tela menor: classe e raça só no ícone, cartas ao lado da força */
+@media (min-width:701px) and (max-width:1900px){
+  #outros[data-n="5"]{--bon:102px;gap:8px;padding-right:12px}
+  #outros[data-n="5"] .op-j{padding-right:8px;padding-left:calc(var(--bon)*.88 + 8px);gap:4px}
+  #outros[data-n="5"] .op-top{position:relative;gap:6px;align-items:flex-start}
+  #outros[data-n="5"] .jeito,#outros[data-n="5"] .mleque i{display:none}
+  #outros[data-n="5"] .op-nome>b{max-width:none;flex:0 0 100%;font-size:16px}#outros[data-n="5"] .forca{flex-basis:auto;white-space:nowrap}
+  #outros[data-n="5"] .op-nome .tmE{order:3}
+  #outros[data-n="5"] .mleque{position:absolute;right:0;top:20px;width:auto;height:auto}#outros[data-n="5"] .mleque b{position:static;display:block}
+  #outros[data-n="5"] .op-id s{display:none}#outros[data-n="5"] .op-id .vazio{font-size:12px;white-space:nowrap}#outros[data-n="5"] .op-id>span,#outros[data-n="5"] .chip{padding:1px 5px}
+  #outros[data-n="5"] .op-eq{gap:4px 6px;padding-right:26px}#outros[data-n="5"] .op-eq .mi{width:27px;height:27px}#outros[data-n="5"] .btReac{right:4px;bottom:4px;width:24px;height:24px}
+  #outros[data-n="4"]{--bon:114px;padding-right:12px}#outros[data-n="4"] .mleque{width:28px}#outros[data-n="4"] .mleque i:not(:first-child){display:none}#outros[data-n="4"] .mleque i{transform:none}
+  #outros[data-n="4"] .chip.quase s{display:none}#outros[data-n="4"] .op-eq .mi{width:29px;height:29px}#outros[data-n="4"] .op-eq{padding-right:28px;gap:5px 7px}
+}

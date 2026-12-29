@@ -264,7 +264,8 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   E.jog[2].nivel = 5; ok(R.alvoCaridade(E, 0) === 1, 'caridade vai para o pior colocado');
   // mesmo nível mais alto, mas muito mais fraco: a força pesa na média
   E.jog[1].equip.push(pegar(E, k => k.nome === 'Machado Enorme'), pegar(E, k => k.nome === 'Botas de Mola')); E.jog[1].equip[0].bonus = 9;
-  ok(R.colocacao(E, 1) > R.colocacao(E, 2) && R.alvoCaridade(E, 0) === 2, 'colocação é a média de nível e força');
+  E.jog[2].nivel = 4; ok(R.colocacao(E, 1) > R.colocacao(E, 2) && R.alvoCaridade(E, 0) === 2, 'itens contam um pouco');
+  E.jog[2].nivel = 6; ok(R.alvoCaridade(E, 0) === 1, 'nível pesa bem mais que item'); E.jog[2].nivel = 4;
   R.aplicar(E, { t: 'desequipar', j: 1, id: E.jog[1].equip[0].id }, 0); ok(R.alvoCaridade(E, 0) === 2, 'guardar item forte não engana a colocação');
   E.descTes.push(...E.jog[1].equip.splice(0)); E.jog[1].mao = E.jog[1].mao.slice(0, 2); E.jog[2].nivel = 6;
   E.vez = 0; E.fase = 'caridade'; while (E.jog[0].mao.length < 8) E.jog[0].mao.push(E.tesouros.pop());
