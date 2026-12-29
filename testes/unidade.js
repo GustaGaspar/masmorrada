@@ -259,7 +259,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
 // caridade: vai para o pior colocado, nunca para o descarte
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
-  E.jog[1].mao = E.jog[1].mao.slice(0, 4); E.jog[2].mao = E.jog[2].mao.slice(0, 2); E.jog[0].nivel = 1; E.jog[1].nivel = 3; E.jog[2].nivel = 3;
+  E.descTes.push(...E.jog[1].mao.splice(4), ...E.jog[2].mao.splice(2)); E.jog[0].nivel = 1; E.jog[1].nivel = 3; E.jog[2].nivel = 3;
   ok(R.alvoCaridade(E, 0) === 2, 'empate na colocação: menos cartas na mão');
   E.jog[2].nivel = 5; ok(R.alvoCaridade(E, 0) === 1, 'caridade vai para o pior colocado');
   // mesmo nível mais alto, mas muito mais fraco: a força pesa na média
