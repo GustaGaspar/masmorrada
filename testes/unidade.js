@@ -214,8 +214,30 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   const p = E.jog[0]; E.vez = 0; E.fase = 'depois';
   while (p.mao.length < 7) p.mao.push(E.portas.shift());
   ok(R.aplicar(E, { t: 'fimTurno', j: 0 }, 0) === '' && E.fase === 'caridade', 'entra na caridade');
-  ok(R.aplicar(E, { t: 'descartar', j: 0, id: p.mao[0].id }, 0) !== '', 'descartar bloqueado na caridade');
+  ok(R.aplicar(E, { t: 'descartar', j: 0, id: p.mao[0].id }, 0) !== '', 'não existe descarte à toa');
   ok(R.aplicar(E, { t: 'dar', j: 0, id: p.mao[0].id }, 0) === '', 'dar funciona na caridade');
+}
+// doar no próprio turno: não passa a vez, e não dá fora dele nem em luta
+{
+  const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }]); const [a, b] = E.jog; E.vez = 0; E.fase = 'inicio'; b.mao = b.mao.slice(0, 2); a.mao = a.mao.slice(0, 4);
+  ok(R.aplicar(E, { t: 'dar', j: 0, id: a.mao[0].id }, 0) === '' && E.vez === 0 && E.fase === 'inicio' && a.mao.length === 3 && b.mao.length === 3, 'doa no turno sem passar a vez');
+  ok(R.aplicar(E, { t: 'dar', j: 1, id: b.mao[0].id }, 0) !== '', 'fora do turno não doa');
+  while (b.mao.length < 6) b.mao.push(E.portas.pop());
+  ok(R.aplicar(E, { t: 'dar', j: 0, id: a.mao[0].id }, 0) !== '' && a.mao.length === 3, 'sem espaço em ninguém, a carta fica');
+}
+// Cesta Básica: 2 tesouros para o último que está longe, só no Clássico
+{
+  const vira = (niv, op, n = 3) => { const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'J' + i })), op); E.jog.forEach((p, i) => { p.nivel = niv[i]; p.mao = p.mao.slice(0, 3); }); E.vez = 0; E.fase = 'depois'; R.aplicar(E, { t: 'fimTurno', j: 0 }, 0); return E.jog[1].mao.length; };
+  ok(vira([4, 1, 4]) === 5, 'último longe ganha 2'); ok(vira([3, 1, 3]) === 3, 'perto do líder não ganha'); ok(vira([4, 4, 1]) === 3, 'quem não é o último não ganha');
+  ok(vira([4, 1, 4], { modo: 'coop' }) === 3 && vira([6, 1, 6, 6], { modo: 'duplas' }, 4) === 3, 'só no Clássico');
+}
+// Sangue nos Olhos: +2 por fuga (escapando ou não), até +6; vencer zera
+{
+  const E = luta('Troll do Comentário'), p = E.jog[0], volta = () => { E.fase = 'inicio'; E.vez = 0; p.mao = []; p.equip = []; p.classes = []; p.racas = []; p.nivel = 1; E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário')); R.aplicar(E, { t: 'porta', j: 0 }, 0); };
+  E.jog[1].mao = []; const r = [];
+  for (const d of [6, 1, 6, 6]) { volta(); E.dados = [d]; ok(R.detalheForca(E, 0).reduce((s, x) => s + x.valor, 0) === R.forcaJog(E, 0), 'raiva no detalhe'); r.push(R.forcaJog(E, 0)); R.aplicar(E, { t: 'fugir', j: 0, mid: E.combate.monstros[0].carta.id }, 0); }
+  ok(!E.combate && r.join() === '1,3,5,7' && p.raiva === 6, 'raiva sobe até 6: ' + r + ' ' + p.raiva);
+  volta(); p.nivel = 9; E.meta = 20; E.combate.her = 50; ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '', 'luta'); R.tique(E, 1e9); ok(!E.combate && !p.raiva, 'vencer zera');
 }
 // Milagre: sobe antes de vencer no log; maldição sem efeito avisa
 {
@@ -234,13 +256,17 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(E.log[E.log.length - 1].includes('Não aconteceu nada'), 'maldição sem efeito avisa');
 }
 
-// caridade: vai para quem tem menos cartas, nunca para o descarte
+// caridade: vai para o pior colocado, nunca para o descarte
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }]);
-  E.jog[1].mao = E.jog[1].mao.slice(0, 4); E.jog[2].mao = E.jog[2].mao.slice(0, 2); E.jog[0].nivel = 1; E.jog[2].nivel = 5;
-  ok(R.alvoCaridade(E, 0) === 2, 'caridade vai para quem tem menos cartas');
-  E.jog[1].mao = E.jog[1].mao.slice(0, 2);
-  ok(R.alvoCaridade(E, 0) === 1, 'empate: nível mais baixo');
+  E.jog[1].mao = E.jog[1].mao.slice(0, 4); E.jog[2].mao = E.jog[2].mao.slice(0, 2); E.jog[0].nivel = 1; E.jog[1].nivel = 3; E.jog[2].nivel = 3;
+  ok(R.alvoCaridade(E, 0) === 2, 'empate na colocação: menos cartas na mão');
+  E.jog[2].nivel = 5; ok(R.alvoCaridade(E, 0) === 1, 'caridade vai para o pior colocado');
+  // mesmo nível mais alto, mas muito mais fraco: a força pesa na média
+  E.jog[1].equip.push(pegar(E, k => k.nome === 'Machado Enorme'), pegar(E, k => k.nome === 'Botas de Mola')); E.jog[1].equip[0].bonus = 9;
+  ok(R.colocacao(E, 1) > R.colocacao(E, 2) && R.alvoCaridade(E, 0) === 2, 'colocação é a média de nível e força');
+  R.aplicar(E, { t: 'desequipar', j: 1, id: E.jog[1].equip[0].id }, 0); ok(R.alvoCaridade(E, 0) === 2, 'guardar item forte não engana a colocação');
+  E.descTes.push(...E.jog[1].equip.splice(0)); E.jog[1].mao = E.jog[1].mao.slice(0, 2); E.jog[2].nivel = 6;
   E.vez = 0; E.fase = 'caridade'; while (E.jog[0].mao.length < 8) E.jog[0].mao.push(E.tesouros.pop());
   const d0 = E.descPorta.length + E.descTes.length, n1 = E.jog[1].mao.length;
   R.aplicar(E, { t: 'dar', j: 0, id: E.jog[0].mao[0].id }, 0);
@@ -322,7 +348,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   const n = A.mao.length + B.mao.length + B.equip.length;
   ok(R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && [b, b2, b3].every(k => A.mao.includes(k)) && B.mao.includes(a) && !B.equip.length && A.mao.length + B.mao.length === n, 'um por três trocado sem perder carta');
   ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: [b.id, b2.id], quero: [a.id] }, 0) === '', 'dois por um');
-  R.aplicar(E, { t: 'descartar', j: 0, id: b2.id }, 0); ok(!E.trocas.length, 'some quando um dos itens sai');
+  E.descTes.push(E.jog[0].mao.splice(E.jog[0].mao.indexOf(b2), 1)[0]); R.aplicar(E, { t: 'mostrar', j: 0, id: b.id }, 0); ok(!E.trocas.length, 'some quando um dos itens sai');
 }
 // punhalada: uma vez em cada um que luta
 {

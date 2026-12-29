@@ -18,7 +18,7 @@ function montar(perfil) {
   S.portas.unshift(...['Esqueleto Dançarino', 'Goblin Estagiário', 'Churrascada Gaúcha', 'Bardo', 'Chapéu Encantado', 'Elfo', 'Gárgula Fofoqueira', 'Lich Aposentado'].map(pega));
   S.tesouros.unshift(...['Cajado de Vassoura', 'Chapéu Pontudo', 'Botas de Pisar Forte', 'Vó Mineira', 'Caldinho de Sururu'].map(pega));
   S.dados = [2, 4]; // fuga da Dona Zica (falha) e a sua (escapa)
-  S.vez = EU; S.log = ['🎓 Partida de treino: siga as dicas da Vó Mineira.'];
+  S.aula = 1; S.vez = EU; S.log = ['🎓 Partida de treino: siga as dicas da Vó Mineira.'];
   return S;
 }
 // os bots já jogaram: volta para você sem repetir o que a aula mostrou
@@ -45,7 +45,7 @@ const PASSOS = [
   { ate: () => !E.combate },
   { txt: () => `Venceu! Subiu para o <b>nível ${eu().nivel}</b> e pegou <b>2 tesouros</b>. Cada monstro mostra na carta quantos tesouros e níveis ele dá.`, alvo: '#leque' },
   { txt: 'Agora <b>encerre o turno</b>.', alvo: '#acoes .pri', pode: a => a.t === 'fimTurno', ok: () => E.fase === 'caridade', diz: 'encerre o turno' },
-  { txt: () => `O limite da mão é <b>5 cartas</b>. O que passa é doado para quem tem menos cartas: é a <b>caridade</b>. Doe o <b>Ladrão</b>, já que você é Guerreiro. ${cel() ? 'Toque nele e em <b>Doar</b>.' : 'Toque nele e escolha doar, ou arraste até o descarte.'}`, alvo: carta('Ladrão'), pode: usa('dar', 'Ladrão'), ok: () => E.vez !== EU, diz: 'doe a carta Ladrão' },
+  { txt: () => `O limite da mão é <b>5 cartas</b>. O que passa é doado para quem está pior entre os outros: é a <b>caridade</b>. Doe o <b>Ladrão</b>, já que você é Guerreiro. ${cel() ? 'Toque nele e em <b>Doar</b>.' : 'Toque nele e escolha doar, ou arraste até o descarte.'}`, alvo: carta('Ladrão'), pode: usa('dar', 'Ladrão'), ok: () => E.vez !== EU, diz: 'doe a carta Ladrão' },
   { ate: () => E.combate && E.combate.quem === ZICA && E.combate.janela },
   { txt: () => `A Dona Zica vai vencer… mas você pode <b>atrapalhar</b>! O <b>Monstro Bravo</b> dá +5 para o monstro. ${cel() ? 'Toque na carta e em <b>+5 em Goblin</b>.' : '<b>Arraste</b> a carta até o monstro.'}`, alvo: carta('Monstro Bravo'), pode: usa('jogar', 'Monstro Bravo'), ok: () => !naMao('Monstro Bravo'), diz: 'jogue o Monstro Bravo no monstro' },
   { txt: 'Agora ela está perdendo. Você poderia <b>ajudar</b> em troca de tesouros, mas hoje não. Toque em <b>Não vou ajudar</b>.', alvo: '.barra .perigo', pode: a => a.t === 'semAjuda', ok: () => !E.combate || !!(E.combate.voto || {})[EU], diz: 'toque em Não vou ajudar' },
@@ -73,7 +73,7 @@ const PASSOS = [
   { txt: 'Virgem Maria, nível 18! Ninguém quis ajudar, e se ele te pegar você <b>morre</b>: perde a mão e os itens, mas fica com nível, classe e raça.', alvo: '.mon .quadro' },
   { txt: 'Para fugir, tire <b>5 ou 6</b> no dado. Como você é Elfo, 4 também serve. <b>Fuja!</b>', alvo: '.barra .perigo', pode: a => a.t === 'fugir', ok: () => !E.combate || !!E.combate.fuga, diz: 'toque em Fugir' },
   { ate: () => !E.combate },
-  { txt: 'Ufa, escapou! Quem foge não ganha nada, mas também não perde. Pronto, meu bem: <b>você já sabe jogar</b>!' },
+  { txt: 'Ufa, escapou! Quem foge não ganha tesouro, mas fica com <b>sangue nos olhos</b>: +2 de força na próxima luta. Pronto, meu bem: <b>você já sabe jogar</b>!' },
 ];
 const N = PASSOS.filter(p => p.txt).length;
 
@@ -161,13 +161,14 @@ function comecar() {
 function desligar() { if (!on) return; on = false; clearInterval(laco); some(); $('tuto').classList.remove('aula'); $('tuto').dataset.k = ''; }
 function sair() { abrir('<h3>Sair da aula?</h3><p class="sub">Você pode recomeçar quando quiser, na tela inicial.</p><div class="op"><button class="pri" onclick="fechar()">Continuar a aula</button><button class="perigo" onclick="telaInicio()">Sair</button></div>'); }
 function fim() {
-  desligar(); try { localStorage.setItem('masmorrada.aula', '1'); } catch (e) { /* sem armazenamento */ }
+  desligar(); if (E) delete E.aula; try { localStorage.setItem('masmorrada.aula', '1'); } catch (e) { /* sem armazenamento */ }
   // o que a aula já ensinou não volta como dica
   ['porta', 'lutar', 'equipar', 'porta2', 'vender', 'caridade', 'fim', 'ultima', 'ajudar'].forEach(k => { tutoVistos[k] = 1; }); guardarTuto(); som('vitoria', 'nivel');
   abrir(`<div class="aulaFim"><h2 class="fimT">🎓 Você já sabe jogar!</h2><ul>
     <li><b>Seu turno:</b> abra a porta. Monstro é luta; sem monstro, saqueie ou procure encrenca.</li>
     <li><b>Luta:</b> sua força precisa ser maior. Use poções, aceite ajuda ou fuja com 5 ou 6.</li>
     <li><b>Subir de nível:</b> matando monstro, com cartas de nível ou vendendo 1000 de ouro.</li>
+    <li><b>Ficou para trás?</b> Quem está em último ganha 2 tesouros por turno, e cada fuga dá +2 na luta seguinte.</li>
     <li><b>Trocar:</b> fora das lutas, você pode trocar cartas com qualquer jogador.</li>
     <li><b>Outros modos:</b> Duplas, Trio e Todos Juntos, na tela inicial.</li></ul>
     <div class="op"><button class="pri grande" onclick="telaInicio()">⚔️ Jogar de verdade</button><button onclick="fechar()">Continuar esta partida</button><button onclick="mostrarRegras()">📖 Regras completas</button></div></div>`);

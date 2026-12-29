@@ -6,7 +6,7 @@ const EMO = {
   '🍅': 'tomate', '👯': 'espelho', '🆘': 'sino', '🙅': 'pare', '🦶': 'bota', '🫴': 'luva', '🤖': 'robo', '✔': 'certo', '💫': 'anjo', '🙏': 'anjo', '😇': 'anjo', '✨': 'anjo', '🪓': 'espadas', '🔇': 'corneta', '🔊': 'corneta',
   '🎵': 'nota', '📜': 'pergaminho', '📖': 'livro', '🌐': 'globo', '🌍': 'globo', '🏅': 'medalha', '🎉': 'medalha', '🧂': 'sal', '😂': 'rindo', '😱': 'medo', '❤': 'coracao', '👏': 'palmas', '👍': 'palmas', '🎭': 'mascaras',
   '💨': 'vento', '🌧': 'nuvem', '🐲': 'dragao', '⚡': 'raio', '🔒': 'cadeado', '📋': 'prancheta', '💬': 'balao', '🏰': 'castelo', '👑': 'coroa', '😡': 'raiva', '🧠': 'cerebro', '🐢': 'tartaruga', '🐇': 'lebre',
-  '🤞': 'dado', '🧰': 'bau', '🍵': 'pocao', '🪔': 'cristal', '🛡': 'escudo', '🧙': 'chapeu', '↕': 'troca', '🔔': 'sino',
+  '🤞': 'dado', '🧰': 'bau', '🍵': 'pocao', '🪔': 'cristal', '🛡': 'escudo', '🧙': 'chapeu', '↕': 'troca', '🔔': 'sino', '🧺': 'presente',
 };
 const icone = (n, cls = '') => { const i = PintUI.ICONES.indexOf(n); return i < 0 ? '' : `<i class="ico ${cls}" style="--i:${i % 8};--j:${i >> 3}"></i>`; };
 // troca emoji por ícone pintado só no texto, nunca dentro das tags

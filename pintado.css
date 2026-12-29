@@ -590,3 +590,5 @@ button.apagado{opacity:.6}
 .maisE{position:absolute;right:-7px;bottom:-5px;z-index:2;min-width:26px;padding:1px 5px;border-radius:12px;text-align:center;font:900 16px/22px var(--tit);color:#2a1a00;background:linear-gradient(180deg,#f6cc5a,#d79a22);border:2px solid #3a2208;box-shadow:0 2px 5px rgba(0,0,0,.6);pointer-events:none}
 .heqM{font:900 14px/1 var(--tit);color:#ffe2a0;text-shadow:0 1px 3px #000;text-align:center;align-self:center}
 .escNao{color:var(--sub);white-space:nowrap}.ofEsc{display:flex;justify-content:center;margin:0 0 10px}.ofEsc .chk{display:inline-flex;gap:8px;align-items:center;font-size:16px;cursor:pointer}.ofEsc .chk input{width:22px;height:22px;min-height:0;margin:0}
+
+button.chip.bom{background:#2f5a1c;color:#e6ffd2;border-color:#8fd05a}
