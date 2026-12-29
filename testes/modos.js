@@ -27,13 +27,15 @@ function partida(modo, n, op) {
   const cochilos = modo === 'coop' ? R.DIFS[E.dif].cochilos : 0;
   const total = E.portas.length + E.tesouros.length + E.descPorta.length + E.descTes.length + (E.maldades || []).length + (E.descMald || []).length
     + E.jog.reduce((s, p) => s + p.mao.length + p.equip.length + [...p.mao, ...p.equip].filter(k => k.jeitinho).length + p.classes.length + p.racas.length + !!p.super + !!p.mestico, 0) + !!E.masm;
-  if (total !== TOTAL + cochilos) sair('CARTAS SUMIRAM', modo, total, TOTAL + cochilos);
+  const fora = op.curta ? [...b0.portas, ...b0.tes].filter(k => k.ef === 'super' || k.ef === 'mestico').length : 0;
+  if (total !== TOTAL + cochilos - fora) sair('CARTAS SUMIRAM', modo, total, TOTAL + cochilos - fora);
+  if (E.jog.some(p => p.classes.length > 2 || p.racas.length > 2 || (op.curta && (p.super || p.mestico)))) sair('RAÇAS OU CLASSES DEMAIS');
   if (modo === 'coop' && E.jog.some(p => p.mao.concat(p.equip).some(R.hostil))) sair('CARTA DA MASMORRA NA MÃO');
   return { E, acoes, turnos };
 }
 const media = (L, f) => L.length ? (L.reduce((s, x) => s + f(x), 0) / L.length) : 0;
 if (!SO || SO === 'duplas') for (const n of NJ ? [NJ] : [4, 6]) for (const alvo of [18, 14]) {
-  const L = Array.from({ length: N }, () => partida('duplas', n, { alvo }));
+  const L = Array.from({ length: N }, () => partida('duplas', n, { alvo, curta: alvo === 14 }));
   for (const { E } of L) {
     const v = E.vencedores; if (v.length !== 2 || E.jog[v[0]].time !== E.jog[v[1]].time) sair('VENCEDORES ERRADOS', v);
     if (E.jog[v[0]].nivel + E.jog[v[1]].nivel !== alvo) sair('SOMA ERRADA', E.jog[v[0]].nivel + E.jog[v[1]].nivel, alvo);
@@ -42,7 +44,7 @@ if (!SO || SO === 'duplas') for (const n of NJ ? [NJ] : [4, 6]) for (const alvo 
   console.log(`duplas ${n} jog · soma ${alvo}: ${L.length} partidas · ${media(L, x => x.turnos).toFixed(0)} turnos · ${media(L, x => x.acoes).toFixed(0)} ações · dif. de nível no fim ${media(L, x => Math.abs(x.E.jog[x.E.vencedores[0]].nivel - x.E.jog[x.E.vencedores[1]].nivel)).toFixed(1)}`);
 }
 if (!SO || SO === 'trio') for (const alvo of [27, 21]) {
-  const L = Array.from({ length: N }, () => partida('trio', 6, { alvo }));
+  const L = Array.from({ length: N }, () => partida('trio', 6, { alvo, curta: alvo === 21 }));
   for (const { E } of L) if (E.vencedores.length !== 3 || E.vencedores.reduce((s, j) => s + E.jog[j].nivel, 0) !== alvo || new Set(E.vencedores.map(j => E.jog[j].time)).size !== 1) sair('TRIO ERRADO', E.vencedores);
   console.log(`trio 6 jog · soma ${alvo}: ${L.length} partidas · ${media(L, x => x.turnos).toFixed(0)} turnos · ${media(L, x => x.acoes).toFixed(0)} ações`);
 }

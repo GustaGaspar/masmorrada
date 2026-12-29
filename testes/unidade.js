@@ -177,6 +177,16 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(R.aplicar(E, { t: 'aceitar', j: 0, de: 1 }, 0) === '' && E.combate.acordo[1].pede === 0 && /caiu no carisma/.test(E.log[E.log.length - 1]), 'aceita a ajuda: o registro conta que caiu no carisma');
 }
 
+// partida curta: 2 raças e 2 classes sem carta, em todos os modos; a normal não muda
+for (const [n, op] of [[3, { meta: 8 }], [4, { modo: 'duplas', alvo: 14 }], [6, { modo: 'trio', alvo: 21 }], [4, { modo: 'coop' }]]) for (const curta of [true, false]) {
+  const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'J' + i })), { ...op, curta }), p = E.jog[0], q = [...E.portas, ...E.tesouros, ...E.jog.flatMap(x => x.mao)].some(k => k.ef === 'super' || k.ef === 'mestico');
+  ok(q === !curta, 'Super-Herói e Mestiço só fora da curta'); E.fase = 'inicio';
+  for (const [tipo, lista, ks] of [['raca', 'racas', ['elfo', 'orc', 'anao']], ['classe', 'classes', ['bardo', 'ladino', 'clerigo']]]) {
+    const C = ks.map(c => pegar(E, k => k.tipo === tipo && (k.ra || k.cl) === c)); p.mao = C.slice();
+    C.slice(0, 2).forEach(k => R.aplicar(E, { t: 'jogar', j: 0, id: k.id }, 0)); ok(p[lista].length === (curta ? 2 : 1), lista + ' na partida ' + (curta ? 'curta' : 'normal'));
+    if (curta) { ok(R.aplicar(E, { t: 'jogar', j: 0, id: C[2].id }, 0) !== '', 'a terceira pede qual sai'); ok(R.aplicar(E, { t: 'jogar', j: 0, id: C[2].id, troca: C[0].id }, 0) === '' && p[lista].length === 2, 'troca uma das duas'); }
+  }
+}
 // partida curta
 {
   const E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }], { meta: 8 });

@@ -7,7 +7,7 @@ let fins = 0, acoesTot = 0, maxAcoes = 0;
 const conta = {}, porMeta = { 8: [0, 0], 10: [0, 0] };
 for (let g = 0; g < N; g++) {
   const n = 2 + g % 5, meta = g % 2 ? 8 : 10;
-  const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'B' + i, bot: true })), { meta });
+  const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'B' + i, bot: true })), { meta, curta: meta === 8 });
   if (E.meta !== meta) { console.log('META ERRADA', E.meta); process.exit(1); }
   let t = 0, parado = 0, acoes = 0;
   while (!E.fim && t < 20000000) {
@@ -31,7 +31,7 @@ for (let g = 0; g < N; g++) {
   const total = E.portas.length + E.tesouros.length + E.descPorta.length + E.descTes.length + E.jog.reduce((s, p) => s + p.mao.length + p.equip.length + [...p.mao, ...p.equip].filter(k => k.jeitinho).length + p.classes.length + p.racas.length + !!p.super + !!p.mestico, 0) + !!E.masm + (E.combate ? 99 : 0);
   if (E.fim) { fins++; porMeta[meta][0]++; porMeta[meta][1] += acoes; if (E.jog[E.venceu].nivel !== meta) { console.log('VENCEU FORA DA META'); process.exit(1); } }
   acoesTot += acoes; maxAcoes = Math.max(maxAcoes, acoes);
-  if (total !== TOTAL) { console.log('CARTAS SUMIRAM', total, TOTAL); process.exit(1); }
+  if (total !== TOTAL - (meta === 8 ? 2 : 0)) { console.log('CARTAS SUMIRAM', total, TOTAL); process.exit(1); }
 }
 console.log(`${TOTAL} cartas · terminaram ${fins}/${N} · média ${(acoesTot / N) | 0} ações (máx ${maxAcoes})`);
 console.log(`meta 10: média ${(porMeta[10][1] / porMeta[10][0]) | 0} ações · meta 8: média ${(porMeta[8][1] / porMeta[8][0]) | 0} ações`);

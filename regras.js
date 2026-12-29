@@ -398,6 +398,8 @@ function novoEstado(cfg, opcoes) {
   const op = opcoes || {}, n = cfg.length;
   const modo = op.modo === 'coop' ? 'coop' : (op.modo === 'duplas' && (n === 4 || n === 6)) || (op.modo === 'trio' && n === 6) ? 'duplas' : '';
   const b = baralhos();
+  // partida curta: todos podem ter 2 raças e 2 classes, então Super-Herói e Mestiço saem do baralho
+  if (op.curta) for (const k in b) b[k] = b[k].filter(x => x.ef !== 'super' && x.ef !== 'mestico');
   const E = { portas: embaralhar(b.portas), tesouros: embaralhar(b.tes), descPorta: [], descTes: [], vez: 0, fase: 'inicio', combate: null, log: [], n: 0, fim: false, venceu: null, dado: null, aberta: null, meta: modo ? 10 : Math.max(4, Math.min(20, op.meta | 0 || 10)) };
   if (modo === 'duplas') {
     // parceiros sentam alternados: time 0, time 1, (time 2), time 0…
@@ -409,6 +411,7 @@ function novoEstado(cfg, opcoes) {
   }
   E.jog = cfg.map(c => ({ nome: c.nome, bot: !!c.bot, uid: c.uid || null, sexo: c.sexo || (Math.random() < .5 ? 'm' : 'f'), nivel: 1, mao: [], equip: [], classes: [], racas: [], super: null, mestico: null, galinha: false, espelho: false, penal: 0, vendeu: false }));
   if (modo === 'duplas') cfg.forEach((c, i) => { E.jog[i].time = c.time; });
+  if (op.curta) E.jog.forEach(p => { p.duas = true; });
   if (modo === 'coop') {
     E.modo = modo; E.dif = DIFS[op.dif] ? op.dif : 'normal'; if (op.difX) E.difX = op.difX; // difX: ajustes para os testes de equilíbrio
     const D = dif(E), x = CHEFES.find(k => k[0] === op.chefe) || CHEFES[Math.random() * CHEFES.length | 0];
@@ -426,6 +429,7 @@ function novoEstado(cfg, opcoes) {
   for (const p of E.jog) for (let i = 0; i < 4; i++) { p.mao.push(puxar(E, 'porta')); p.mao.push(puxar(E, 'tes')); }
   E.vez = Math.random() * E.jog.length | 0;
   log(E, `A masmorra abriu! ${E.jog[E.vez].nome} começa. ${modo === 'coop' ? `Juntem ${E.chefeAlvo} níveis para achar o Chefão: a turma tem ${E.vidas} vidas.` : modo === 'duplas' ? `Vence ${doTime(E, 'a dupla', 'o trio')} que juntar ${E.alvo} níveis.` : `Vence quem chegar ao nível ${E.meta}.`}`);
+  if (op.curta) log(E, '🧬 Partida curta: todo mundo pode ter 2 raças e 2 classes ao mesmo tempo.');
   return E;
 }
 
@@ -879,7 +883,7 @@ function totalVenda(p, cartas) { // o Gnomo vende o item mais caro pelo dobro, u
   if (temRa(p, 'gnomo') && !p.vendeu && cartas.length) t += Math.max(...cartas.map(k => k.valor || 0));
   return t + (cartas.length ? p.feira || 0 : 0);
 }
-const maxClasses = p => p.super ? 2 : 1, maxRacas = p => p.mestico ? 2 : 1;
+const maxClasses = p => p.super || p.duas ? 2 : 1, maxRacas = p => p.mestico || p.duas ? 2 : 1; // duas = partida curta
 
 // ===== Ações =====
 // devolve '' se deu certo, ou o motivo de não poder

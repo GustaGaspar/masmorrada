@@ -77,7 +77,7 @@ function desenharMenu() {
   if (!eu && db) { a.innerHTML = '<p class="mo-vazia">Entre com sua conta Google para jogar online.</p>'; return; }
   if (MENU.aba === 'rap') {
     if (MENU.fila) return mostrarFila();
-    a.innerHTML = `<div class="mo-card mo-centro"><div class="mo-big">${icone('raio')}</div><p>Mesa de 3 ou 4 jogadores, partida curta: vence quem chegar ao <b>nível 8</b>.</p>
+    a.innerHTML = `<div class="mo-card mo-centro"><div class="mo-big">${icone('raio')}</div><p>Mesa de 3 ou 4 jogadores, partida curta: vence quem chegar ao <b>nível 8</b>, e todos podem ter <b>2 raças e 2 classes</b>.</p>
     <button class="pri grande" ${ok} onclick="entrarFila()">Procurar partida</button></div>`;
   } else {
     a.innerHTML = `<div class="mo-salas">
@@ -136,7 +136,7 @@ function sairFila() {
 // ninguém apareceu: partida curta local contra 3 bots
 function jogarComBots() {
   const pf = perfil(), nb = [...NOMES_BOT].sort(() => Math.random() - .5).slice(0, 3);
-  pararAba(); E = R.novoEstado([{ ...pf, bot: false }, ...nb.map(nome => ({ nome, bot: true }))], { meta: 8 });
+  pararAba(); E = R.novoEstado([{ ...pf, bot: false }, ...nb.map(nome => ({ nome, bot: true }))], { curta: true, meta: 8 });
   fimMostrado = false; ultimoN = -1; fechar(); desenhar();
 }
 // o mais antigo da fila monta a mesa: 4 juntos, ou 2+ depois de 30 s
@@ -457,7 +457,7 @@ function iniciarOnline() {
   cfg.forEach((c, i) => { const n = c.nome; for (let k = 2; cfg.slice(0, i).some(q => q.nome === c.nome); k++) c.nome = n + ' ' + k; });
   const opc = opcSala();
   if (tamSala()) { if (cfg.length !== 6 && (cfg.length !== 4 || opc.modo === 'trio')) return; const ch = chavesSala(), at = timesSala(ch); cfg.forEach((c, i) => { c.time = at[ch[i]]; }); }
-  E = s.rapida ? R.novoEstado(cfg, { meta: 8 }) : opc.modo === 'coop' ? R.novoEstado(cfg, { modo: 'coop', dif: opc.dif, curta: opc.curta }) : opc.modo === 'duplas' ? R.novoEstado(cfg, { modo: 'duplas', alvo: opc.curta ? 14 : 18 }) : opc.modo === 'trio' ? R.novoEstado(cfg, { modo: 'trio', alvo: opc.curta ? 21 : 27 }) : R.novoEstado(cfg, opc.curta ? { meta: 8 } : undefined);
+  E = s.rapida ? R.novoEstado(cfg, { curta: true, meta: 8 }) : opc.modo === 'coop' ? R.novoEstado(cfg, { modo: 'coop', dif: opc.dif, curta: opc.curta }) : opc.modo === 'duplas' ? R.novoEstado(cfg, { modo: 'duplas', curta: opc.curta, alvo: opc.curta ? 14 : 18 }) : opc.modo === 'trio' ? R.novoEstado(cfg, { modo: 'trio', curta: opc.curta, alvo: opc.curta ? 21 : 27 }) : R.novoEstado(cfg, opc.curta ? { curta: true, meta: 8 } : undefined);
   ON.jogo = true;
   ON.ref.update({ ini: TS(), at: TS() }).catch(() => { });
   if (s.pub) db.ref('masmorradaSalas/' + ON.cod).remove().catch(() => { });
