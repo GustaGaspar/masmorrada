@@ -237,11 +237,11 @@ for (const [n, op] of [[3, { meta: 8 }], [4, { modo: 'duplas', alvo: 14 }], [6, 
   while (b.mao.length < 6) b.mao.push(E.portas.pop());
   ok(R.aplicar(E, { t: 'dar', j: 0, id: a.mao[0].id }, 0) !== '' && a.mao.length === 3, 'sem espaço em ninguém, a carta fica');
 }
-// Cesta Básica: 2 tesouros para o último que está longe, só no Clássico
+// Cesta Básica: 2 tesouros para o último que está longe, menos no Todos Juntos
 {
   const vira = (niv, op, n = 3) => { const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'J' + i })), op); E.jog.forEach((p, i) => { p.nivel = niv[i]; p.mao = p.mao.slice(0, 3); }); E.vez = 0; E.fase = 'depois'; R.aplicar(E, { t: 'fimTurno', j: 0 }, 0); return E.jog[1].mao.length; };
   ok(vira([4, 1, 4]) === 5, 'último longe ganha 2'); ok(vira([3, 1, 3]) === 3, 'perto do líder não ganha'); ok(vira([4, 4, 1]) === 3, 'quem não é o último não ganha');
-  ok(vira([4, 1, 4], { modo: 'coop' }) === 3 && vira([6, 1, 6, 6], { modo: 'duplas' }, 4) === 3, 'só no Clássico');
+  ok(vira([4, 1, 4], { modo: 'coop' }) === 3 && vira([6, 1, 6, 1], { modo: 'duplas' }, 4) === 5, 'Todos Juntos não tem cesta; Duplas tem');
 }
 // Sangue nos Olhos: +2 por fuga (escapando ou não), até +6; vencer zera
 {
@@ -548,11 +548,22 @@ for (const n of [0, 1]) {
   { const c = E.combate, x = c.monstros[0].carta, n0 = x.nivel, t = R.tesourosCombate(E); x.nivel = 5;
     ok(R.forcaMonstros(E) === 8, 'trio: 2 na luta, monstro +50% (para cima)');
     ok(R.aplicar(E, { t: 'ajuda', j: 4 }, 0) === '' && R.forcaMonstros(E) === 10 && R.tesourosCombate(E) === t, 'trio: 3 na luta, +100% e nenhum tesouro a mais');
+    { const f = c.naFrente; x.nivel = 8; c.naFrente = false; ok(R.forcaMonstros(E) === 12, 'trio atrás: 3 na luta, +50%'); c.ajudantes = [2]; ok(R.forcaMonstros(E) === 10, 'trio atrás: 2 na luta, +25%'); c.ajudantes = [2, 4]; c.naFrente = f; x.nivel = 5; }
     ok(R.detalheMonstro(E, 0).reduce((s, l) => s + l.valor, 0) === 10 && !R.temVaga(E), 'trio: conta bate e não cabe mais ninguém'); x.nivel = n0;
     // adversário chamado pelo Bardo não conta como parceiro e fecha a vaga
     c.ajudantes = [1]; ok(R.bonusTime(E, c.monstros[0]) === 0 && !R.temVaga(E), 'trio: rival encantado não dá bônus'); c.ajudantes = [2, 4]; }
   E.combate.her = 50; R.aplicar(E, { t: 'lutar', j: 0 }, 0); R.tique(E, 9e9);
   ok(E.fim && E.vencedores.join() === '0,2,4', 'trio: os três vencem');
+}
+// Cesta Básica e Sangue nos Olhos por time
+for (const [modo, n] of [['duplas', 4], ['duplas', 6], ['trio', 6]]) {
+  const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'J' + i })), { modo }), nt = n / E.tam;
+  E.jog.forEach((p, i) => { p.equip = []; p.mao = []; p.nivel = p.time === 0 ? 7 : p.time === 1 ? (i === 1 ? 2 : 3) : 5; });
+  ok(E.jog.map((_, i) => R.temCesta(E, i) ? i : '').join('') === '1', modo + n + ': só o mais fraco do time em último ganha a cesta');
+  E.jog.forEach(p => { if (p.time === 0) p.nivel = 4; if (p.time === 2) p.nivel = 4; }); ok(!E.jog.some((_, i) => R.temCesta(E, i)), modo + n + ': times perto, sem cesta');
+  E.vez = 1; E.fase = 'inicio'; E.jog[1].nivel = 4; E.masm = null; E.portas.unshift(pegar(E, k => k.nome === 'Troll do Comentário')); R.aplicar(E, { t: 'porta', j: 1 }, 0);
+  E.jog.forEach((_, i) => { if (R.aliados(E, i, 1)) R.aplicar(E, { t: 'semAjuda', j: i }, 0); }); E.dados = [6]; R.aplicar(E, { t: 'fugir', j: 1, mid: E.combate.monstros[0].carta.id }, 0); R.tique(E, 1e9);
+  ok(!E.combate && E.jog[1].raiva === 2, modo + n + ': fugiu, ficou com sangue nos olhos');
 }
 // ===== Duplas =====
 {
@@ -591,7 +602,7 @@ for (const n of [0, 1]) {
   ok(R.aplicar(E, { t: 'ajuda', j: 2 }, 0) === '' && E.combate.ajudantes.join() === '2', 'duplas: parceiro entra direto');
   ok(R.podeInterferir(E, 2) === false, 'duplas: aliado não segura a última chance');
   ok(E.combate.naFrente && R.forcaMonstros(E) === 5 && R.aplicar(E, { t: 'lutar', j: 0 }, 0) !== '', 'duplas: ganhando com o parceiro na luta, monstro 3 vira 5'); E.combate.her = 3;
-  E.combate.naFrente = false; ok(R.forcaMonstros(E) === 3, 'duplas: quem não está ganhando não fortalece o monstro'); E.combate.naFrente = true;
+  E.combate.naFrente = false; ok(R.forcaMonstros(E) === 4 && R.detalheMonstro(E, 0).reduce((s, l) => s + l.valor, 0) === 4, 'duplas: sem estar ganhando, monstro 3 vira 4 (+25%)'); E.combate.naFrente = true;
   { const a = E.jog[1].nivel, f = R.naFrente(E, 0); E.jog[1].nivel = R.somaTime(E, 0) - E.jog[3].nivel; ok(f && !R.naFrente(E, 0) && !R.naFrente(E, 1), 'duplas: empate não conta como ganhando'); E.jog[1].nivel = a; }
   ok(R.aplicar(E, { t: 'lutar', j: 0 }, 0) === '', 'duplas: lutar');
   E.combate.janela.ate = 0; R.tique(E, 1);

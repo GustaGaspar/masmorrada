@@ -459,15 +459,21 @@ function forcaFixa(E, j) {
 }
 // colocação: o que vale é o nível; cada 5 de força além dele conta como 1 nível (quanto menor, pior)
 const colocacao = (E, j) => (4 * E.jog[j].nivel + forcaFixa(E, j)) / 5;
-// Cesta Básica (Clássico): o pior colocado, se estiver longe do primeiro, ganha tesouros no começo do turno
-const CESTA = 2, CESTA_LONGE = 3;
+// Cesta Básica (menos no Todos Juntos): o pior colocado, se estiver longe do primeiro, ganha tesouros no começo do turno
+// Duplas e Trio: compara a média dos times, e só o mais fraco do time em último ganha
+const CESTA = 2, CESTA_LONGE = 3, CESTA_LONGE_TIME = 2;
 function temCesta(E, j) {
-  if (E.modo || E.aula) return false; // na aula as cartas já estão combinadas
-  const L = E.jog.map((p, i) => colocacao(E, i)); return L[j] === Math.min(...L) && Math.max(...L) - L[j] >= CESTA_LONGE;
+  if (E.modo === 'coop' || E.aula) return false; // na aula as cartas já estão combinadas
+  const L = E.jog.map((p, i) => colocacao(E, i));
+  if (E.modo === 'duplas') {
+    const T = E.jog.map(p => soma(L.filter((_, i) => E.jog[i].time === p.time), x => x) / E.tam);
+    return T[j] === Math.min(...T) && Math.max(...T) - T[j] >= CESTA_LONGE_TIME - 1e-9 && !L.some((v, i) => aliados(E, i, j) && v < L[j]);
+  }
+  return L[j] === Math.min(...L) && Math.max(...L) - L[j] >= CESTA_LONGE;
 }
-// Sangue nos Olhos (Clássico): cada luta sua que acaba em fuga dá +2 na próxima, até +6; vencer zera
+// Sangue nos Olhos (menos no Todos Juntos): cada luta sua que acaba em fuga dá +2 na próxima, até +6; vencer zera
 const RAIVA = 2, RAIVA_MAX = 6;
-const raiva = (E, j) => !E.modo && (!E.combate || E.combate.quem === j) ? E.jog[j].raiva || 0 : 0;
+const raiva = (E, j) => E.modo !== 'coop' && (!E.combate || E.combate.quem === j) ? E.jog[j].raiva || 0 : 0;
 function forcaJog(E, j) {
   const p = E.jog[j]; let f = p.nivel;
   if (!p.espelho) f += soma(p.equip, it => reqOk(p, it) ? it.bonus : 0);
@@ -498,9 +504,10 @@ const ajudantes = c => c.ajudantes || (c.ajudantes = []);
 const temVaga = E => { const L = ajudantes(E.combate); return E.modo === 'coop' || !L.length || (E.tam === 3 && L.length < 2 && L.every(i => aliados(E, i, E.combate.quem))); };
 // o time de j está na frente de todos os outros (empate não conta)
 const naFrente = (E, j) => E.modo === 'duplas' && inimigos(E, j).every(i => somaTime(E, i) < somaTime(E, j));
-// Duplas e Trio: se o time começou a luta na frente, cada parceiro nela dá ao monstro +50% do nível dele (só força)
-const parceirosNaLuta = E => E.modo === 'duplas' && E.combate && E.combate.naFrente ? ajudantes(E.combate).filter(i => aliados(E, i, E.combate.quem)).length : 0;
-const bonusTime = (E, m) => Math.ceil(m.carta.nivel * parceirosNaLuta(E) / 2);
+// Duplas e Trio: cada parceiro na luta dá ao monstro +25% do nível dele (só força); +50% se o time começou a luta na frente
+const parceirosNaLuta = E => E.modo === 'duplas' && E.combate ? ajudantes(E.combate).filter(i => aliados(E, i, E.combate.quem)).length : 0;
+const pctTime = E => parceirosNaLuta(E) * (E.combate && E.combate.naFrente ? 50 : 25);
+const bonusTime = (E, m) => Math.ceil(m.carta.nivel * pctTime(E) / 100);
 function participantes(c) { return [c.quem, ...ajudantes(c)]; }
 const bonusDupla = E => ajudantes(E.combate).length ? daMasm(E, 'dupla') : 0;
 function forcaHerois(E) { const c = E.combate; return c.her + bonusDupla(E) + soma(participantes(c), j => forcaJog(E, j)); }
@@ -515,7 +522,7 @@ function extrasMonstro(E, m) {
   }
   if (daMasm(E, 'mon')) L.push([E.masm.nome, daMasm(E, 'mon')]);
   if (furiaBonus(E)) L.push(['Fúria da masmorra', furiaBonus(E)]);
-  if (bonusTime(E, m)) L.push([parceirosNaLuta(E) > 1 ? 'Trio ganhando, 3 na luta (100%)' : doTime(E, 'Dupla ganhando (50%)', 'Trio ganhando, 2 na luta (50%)'), bonusTime(E, m)]);
+  if (bonusTime(E, m)) L.push([`${doTime(E, 'Dupla', 'Trio')}${E.combate.naFrente ? ' ganhando' : ''}, ${parceirosNaLuta(E) + 1} na luta (${pctTime(E)}%)`, bonusTime(E, m)]);
   return L;
 }
 function forcaMonstro(E, m) {
@@ -638,7 +645,7 @@ function fimCombate(E) {
   c.usados.forEach(u => descartar(E, u));
   for (const j of participantes(c)) { const p = E.jog[j]; p.penal = 0; p.espelho = false; if (p.marcas) { delete p.marcas.penal; delete p.marcas.espelho; } }
   // fugiu (escapando ou não): volta com mais raiva
-  if (c.fuga && c.monstros.length && !E.modo && !E.fim) {
+  if (c.fuga && c.monstros.length && E.modo !== 'coop' && !E.fim) {
     const p = E.jog[c.quem], r = p.raiva || 0; p.raiva = Math.min(RAIVA_MAX, r + RAIVA);
     if (p.raiva > r) log(E, `😡 ${p.nome} ficou com sangue nos olhos: +${p.raiva} na próxima luta.`);
   }
@@ -863,7 +870,7 @@ function proximaVez(E) {
     if (!E.chefeAberto && somaNiveis(E) >= E.chefeAlvo) { E.chefeAberto = true; E.chefeDesde = E.turnos; log(E, `👑 A turma juntou ${E.chefeAlvo} níveis: a porta do Chefão abriu! Quem está na vez escolhe quando enfrentar ${E.chefe.nome}.`); }
   }
   log(E, `Vez de ${E.jog[E.vez].nome}.`);
-  if (temCesta(E, E.vez)) { const n = darTesouros(E, E.vez, CESTA); if (n) log(E, `🧺 ${E.jog[E.vez].nome} está em último e ganhou uma Cesta Básica: ${n} ${n > 1 ? 'tesouros' : 'tesouro'}.`); }
+  if (temCesta(E, E.vez)) { const n = darTesouros(E, E.vez, CESTA); if (n) log(E, `🧺 ${E.jog[E.vez].nome} ${E.modo ? 'é do time em último' : 'está em último'} e ganhou uma Cesta Básica: ${n} ${n > 1 ? 'tesouros' : 'tesouro'}.`); }
 }
 function podeEquipar(p, it) {
   if (it.tipo !== 'item') return 'não é um item';
@@ -1196,7 +1203,7 @@ function aplicar0(E, a, agora) {
         if (emTime(E)) {
           if (!aliados(E, j, c.quem)) return doTime(E, 'nas duplas só o parceiro pode ajudar', 'no Trio só quem é do seu trio pode ajudar');
           entra(j, 0, false); c.acordo[j].livre = true; voto()[j] = 1;
-          const b = parceirosNaLuta(E); log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.${b ? ` 😤 ${doTime(E, 'A dupla', 'O trio')} está ganhando: ${c.monstros.length > 1 ? 'os monstros ficam' : 'o monstro fica'} com +${b * 50}%.` : ''}`); return '';
+          const b = pctTime(E); log(E, `🤝 ${p.nome} entrou na luta para ajudar ${E.jog[c.quem].nome}.${b ? ` 😤 ${c.naFrente ? doTime(E, 'A dupla', 'O trio') + ' está ganhando: ' : ''}${c.monstros.length > 1 ? (c.naFrente ? 'os' : 'Os') + ' monstros ficam' : (c.naFrente ? 'o' : 'O') + ' monstro fica'} com +${b}%.` : ''}`); return '';
         }
         const pediu = temRa(p, 'draconato') ? precoDragao(E) : Math.max(0, Math.min(10, a.pede | 0));
         c.ofertas[j] = joelho(j) ? 0 : pediu;
@@ -1568,7 +1575,8 @@ function opcoesContra(E, j) {
       L.push({ v: forcaMonstro(E, c.monstros[forte]), a: { t: 'jogar', j, id: k.id, alvo: forte }, custo: 4 });
     } else if (k.tipo === 'uso' && !k.ef && k.bonus > 0) L.push({ v: k.bonus, a: { t: 'jogar', j, id: k.id, lado: 'mon' }, custo: 5 + k.bonus });
     else if (k.tipo === 'maldicao') {
-      const alvo = [...participantes(c)].sort((x, y) => danoMal(E, y, k.mal) - danoMal(E, x, k.mal))[0];
+      // parceiro encantado pelo Bardo rival está do lado de lá: ele não pode ser o alvo
+      const alvo = participantes(c).filter(i => !aliados(E, i, j)).sort((x, y) => danoMal(E, y, k.mal) - danoMal(E, x, k.mal))[0]; if (alvo == null) continue;
       const v = danoMal(E, alvo, k.mal) * (c.dobro[alvo] ? 2 : 1);
       if (v > 0) L.push({ v, a: { t: 'jogar', j, id: k.id, alvo }, custo: 4 });
     } else if (k.tipo === 'errante') {
