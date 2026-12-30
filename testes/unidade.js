@@ -836,14 +836,17 @@ for (const caso of ['um', 'ultimo', 'escolhe', 'lampada']) {
   p.mao = E.tesouros.splice(0, 2); ok(R.aplicar(E, { t: 'encantar', j: 0 }, 3000) !== '', 'encantar: precisa de 3 cartas');
   p.mao.push(...E.tesouros.splice(0, 1)); ok(R.aplicar(E, { t: 'encantar', j: 0 }, 3000) === '' && !E.combate && p.nivel === n, 'encantar: o último monstro acaba com a luta');
 }
-// Gnomo: ilusão com monstro da mão (sozinho, uma vez por luta) e +2 contra brasileiro
-{
-  const E = luta('Troll do Comentário'); virar(E, 0, 'raca', 'gnome'); R.aplicar(E, { t: 'porta', j: 0 }, 0); limpa(E);
-  const p = E.jog[0], c = E.combate, m1 = pegar(E, k => k.nome === 'Titã do Trânsito'), m2 = pegar(E, k => k.nome === 'Rato Contador'), it = E.tesouros.pop(), h = R.forcaHerois(E); p.mao.push(m1, m2, it);
-  ok(R.aplicar(E, { t: 'ilusao', j: 0, id: it.id }, 0) !== '' && p.mao.length === 3, 'ilusão só com monstro');
-  c.ajudantes = [1]; ok(R.aplicar(E, { t: 'ilusao', j: 0, id: m1.id }, 0) !== '', 'ilusão só sozinho'); c.ajudantes = [];
-  ok(R.aplicar(E, { t: 'ilusao', j: 0, id: m1.id }, 0) === '' && R.forcaHerois(E) === h + 20 && E.descPorta.includes(m1), 'ilusão soma o nível');
-  ok(R.aplicar(E, { t: 'ilusao', j: 0, id: m2.id }, 0) !== '' && p.mao.includes(m2), 'ilusão uma vez por luta');
+// Gnomo: ilusão de monstro (compra porta) ou até 2 cópias, uma coisa ou outra por luta
+for (const comAjuda of [false, true]) {
+  const monta = () => { const E = luta('Troll do Comentário'); virar(E, 0, 'raca', 'gnome'); R.aplicar(E, { t: 'porta', j: 0 }, 0); limpa(E); if (comAjuda) E.combate.ajudantes = [1]; return E; };
+  const faz = (E, k, j = 0) => R.aplicar(E, { t: 'ilusao', j, id: k.id }, 0);
+  let E = monta(), p = E.jog[0], h = R.forcaHerois(E); const m1 = pegar(E, k => k.nome === 'Titã do Trânsito'), m2 = pegar(E, k => k.nome === 'Rato Contador'), its = E.tesouros.splice(0, 3), topo = E.portas[0]; p.mao.push(m1, m2, ...its);
+  ok(faz(E, m1) === '' && R.forcaHerois(E) === h + 20 && E.descPorta.includes(m1) && p.mao.includes(topo) && p.mao.length === 5, 'ilusão soma o nível e compra porta');
+  ok(faz(E, m2) !== '' && faz(E, its[0]) !== '' && p.mao.length === 5, 'depois do monstro não faz mais nada');
+  E = monta(); p = E.jog[0]; h = R.forcaHerois(E); const x = E.tesouros.splice(0, 3), m = pegar(E, k => k.nome === 'Rato Contador'); p.mao.push(...x, m);
+  ok(faz(E, x[0]) === '' && R.forcaHerois(E) === h + 2 && faz(E, m) !== '' && faz(E, x[1]) === '' && R.forcaHerois(E) === h + 4 && faz(E, x[2]) !== '' && p.mao.length === 2, 'duas cópias, +4 no total');
+  E.jog[1].mao.push(E.tesouros.pop()); ok(faz(E, E.jog[1].mao[0], 1) !== '', 'só na própria luta');
+  E = monta(); E.combate.chefe = true; p = E.jog[0]; p.mao.push(E.tesouros.pop()); ok(faz(E, p.mao[0]) !== '', 'não vale no Chefão');
 }
 for (const [nome, br] of [['Troll do Comentário', 0], ['Mula sem Cabeça', 2]]) {
   const E = luta(nome); virar(E, 0, 'raca', 'gnome'); limpa(E); const f = R.forcaJog(E, 0); R.aplicar(E, { t: 'porta', j: 0 }, 0);

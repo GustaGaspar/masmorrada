@@ -632,3 +632,11 @@ button.chip.mira{background:#8a1212;color:#ffe1d6;border-color:#ff6a4a;white-spa
 .golpeL{position:fixed;z-index:38;transform:translateX(-50%);width:max-content;padding:8px 18px 10px;text-align:center;pointer-events:none;border-radius:12px;border:2px solid #c0452c;background:rgba(28,8,5,.93);color:#ffe9d0;font:700 17px/1.25 var(--tit)}.golpeL b{display:block;font-size:22px;color:#ffb49c}
 .cel .golpeL{font-size:14px;padding:6px 12px 7px}.cel .golpeL b{font-size:17px}
 .qnv.levou,#totM.levou{color:#ffe14a}
+/* ilusão do Gnomo: o herói abre espaço e o fantasma fica do lado dele */
+.heroi>.fig{transition:left .8s ease-out,scale .8s ease-out;transform-origin:50% 100%}.heroi:has(>.ilus)>.fig{left:27%;scale:.8}.heroi:has(>.copia)>.fig{left:34%}.heroi:has(>.c1)>.fig{left:50%}
+.ilus{position:absolute;pointer-events:none;z-index:-1;right:-3%;bottom:12%;height:min(80cqh,66%);width:68%;opacity:.9;animation:ilusVem 1.1s ease-out backwards}
+.ilus i{position:absolute;inset:0;background-size:cover;background-position:50% 30%;mix-blend-mode:screen;filter:grayscale(1) sepia(1) hue-rotate(135deg) saturate(2.4) brightness(.92) contrast(1.45);-webkit-mask-image:radial-gradient(closest-side,#000 60%,transparent 99%);mask-image:radial-gradient(closest-side,#000 60%,transparent 99%);animation:ilusBoia 4.5s ease-in-out infinite}
+.ilus.copia{inset:0;width:auto;height:auto;opacity:.62}
+.heroi .ilus .fig{filter:grayscale(1) sepia(1) hue-rotate(135deg) saturate(2.6) brightness(1.3)!important;left:78%;scale:.7;transform-origin:50% 100%;margin-bottom:12px}.heroi .ilus.c1 .fig{left:18%}.heroi:has(>.c1) .c0 .fig{left:82%}
+@keyframes ilusVem{from{opacity:0;transform:scale(.7)}}@keyframes ilusBoia{50%{transform:translateY(-4%)}}
+@media (prefers-reduced-motion:reduce){.ilus,.ilus i{animation:none}}

@@ -642,7 +642,7 @@ function htmlCombate(m) {
   const c = E.combate, H = R.forcaHerois(E), M = R.forcaMonstros(E), v = R.vence(E), part = R.emCombate(E, m), quem = E.jog[c.quem];
   // modos de time: aliado entra de graça; a Masmorra joga antes de qualquer golpe
   const time = R.emTime(E), ali = m >= 0 && R.aliados(E, m, c.quem), espM = c.maldades > 0 && !c.fuga;
-  const her = R.participantes(c).map(j => `<div class="heroi ${R.jaSaiu(c, j) ? 'fora' : ''}" data-k="her${j}">${figHTML(E.jog[j], j)}<div class="hinfo" title="${esc(contaForca(j))}"><b>${esc(E.jog[j].nome)}</b> <span class="fz">${R.jaSaiu(c, j) ? '💨' : R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}</div>${E.jog[j].equip.length ? `<div class="heq">${E.jog[j].equip.slice(0, 7).map(k => miniItem(k, E.jog[j])).join('')}${E.jog[j].equip.length > 7 ? `<b class="heqM">+${E.jog[j].equip.length - 7}</b>` : ''}</div>` : ''}</div>`).join('');
+  const her = R.participantes(c).map(j => `<div class="heroi ${R.jaSaiu(c, j) ? 'fora' : ''}" data-k="her${j}">${figHTML(E.jog[j], j)}${ilusaoHTML(c, j)}<div class="hinfo" title="${esc(contaForca(j))}"><b>${esc(E.jog[j].nome)}</b> <span class="fz">${R.jaSaiu(c, j) ? '💨' : R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}</div>${E.jog[j].equip.length ? `<div class="heq">${E.jog[j].equip.slice(0, 7).map(k => miniItem(k, E.jog[j])).join('')}${E.jog[j].equip.length > 7 ? `<b class="heqM">+${E.jog[j].equip.length - 7}</b>` : ''}</div>` : ''}</div>`).join('');
   const dupla = R.bonusDupla(E), efH = [...(c.ef || []).filter(x => x.lado === 'her'), ...(dupla ? [{ rotulo: E.masm.nome, valor: dupla }] : [])], lot = R.bonusLotada(E), efM = [...(c.ef || []).filter(x => x.lado === 'mon'), ...(lot ? [{ rotulo: '😤 Luta lotada', valor: lot }] : [])];
   const efTxt = (L, tot) => L.length ? L.map(x => `${esc(x.rotulo)} ${x.valor > 0 ? '+' : ''}${x.valor}`).join(' · ') : (tot ? `cartas e poderes ${tot > 0 ? '+' : ''}${tot}` : '');
   const eh = efTxt(efH, c.her), em = efTxt(efM, c.mon);
@@ -734,7 +734,7 @@ function acoesMonstro(i) {
     if (c.janela) poe('luta', 'Deixar passar', { t: 'ok' });
   }
   if (c.quem === m && R.temCl(p, 'bardo')) { const r = motivoSerenata(); if (r) nao.push(`🎵 Encantar jogador: ${esc(r)}.`); else G.poder.push('<button class="pri" onclick="telaSerenata()">🎵 Encantar um jogador <small>(descarta 1 carta, dado 3+: ele ajuda de graça)</small></button>'); }
-  if (c.quem === m && R.temRa(p, 'gnome')) { const r = motivoIlusao(); if (r) nao.push(`🎭 Ilusão: ${esc(r)}.`); else G.poder.push('<button class="pri" onclick="telaIlusao()">🎭 Ilusão <small>(gasta um monstro da mão e soma o nível dele)</small></button>'); }
+  if (c.quem === m && R.temRa(p, 'gnome')) { const r = motivoIlusao(); if (r) nao.push(`🎭 Ilusão: ${esc(r)}.`); else G.poder.push('<button class="pri" onclick="telaIlusao()">🎭 Ilusão <small>(monstro da mão soma o nível dele; outra carta vira cópia sua, +2)</small></button>'); }
   // cartas da mão
   for (const k of maoOrdenada(p)) {
     if (k.tipo === 'reforco') carta(k, k.dobra ? 'chega outro igual' : `${v(k.bonus)} em ${nome}`, { t: 'jogar', id: k.id, alvo: i, mid: x.carta.id }, k.bonus < 0 ? 'pri' : 'perigo');
@@ -783,15 +783,24 @@ function telaPoder(t) {
 }
 // ===== Ilusão do Gnomo =====
 function motivoIlusao() {
-  const c = E.combate, m = meu(), k = c && E.jog[m].mao.find(x => x.tipo === 'monstro'); if (!c || c.quem !== m) return 'só na sua luta';
-  return testar({ t: 'ilusao', id: k ? k.id : '' }).replace('escolha um monstro da mão', 'você não tem monstro na mão');
+  const c = E.combate, m = meu(); if (!c || c.quem !== m) return 'só na sua luta';
+  const M = E.jog[m].mao, k = M.find(x => x.tipo !== 'monstro') || M[0]; return testar({ t: 'ilusao', id: k ? k.id : '' });
+}
+// fantasma ao lado do herói: o monstro da ilusão ou as cópias do Gnomo
+function ilusaoHTML(c, j) {
+  return [].concat((c.ilusao || {})[j] || []).map((x, i) => x.n ? `<div class="ilus" data-k="il${x.id}"><i style="background-image:${urlsDe(acharMonstro(x.n) || { nome: x.n, tipo: 'monstro' })}"></i></div>` : `<div class="ilus copia c${i}" data-k="il${x.id}">${figHTML(E.jog[j], j)}</div>`).join('');
 }
 function telaIlusao() {
-  const c = E.combate, nao = motivoIlusao(), L = nao ? [] : maoOrdenada(E.jog[meu()]).filter(k => k.tipo === 'monstro'), falta = c ? R.forcaMonstros(E) - R.forcaHerois(E) : 0;
-  abrir(`<h3>🎭 Ilusão de qual monstro?</h3>${nao ? `<p class="motivo">Agora não dá: ${esc(nao)}.</p>` : ''}<p class="sub">Uma vez por luta, quando você luta sozinho: o monstro da mão é descartado e o nível dele soma na sua força.</p>
+  const c = E.combate, nao = motivoIlusao(), ja = c ? [].concat((c.ilusao || {})[meu()] || []).length : 0, mao = maoOrdenada(E.jog[meu()]), L = nao || ja ? [] : mao.filter(k => k.tipo === 'monstro'), O = nao ? [] : mao.filter(k => k.tipo !== 'monstro'), falta = c ? R.forcaMonstros(E) - R.forcaHerois(E) : 0;
+  if (!nao && !L.length) return telaCopia();
+  abrir(`<h3>🎭 Ilusão de qual monstro?</h3>${nao ? `<p class="motivo">Agora não dá: ${esc(nao)}.</p>` : ''}<p class="sub">Uma vez por luta: o monstro da mão é descartado, o nível dele soma na sua força e você compra 1 carta de Porta.</p>
   <div class="grade">${L.map(k => `<div class="itemSlot" onclick='executar({t:"ilusao",id:"${k.id}"})'>${cartaHTML(k, 'p clic')}<small>+${k.nivel} de força${falta >= 0 && k.nivel > falta ? ', vira a luta' : ''}</small></div>`).join('')}</div>
-  <div class="op"><button onclick="fechar()">${nao ? 'Fechar' : 'Cancelar'}</button></div>`);
+  <div class="op">${O.length ? '<button onclick="telaCopia()">🎭 Fazer uma cópia minha <small>(gasta outra carta, +2)</small></button>' : ''}<button onclick="fechar()">${nao ? 'Fechar' : 'Cancelar'}</button></div>`);
   $('caixa').classList.add('larga');
+}
+function telaCopia() {
+  const ja = [].concat((E.combate.ilusao || {})[meu()] || []).length;
+  telaDescarte({ tit: `🎭 Cópia ilusória ${ja + 1} de 2`, sub: 'Ela vira uma cópia sua na luta: +2 de força. Quem faz cópia não faz ilusão de monstro na mesma luta.', rot: ['🎭', 'fazer a cópia'], acao: { t: 'ilusao' }, so: k => k.tipo !== 'monstro' });
 }
 // ===== Serenata do Bardo =====
 function motivoSerenata() {
@@ -897,7 +906,7 @@ function telaDescarte(o, lixo) {
   if (o) descO = o;
   const p = E.jog[meu()], L = p.mao.find(k => k.id === lixo), caixa = $('caixa'), rola = !o ? caixa.scrollTop : 0, d = descO;
   abrir(`<h3>${d.tit}</h3>${d.topo || ''}<p class="sub">Escolha a carta da sua mão que você vai <b>descartar</b>. ${d.sub}</p>
-  <div class="grade">${maoOrdenada(p).map(x => `<div class="itemSlot ${x.id === lixo ? 'sel' : ''}" onclick="telaDescarte(null,'${x.id}')">${cartaHTML(x, 'p clic')}<small>${x.id === lixo ? 'vai descartar' : 'na mão'}</small></div>`).join('') || '<p class="tag">Você não tem cartas na mão.</p>'}</div>
+  <div class="grade">${maoOrdenada(p).filter(d.so || Boolean).map(x => `<div class="itemSlot ${x.id === lixo ? 'sel' : ''}" onclick="telaDescarte(null,'${x.id}')">${cartaHTML(x, 'p clic')}<small>${x.id === lixo ? 'vai descartar' : 'na mão'}</small></div>`).join('') || '<p class="tag">Você não tem cartas na mão.</p>'}</div>
   <div class="op">${botao(L ? `${d.rot[0]} Descartar ${esc(L.nome)} e ${d.rot[1]}` : `${d.rot[0]} Escolha uma carta`, { ...d.acao, id: lixo }, 'perigo' + (L ? '' : ' x'))}${d.volta ? `<button onclick="${d.volta}">← Voltar</button>` : ''}<button onclick="fechar()">Cancelar</button></div>`);
   const x = caixa.querySelector('button.x'); if (x) { x.disabled = true; x.classList.remove('x'); }
   caixa.classList.add('larga'); caixa.scrollTop = rola;
@@ -1271,6 +1280,7 @@ function depoisDeTrocar(ev, m) {
   if (ev.linhas.some(l => /^🐲 .+ soltou uma baforada/.test(l))) som('fx:c_fogo');
   if (ev.linhas.some(l => /^🐂 .+ viu vermelho/.test(l))) setTimeout(() => som('fx:c_furia'), 350);
   if (ilu && typeof Som !== 'undefined' && Som.ilusao) Som.ilusao(Sabor.vozDe(acharMonstro(ilu[1])));
+  if (ev.linhas.some(l => / fez uma cópia de si \(\+2\)!$/.test(l))) som('fx:c_magia');
   // vestiu ou empunhou algo
   if (!ev.cenas.length) for (const [k, meu_] of ev.vestiu.slice(0, 2)) if (typeof Som !== 'undefined') Som.fx(Sabor.somVeste(k), meu_ ? .95 : .55);
   if (ganheiTes) setTimeout(() => som('tesouro', 'carta'), ev.venceu ? 450 : 100);
@@ -1428,7 +1438,7 @@ function textoAcao(a) {
     case 'furia': return 'entra em fúria!';
     case 'baforada': return 'solta uma baforada de fogo!';
     case 'labirinto': return a.id ? 'troca de porta no labirinto…' : 'fica com a porta que espiou!';
-    case 'ilusao': return `faz uma ilusão de ${nm}!`;
+    case 'ilusao': return k && k.tipo !== 'monstro' ? `gasta ${nm} e faz uma cópia de si!` : `faz uma ilusão de ${nm}!`;
     case 'serenata': return `faz uma serenata para ${quem(a.alvo)}…`;
     case 'ressuscitar': return a.n ? 'ressuscita tesouros do descarte!' : 'pega os tesouros do monte.';
     case 'voo': return 'prepara o voo para fugir.';

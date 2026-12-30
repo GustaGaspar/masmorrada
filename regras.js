@@ -105,7 +105,7 @@ const RACAS = {
   gnomo: ['Halfling', '🦶', 'Uma vez por rodada, vende 1 item pelo dobro (volta no começo do seu turno). Uma vez por luta, se o dado da fuga falhar, pode descartar 1 carta e rolar de novo.'],
   orc: ['Orc', '👊', 'Briga sozinho: +2 de força quando luta sem ajudante. Casca grossa: quando uma maldição pega você, role um dado: com 5 ou 6 ela não faz nada.'],
   // a chave gnomo já é do Halfling
-  gnome: ['Gnomo', '🍄', 'Ilusão: uma vez por luta, se estiver lutando sozinho, jogue um monstro da mão e some o nível dele à sua força. Gringo vacinado: +2 de força contra monstro brasileiro.'],
+  gnome: ['Gnomo', '🍄', 'Ilusão: uma vez por luta sua, jogue um monstro da mão, some o nível dele à sua força e compre 1 carta de Porta. Ou descarte até 2 cartas: cada uma vira uma cópia sua, +2 de força. Gringo vacinado: +2 de força contra monstro brasileiro.'],
   draconato: ['Draconato', '🐲', 'Baforada: na luta, descarte até 2 cartas, +2 de força cada. Ganância: +1 de força por item equipado (até +3), mas só ajuda por metade dos tesouros mais 1. Orgulho: −2 se aceitar ajuda. −1 nas fugas.'],
   minotauro: ['Minotauro', '🐂', 'Viu Vermelho: +2 de força por carta que jogarem contra você na sua luta. Cria do Labirinto: ao abrir a porta, pode descartar 1 carta para trocar por outra porta. O chifre não deixa usar nada na cabeça.'],
 };
@@ -450,6 +450,7 @@ const orcSozinho = (E, j) => temRa(E.jog[j], 'orc') && !!E.combate && E.combate.
 // Dragão do Pedágio: o melhor item de cada herói não conta na luta contra ele
 const taxa = (E, j) => { const p = E.jog[j]; return E.combate && E.combate.taxa && !p.espelho ? Math.max(0, ...p.equip.map(it => reqOk(p, it) ? it.bonus : 0)) : 0; };
 // Gnomo: +2 na luta contra monstro brasileiro
+const ilusoes = (c, j) => [].concat((c.ilusao || {})[j] || []);
 const gnomoBr = (E, j) => temRa(E.jog[j], 'gnome') && !!E.combate && emCombate(E, j) && E.combate.monstros.some(ehBr);
 // ===== Colocação e ajuda para quem está mal =====
 // força de sempre: nível + itens; item forte guardado na mão ainda conta, para ninguém se fingir de fraco
@@ -1141,14 +1142,18 @@ function aplicar0(E, a, agora) {
         else { const v = a.t === 'furia' ? 1 : 3; c.her += v; efeito('her', a.t === 'furia' ? `Fúria de ${p.nome}` : `Expulsar de ${p.nome}`, v); c.janela = null; log(E, a.t === 'furia' ? `🪓 ${p.nome} entrou em fúria (+1).` : `✨ ${p.nome} expulsa os mortos-vivos (+3).`); }
         return '';
       }
-      // Gnomo: um monstro da mão vira ilusão e soma o nível dele
+      // Gnomo: um monstro da mão vira ilusão (soma o nível e compra porta), ou até 2 cartas viram cópias dele (+2 cada)
       case 'ilusao': {
         if (!c || c.quem !== j || !temRa(p, 'gnome')) return 'agora não';
-        if (ajudantes(c).length) return 'só quando você luta sozinho';
-        const g = c.ilusao || (c.ilusao = {}); if (g[j]) return 'já fez uma ilusão nesta luta';
-        const k = p.mao.find(x => x.id === a.id && x.tipo === 'monstro'); if (!k) return 'escolha um monstro da mão';
-        descartaDaMao(k.id); g[j] = k.id; c.her += k.nivel; efeito('her', `Ilusão de ${k.nome}`, k.nivel); c.janela = null;
-        log(E, `🎭 ${p.nome} fez uma ilusão de ${k.nome} (+${k.nivel})!`); return '';
+        if (c.chefe) return 'o Chefão não cai em ilusão';
+        const g = ilusoes(c, j); if (g.length >= 2 || g.some(x => x.n)) return 'já fez sua ilusão nesta luta';
+        const k = p.mao.find(x => x.id === a.id); if (!k) return p.mao.length ? 'escolha uma carta da mão' : 'você não tem carta na mão';
+        const mon = k.tipo === 'monstro'; if (mon && g.length) return 'já fez uma cópia sua nesta luta';
+        const v = mon ? k.nivel : 2; descartaDaMao(k.id); (c.ilusao || (c.ilusao = {}))[j] = [...g, mon ? { id: k.id, n: k.nome } : { id: k.id }];
+        c.her += v; efeito('her', mon ? `Ilusão de ${k.nome}` : 'Ilusão', v); c.janela = null;
+        if (!mon) { log(E, `🎭 ${p.nome} gastou ${k.nome} e fez uma cópia de si (+2)!`); return ''; }
+        log(E, `🎭 ${p.nome} fez uma ilusão de ${k.nome} (+${v})!`);
+        const nova = puxar(E, 'porta'); if (nova) { p.mao.push(nova); log(E, `${p.nome} comprou 1 carta de Porta.`); } return '';
       }
       // Bardo: 3+ no dado obriga alguém a ajudar de graça
       case 'serenata': {
@@ -1732,20 +1737,24 @@ function botDeFora(E, j, agora) {
 function arsenal(E, q) {
   const c = E.combate, p = E.jog[q], mons = c.monstros, dentro = emCombate(E, q);
   const usos = p.mao.filter(k => k.tipo === 'uso' && !k.ef && k.bonus > 0).sort((a, b) => a.bonus - b.bonus);
-  // ilusão do Gnomo: os monstros da mão, do mais fraco ao mais forte
-  const ilu = dentro && c.quem === q && temRa(p, 'gnome') && !ajudantes(c).length && !(c.ilusao || {})[q] ? p.mao.filter(k => k.tipo === 'monstro').sort((a, b) => a.nivel - b.nivel) : [], vIlu = ilu.length ? ilu[ilu.length - 1].nivel : 0;
+  // ilusão do Gnomo: os monstros da mão, do mais fraco ao mais forte, ou cópias se renderem mais
+  const gno = dentro && c.quem === q && temRa(p, 'gnome') && !c.chefe, jaIlu = gno ? ilusoes(c, q) : [];
+  const lixoG = gno && !jaIlu.some(x => x.n) ? Math.min(2 - jaIlu.length, p.mao.filter(k => k.tipo !== 'monstro' && valorCarta(p, k) <= 5 && !usos.includes(k)).length) : 0;
+  let ilu = gno && !jaIlu.length ? p.mao.filter(k => k.tipo === 'monstro').sort((a, b) => a.nivel - b.nivel) : []; if (ilu.length && ilu[ilu.length - 1].nivel < 2 * lixoG) ilu = [];
+  const vIlu = ilu.length ? ilu[ilu.length - 1].nivel : 0, nCop = ilu.length ? 0 : lixoG;
   const junk = p.mao.filter(k => valorCarta(p, k) <= 5 && !usos.includes(k) && !(vIlu && k === ilu[ilu.length - 1]));
-  const nPun = E.modo === 'coop' && temCl(p, 'ladino') && !c.punhal[q + ':m'] && junk.length ? 1 : 0;
-  const nExp = dentro && temCl(p, 'clerigo') && mons.some(m => m.carta.mv) ? Math.min(3 - (c.gasto['expulsar' + q] || 0), junk.length - nPun) : 0;
-  const nFur = dentro && temCl(p, 'barbaro') ? Math.min(3 - (c.gasto['furia' + q] || 0), junk.length - nPun - nExp) : 0;
-  const nBaf = dentro && temRa(p, 'draconato') ? Math.max(0, Math.min(2 - (c.gasto['baforada' + q] || 0), junk.length - nPun - nExp - Math.max(0, nFur))) : 0;
+  const nPun = E.modo === 'coop' && temCl(p, 'ladino') && !c.punhal[q + ':m'] && junk.length > nCop ? 1 : 0;
+  const nExp = dentro && temCl(p, 'clerigo') && mons.some(m => m.carta.mv) ? Math.min(3 - (c.gasto['expulsar' + q] || 0), junk.length - nCop - nPun) : 0;
+  const nFur = dentro && temCl(p, 'barbaro') ? Math.min(3 - (c.gasto['furia' + q] || 0), junk.length - nCop - nPun - nExp) : 0;
+  const nBaf = dentro && temRa(p, 'draconato') ? Math.max(0, Math.min(2 - (c.gasto['baforada' + q] || 0), junk.length - nCop - nPun - nExp - Math.max(0, nFur))) : 0;
   const dup = dentro && p.mao.find(k => k.ef === 'duplicador'), vDup = dup && !c.dobro[q] ? forcaJog(E, q) : 0;
-  return { usos, nPun, nExp, nFur, nBaf, dup, vDup, ilu, total: vIlu + 2 * nPun + 3 * nExp + nFur + valorBafo(E) * nBaf + soma(usos, k => k.bonus) + vDup };
+  return { usos, nPun, nExp, nFur, nBaf, dup, vDup, ilu, nCop, total: vIlu + 2 * nCop + 2 * nPun + 3 * nExp + nFur + valorBafo(E) * nBaf + soma(usos, k => k.bonus) + vDup };
 }
 // a próxima jogada do arsenal para cobrir a falta
 function usarArsenal(E, q, A, falta) {
   const p = E.jog[q], lixo = () => lixoDe(p, A.usos).id;
   if (A.ilu.length) return { t: 'ilusao', j: q, id: (A.ilu.find(k => k.nivel >= falta) || A.ilu[A.ilu.length - 1]).id };
+  if (A.nCop > 0) return { t: 'ilusao', j: q, id: lixoDe({ ...p, mao: p.mao.filter(k => k.tipo !== 'monstro') }, A.usos).id };
   if (A.nPun > 0) return { t: 'punhalada', j: q, id: lixo() };
   if (A.nExp > 0) return { t: 'expulsar', j: q, id: lixo() };
   if (A.nBaf > 0) return { t: 'baforada', j: q, id: lixo() };
