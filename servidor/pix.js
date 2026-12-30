@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const env = f => { try { for (const l of fs.readFileSync(f, 'utf8').split(/\r?\n/)) { const m = l.match(/^([A-Z_]+)=(.*)$/); if (m && process.env[m[1]] == null) process.env[m[1]] = m[2].trim(); } } catch (e) { } };
 env(path.join(__dirname, '.env'));
 const BANCO = process.env.BANCO || 'https://hexastra-9b819-default-rtdb.firebaseio.com', MP = process.env.MP_API || 'https://api.mercadopago.com', TOKEN = process.env.MP_TOKEN || '';
-const RAIZ = '/masmorradaApoio', AURA = 1000, VALE = 60 * 60e3, RITMO = +process.env.RITMO || 4000, TESTE = process.env.TESTE === '1';
+const RAIZ = '/masmorradaApoio', NIVEIS = [1, 5, 10, 15, 20, 25, 30, 35, 40, 50], VALE = 60 * 60e3, RITMO = +process.env.RITMO || 4000, TESTE = process.env.TESTE === '1';
 const diz = (...a) => console.log(new Date().toISOString().slice(0, 19), ...a), espera = ms => new Promise(r => setTimeout(r, ms));
 const HORA = { '.sv': 'timestamp' };
 
@@ -34,7 +34,7 @@ async function mp(metodo, caminho, corpo, chave) {
 const pixDe = g => ((g.transactions || {}).payments || [])[0] || {}, codigoDe = g => (pixDe(g).payment_method || {}).qr_code, cent = v => Math.round(Number(v) * 100);
 const fila = new Map(), fazendo = new Set(), usos = new Map(); // fila: pagamentos esperando cair
 
-function pedidoBom(p) { return p && /^MSM[A-Z0-9]{5}$/.test(p.cod) && Number.isInteger(p.centavos) && p.centavos >= 500 && p.centavos <= 50000 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email || ''); }
+function pedidoBom(p) { return p && /^MSM[A-Z0-9]{5}$/.test(p.cod) && Number.isInteger(p.centavos) && p.centavos >= 100 && p.centavos <= 50000 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email || ''); }
 async function novoPedido(uid, p) {
   const k = uid + '-' + (p && p.cod); if (fazendo.has(k)) return; fazendo.add(k);
   try {
@@ -66,7 +66,7 @@ async function conferir(id, f) {
     if (g.external_reference !== f.cod || cent(g.total_amount) !== f.centavos || g.total_paid_amount != null && cent(g.total_paid_amount) !== f.centavos || teste && !TESTE) { diz('ATENÇÃO: pagamento não bate', id); fila.delete(id); return banco('DELETE', '/fila/' + id); }
     const [rec, ant, px] = await Promise.all([banco('GET', '/recibos/' + f.uid), banco('GET', '/apoiadores/' + f.uid), banco('GET', '/pix/' + f.uid)]);
     const total = Object.entries(rec || {}).reduce((s, [c, r]) => s + (c === f.cod ? 0 : r.centavos), f.centavos); // as doações somam
-    await banco('PATCH', '', { ['apoiadores/' + f.uid]: { nivel: Math.max(ant ? ant.nivel : 0, total >= AURA ? 2 : 1), nome: f.nome, desde: ant ? ant.desde : HORA }, [`recibos/${f.uid}/${f.cod}`]: { centavos: f.centavos, nome: f.nome, t: HORA }, ['fila/' + id]: null, ...(px && px.cod === f.cod ? { ['pix/' + f.uid]: { cod: f.cod, estado: 'pago', t: HORA } } : {}) });
+    await banco('PATCH', '', { ['apoiadores/' + f.uid]: { nivel: Math.max(ant ? ant.nivel : 0, NIVEIS.filter(n => n * 100 <= total).pop() || 1), nome: f.nome, desde: ant ? ant.desde : HORA }, [`recibos/${f.uid}/${f.cod}`]: { centavos: f.centavos, nome: f.nome, t: HORA }, ['fila/' + id]: null, ...(px && px.cod === f.cod ? { ['pix/' + f.uid]: { cod: f.cod, estado: 'pago', t: HORA } } : {}) });
     fila.delete(id); return diz('LIBERADO', f.cod, (f.centavos / 100).toFixed(2));
   }
   if (['canceled', 'cancelled', 'failed', 'expired', 'refunded', 'charged_back'].includes(g.status) || g.status_detail === 'expired' || agora > f.ate + 2 * 36e5) {

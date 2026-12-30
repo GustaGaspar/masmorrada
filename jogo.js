@@ -500,7 +500,7 @@ function htmlOutro(p, i) {
   const ids = [...p.classes, ...p.racas].map(k => `<span title="${esc(k.nome)}">${mini(k)} <s>${esc(k.nome)}</s></span>`).join('') || (p.super || p.mestico ? '' : '<span class="vazio">sem classe nem raça</span>');
   const n = p.mao.length, nl = Math.min(n, 7);
   const leque = Array.from({ length: nl }, (_, k) => `<i style="--k:${k - (nl - 1) / 2}"></i>`).join('');
-  return `<div class="op-j ${naMira(i) ? 'mira' : ''} ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente || p.caiu ? 'ausente' : ''} ${duplas() ? 'tm' + p.time : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">
+  return `<div class="op-j ${naMira(i) ? 'mira' : ''} ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente || p.caiu ? 'ausente' : ''} ${duplas() ? 'tm' + p.time : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">${Apoio.moldura(p)}
     <div class="selo">${luta ? '⚔️ lutando' : 'vez'}</div>
     <button class="btReac" title="Reagir" onclick="menuReacao(${i},event)">🍅</button>
     <div class="op-fig">${figHTML(p, i)}</div><div class="op-top"><div class="nvg" data-nv="${i}">${p.nivel}<small>nível</small></div>
@@ -1025,7 +1025,7 @@ function htmlBoneco(p) {
   // no PC cabem 2: com mais que isso, o segundo lugar vira uma pilha com +N
   const pil = !Movel.on && ext.length > 2 ? ext.splice(1) : [];
   const exc = k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`);
-  return `<div class="boneco"><div class="palcoH" onclick="${Movel.on ? 'verSkin' : 'verJogador'}(${E.jog.indexOf(p)})" title="Ver seu personagem">${figHTML(p, E.jog.indexOf(p))}<span class="lupaH">🔍</span></div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
+  return `<div class="boneco">${Apoio.moldura(p)}<div class="palcoH" onclick="${Movel.on ? 'verSkin' : 'verJogador'}(${E.jog.indexOf(p)})" title="Ver seu personagem">${figHTML(p, E.jog.indexOf(p))}<span class="lupaH">🔍</span></div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
     ${duas ? '<div class="slot s-m2 duas"><span>duas mãos</span></div>' : slot('s-m2', 'mão', m2)}${slot('s-pes', 'pés', ach('pes'))}${slot('s-mon', 'montaria', ach('montaria'))}${slot('s-cap', 'capanga', ach('capanga'))}
     <div class="extras">${ext.map(k => `<div class="slot cheio">${exc(k)}</div>`).join('') || '<div class="slot"><span>acessório</span></div>'}${pil.length ? `<div class="slot cheio pilhaE n${Math.min(3, pil.length)}" onclick="telaExtras()" title="Ver todos os acessórios">${pil.slice(-3).map(k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'))).join('')}<b class="maisE">+${pil.length}</b></div>` : ''}</div>
     <small class="rotEq">equipado</small></div>`;
@@ -1561,7 +1561,7 @@ function girarCubo(cubo, v) {
 const dadoLonge = d => anim !== 'todas' && d.j !== meu() && !(E.combate && R.emCombate(E, meu()));
 function mostrarDado(d, linha) {
   const el = $('dado'), cubo = $('cubo'), tx = $('dtxt'), p = E.jog[d.j];
-  const longe = dadoLonge(d); el.classList.toggle('longe', longe); const lg = longe ? ' longe' : '';
+  const longe = dadoLonge(d); el.classList.toggle('longe', longe); const lg = (longe ? ' longe' : '') + Apoio.dado(p);
   som('dado'); clearTimeout(mostrarDado.t); clearTimeout(mostrarDado.f);
   el.className = ''; void el.offsetWidth;
   el.className = 'on rolando' + lg; tx.textContent = `${p ? p.nome : ''} rola o dado…`;

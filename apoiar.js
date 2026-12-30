@@ -1,7 +1,7 @@
 // Tela "Apoiar o jogo": doação por Pix. O servidor (servidor/pix.js) cria a cobrança no Mercado Pago e libera quando cai
 (function (G) {
 'use strict';
-const MIN = 500, RAIZ = 'masmorradaApoio/';
+const MIN = 100, RAIZ = 'masmorradaApoio/';
 const real = c => 'R$ ' + (c / 100).toFixed(2).replace('.', ',');
 // ===== QR Code (modo byte, correção M, versões 1 a 16) =====
 const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28], BLO = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10], TOT = [0, 26, 44, 70, 100, 134, 172, 196, 242, 292, 346, 404, 466, 532, 581, 655, 733];
@@ -42,7 +42,7 @@ function qr(txt, mascara) {
 const qrSVG = t => { const M = qr(t), n = M.length; return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR Code do Pix"><path fill="#000" d="${M.map((L, y) => L.map((c, x) => c ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>`; };
 
 // ===== Tela =====
-let px = null, ouvePx = null, carregou = false, pedindo = '', relogio = 0;
+let antesNv = 0, total = 0, valor = 30, px = null, ouvePx = null, carregou = false, pedindo = '', relogio = 0;
 const eu_ = () => ({ nome: localStorage.getItem('masmorrada.nome') || 'Você', sexo: localStorage.getItem('masmorrada.sexo') || 'm' });
 const pinta = h => { clearInterval(relogio); abrir(`<div id="telaAp">${h}</div>`); $('caixa').classList.add('larga'); };
 const VOLTAR = '<button onclick="telaInicio()">← Voltar</button>', dono = () => !!eu && eu.uid === Apoio.DONO;
@@ -56,19 +56,38 @@ async function tela() {
   if (eu) { Apoio.conta(); await ouvir(); }
   if (!$('telaAp') || $('telaOk')) return;
   if (px && px.estado === 'esperando' && px.ate > agoraServ()) return telaPix();
-  const n = Apoio.meuNivel(), ab = aberto(), p = { ...eu_(), previa: true };
+  const n = Apoio.meuNivel(), ab = aberto();
   pinta(`<h3>❤️ Apoiar o jogo</h3>
-  <p class="sub">O Masmorrada é de graça e vai continuar sendo. Se quiser ajudar com uma <b>doação por Pix</b>, você ganha um brinde de agradecimento na hora. <b>Não dá nenhuma vantagem no jogo.</b></p>
-  ${n ? `<p class="apEsp">✔ Você já é apoiador! Tem o selo${n > 1 ? ' e as 4 auras. <button class="mini" onclick="telaConquistas()">Escolher aura</button>' : '. As doações somam: chegando a R$ 10, ganha também as auras.'}</p>` : ''}
-  <div class="apGr"><div class="apOp"><h4>R$ 5</h4><p>Selo de apoiador e nome dourado na mesa.</p><div class="apNome"><span class="nAp">${esc(p.nome)}</span><i class="selAp"></i></div><button class="pri" ${ab ? '' : 'disabled'} onclick="Apoiar.pedir(500)">Doar R$ 5</button></div>
-  <div class="apOp"><h4>R$ 10</h4><p>O selo, o nome dourado e <b>4 auras animadas</b>.</p><div class="apAu">${Object.entries(Apoio.AURAS).map(([k, a]) => `<div>${figHTML({ ...p, visual: k }, 'x')}<small>${a[1]}</small></div>`).join('')}</div><button class="pri" ${ab ? '' : 'disabled'} onclick="Apoiar.pedir(1000)">Doar R$ 10</button></div></div>
-  ${ab ? '<div class="op"><button onclick="Apoiar.outro()">Outro valor</button></div>' : '<p class="motivo">As doações estão fora do ar agora. Tente mais tarde.</p>'}
-  <p class="sub">É preciso entrar com a conta Google, para o brinde ficar guardado nela. O Pix é feito pelo Mercado Pago, que recebe o e-mail dessa conta. Menor de 18 anos: peça a um responsável.</p>
-  <div class="op">${dono() ? '<button onclick="Apoiar.painel()">🔧 Apoiadores</button>' : ''}${VOLTAR}</div>`);
+  <p class="sub">O Masmorrada é de graça e vai continuar sendo. Se quiser ajudar por Pix, <b>você escolhe o valor</b> e ganha na hora todos os brindes até ele. As doações somam. <b>Não dá nenhuma vantagem no jogo.</b></p>
+  <div class="apBox"><div class="apVs">${[5, 10, 20, 30, 50].map(v => `<button data-v="${v}" onclick="Apoiar.mexe(${v})">R$ ${v}</button>`).join('')}<label class="apIn">R$ <input id="apV" type="text" inputmode="decimal" maxlength="6" aria-label="Outro valor" oninput="Apoiar.mexe(this.value,1)"></label></div>
+  <p id="apDiz"></p><button class="pri" id="apVai" onclick="Apoiar.doar()">Doar</button></div>
+  ${ab ? '' : '<p class="motivo">As doações estão fora do ar agora. Tente mais tarde.</p>'}
+  <div class="apBr">${Apoio.BRINDES.map(([m, k, nome]) => `<div class="apC" data-min="${m}" onclick="Apoiar.mexe(Math.max(1,${m}-Apoiar.total/100))"><span class="apP">R$ ${m}</span><div class="apA">${amostra(k)}</div><small>${nome}</small></div>`).join('')}</div>
+  <p class="sub">É preciso entrar com a conta Google, para os brindes ficarem guardados nela. O Pix é feito pelo Mercado Pago, que recebe o e-mail dessa conta. Menor de 18 anos: peça a um responsável.</p>
+  <div class="op">${n >= 10 ? '<button onclick="telaConquistas()">Escolher minha aura</button>' : ''}${dono() ? '<button onclick="Apoiar.painel()">🔧 Apoiadores</button>' : ''}${VOLTAR}</div>`);
+  mexe(valor);
+}
+// desenho de cada brinde na lista
+function amostra(k) {
+  const p = { ...eu_(), previa: true };
+  if (k === 'selo') return '<i class="selAp"></i>'; if (k === 'nome') return `<b class="nAp">${esc(p.nome)}</b>`;
+  if (k === 'dado') return `<i class="dadoM">${pips(5)}</i>`; if (k === 'moldura') return '<span class="molM"><i class="molAp"></i>⚔️ 🛡️</span>';
+  return figHTML({ ...p, visual: k }, 'x') + (k === 'prisma' ? `<b class="nAp nArc">${esc(p.nome)}</b>` : '');
+}
+// a pessoa mexe no valor e a lista acende o que ela vai ganhar
+function mexe(v, campo) {
+  valor = Math.round((typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'))) * 100) / 100 || 0;
+  const n = Apoio.meuNivel(), vai = Math.floor(total / 100 + valor + 1e-6), pode = valor >= 1 && valor <= 500; if (!campo) $('apV').value = String(valor).replace('.', ',');
+  document.querySelectorAll('#telaAp [data-min]').forEach(e => { const m = +e.dataset.min; e.classList.toggle('tem', m <= n); e.classList.toggle('vem', m > n && pode && m <= vai); });
+  document.querySelectorAll('#telaAp [data-v]').forEach(b => b.classList.toggle('on', +b.dataset.v === valor));
+  const g = pode ? Apoio.BRINDES.filter(b => b[0] > n && b[0] <= vai).length : 0, prox = Apoio.BRINDES.find(b => b[0] > Math.max(n, vai));
+  $('apDiz').innerHTML = !pode ? 'Escolha um valor de R$ 1 a R$ 500.' : (g ? `Você ganha <b>${g} brinde${g > 1 ? 's' : ''}</b>.` : n >= Apoio.MAX ? 'Você já tem todos os brindes. Obrigado de coração!' : 'Ajuda o jogo e conta para o próximo brinde.') + (prox ? ` Com mais ${real(prox[0] * 100 - total - Math.round(valor * 100))}: ${prox[2]}.` : '');
+  const b = $('apVai'); b.textContent = pode ? 'Doar ' + real(Math.round(valor * 100)) : 'Doar'; b.disabled = !pode || !aberto();
 }
 // acompanha o meu Pix: o servidor escreve o código e, quando cai, avisa aqui
 function ouvir() {
   if (ouvePx === eu.uid) return Promise.resolve(); ouvePx = eu.uid;
+  db.ref(RAIZ + 'recibos/' + eu.uid).on('value', s => { total = Object.values(s.val() || {}).reduce((t, r) => t + r.centavos, 0); if ($('apVai')) mexe(valor); }, () => { });
   return new Promise(ok => db.ref(RAIZ + 'pix/' + eu.uid).on('value', s => { px = s.val(); Apoio.guarda('apoioPed', px && px.estado === 'esperando' ? '1' : ''); ok(); mudouPix(); }, () => { ouvePx = null; ok(); }));
 }
 const limpa = () => { px = null; db.ref(RAIZ + 'pix/' + eu.uid).remove().catch(() => { }); };
@@ -81,19 +100,15 @@ function mudouPix() {
 }
 const falhou = m => { pedindo = ''; pinta(`<h3>❤️ Doação por Pix</h3><p class="motivo">${m}</p><p class="sub">Nada foi cobrado.</p><div class="op"><button class="pri" onclick="Apoiar.tela()">Voltar</button></div>`); };
 function obrigado() {
-  const n = Apoio.meuNivel();
-  pinta(`<h3 id="telaOk">❤️ Valeu pelo apoio!</h3><p>O Pix caiu e o seu brinde já está na conta.</p><div class="apNome"><span class="nAp">${esc(eu_().nome)}</span><i class="selAp"></i></div><div class="op">${n > 1 ? '<button class="pri" onclick="telaConquistas()">Escolher minha aura</button>' : ''}${VOLTAR}</div>`);
-}
-function outro() {
-  pinta(`<h3>Outro valor</h3><p class="sub">A partir de R$ 5. De R$ 10 para cima, vem com as auras.</p><p>R$ <input id="apV" type="number" inputmode="numeric" min="5" max="500" step="1" value="20" style="width:110px;font-size:22px;text-align:center"></p>
-  <div class="op"><button class="pri" onclick="Apoiar.pedir(Math.round(+$('apV').value)*100)">Continuar</button><button onclick="Apoiar.tela()">Voltar</button></div>`);
+  const n = Apoio.meuNivel(), g = Apoio.novos(antesNv, n);
+  pinta(`<h3 id="telaOk">❤️ Valeu pelo apoio!</h3><p>O Pix caiu${g ? ' e os seus brindes já estão na conta:' : '. Muito obrigado!'}</p>${g ? `<p class="apEsp"><b>${g}</b></p>` : ''}<div class="apNome"><span class="${n >= 50 ? 'nAp nArc' : n >= 5 ? 'nAp' : ''}">${esc(eu_().nome)}</span><i class="selAp"></i></div><div class="op">${n >= 10 ? '<button class="pri" onclick="telaConquistas()">Escolher minha aura</button>' : ''}${VOLTAR}</div>`);
 }
 async function pedir(c) {
-  if (!(c >= MIN && c <= 50000)) return aviso('Escolha um valor entre R$ 5 e R$ 500.');
+  if (!(c >= MIN && c <= 50000)) return aviso('Escolha um valor entre R$ 1 e R$ 500.');
   if (pedindo) return; pedindo = 'abrindo';
   try {
     await garantirLogin(); Apoio.conta(); await ouvir();
-    const cod = 'MSM' + novoCodigo(); pedindo = cod;
+    const cod = 'MSM' + novoCodigo(); pedindo = cod; antesNv = Apoio.meuNivel();
     pinta(`<div id="telaPix"><h3>❤️ Doação por Pix</h3><p class="apVal" style="text-align:center">${real(c)}</p><p class="sub">Criando o seu Pix…</p></div>`);
     await db.ref(RAIZ + 'pedidos/' + eu.uid).set({ cod, nome: limparNome(perfil().nome).slice(0, 14) || 'Jogador', centavos: c, email: eu.email, t: TS() });
     setTimeout(() => { if (pedindo === cod) { db.ref(RAIZ + 'pedidos/' + eu.uid).remove().catch(() => { }); if ($('telaPix')) falhou('O servidor do Pix demorou para responder. Tente de novo em alguns minutos.'); pedindo = ''; } }, 25000);
@@ -122,7 +137,7 @@ async function painel() {
   try { const [b, c] = await Promise.all(['apoiadores', 'recibos'].map(k => db.ref(RAIZ + k).once('value'))); P = { apo: b.val() || {}, rec: c.val() || {} }; } catch (e) { return pinta(`<h3>🔧 Apoiadores</h3><p class="motivo">O banco recusou. As regras novas já foram publicadas?</p><div class="op">${VOLTAR}</div>`); }
   const A = Object.entries(P.apo).sort((a, b) => b[1].desde - a[1].desde), soma = u => Object.values(P.rec[u] || {}).reduce((s, r) => s + r.centavos, 0), total = Object.keys(P.rec).reduce((s, u) => s + soma(u), 0);
   pinta(`<h3>🔧 Apoiadores</h3><p class="sub">Servidor do Pix: <b>${aberto() ? '✔ no ar' : '✖ fora do ar'}</b> · ${A.length} apoiador${A.length === 1 ? '' : 'es'} · recebido <b>${real(total)}</b></p>
-  <div class="apL">${A.map(([u, p]) => `<div><b class="v">${real(soma(u))}</b><span>${esc(p.nome)}<small>${p.nivel > 1 ? 'selo e auras' : 'selo'} · desde ${new Date(p.desde).toLocaleDateString('pt-BR')}</small></span><button class="mini" onclick="Apoiar.tirar('${esc(u)}',this)">Tirar brinde</button></div>`).join('') || '<p class="tag">Ninguém ainda.</p>'}</div>
+  <div class="apL">${A.map(([u, p]) => `<div><b class="v">${real(soma(u))}</b><span>${esc(p.nome)}<small>brindes até R$ ${p.nivel} · desde ${new Date(p.desde).toLocaleDateString('pt-BR')}</small></span><button class="mini" onclick="Apoiar.tirar('${esc(u)}',this)">Tirar brinde</button></div>`).join('') || '<p class="tag">Ninguém ainda.</p>'}</div>
   <div class="op"><button onclick="Apoiar.painel()">🔄 Atualizar</button><button onclick="Apoiar.tela()">Voltar</button></div>`);
 }
 // primeiro toque pergunta, o segundo confirma
@@ -130,5 +145,5 @@ async function tirar(u, b) {
   if (!b.dataset.sim) { b.dataset.sim = 1; b.textContent = 'Tirar mesmo?'; setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sim; b.textContent = 'Tirar brinde'; } }, 3500); return; }
   b.disabled = true; try { await db.ref(RAIZ + 'apoiadores/' + u).remove(); painel(); } catch (e) { aviso('O banco recusou: ' + e.message); painel(); }
 }
-G.Apoiar = { tela, outro, pedir, copiar, desistir, painel, tirar, qr };
+G.Apoiar = { tela, mexe, doar: () => pedir(Math.round(valor * 100)), pedir, copiar, desistir, painel, tirar, qr, get total() { return total; } };
 })(window);

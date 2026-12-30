@@ -8,7 +8,7 @@ function outro(p, i) {
   const c = E.combate, luta = c && R.emCombate(E, i), vez = i === E.vez && !E.fim, n = p.mao.length;
   const ids = [...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : [])].map(k => mini(k)).join('');
   const mal = Object.keys(MARCAS).filter(k => p[k]).map(k => MARCAS[k][0]).join('');
-  return `<div class="mop ${naMira(i) ? 'mira' : ''} ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente || p.caiu ? 'ausente' : ''} ${duplas() ? 'tm' + p.time : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">
+  return `<div class="mop ${naMira(i) ? 'mira' : ''} ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente || p.caiu ? 'ausente' : ''} ${duplas() ? 'tm' + p.time : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">${Apoio.moldura(p)}
     <div class="mopA">${avatarHTML(p)}<b class="nvg" data-nv="${i}">${p.nivel}</b>${luta ? '<i class="mopL">⚔️</i>' : ''}${naMira(i) ? '<i class="mopM">👹</i>' : naCesta(i) ? '<i class="mopM">🧺</i>' : ''}</div>
     <div class="mopT"><b class="${Apoio.cl(p)}">${esc(p.nome)}</b><span class="mopN"><span class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</span><span class="mleque" title="${n} ${n === 1 ? 'carta' : 'cartas'} na mão"><i></i><b>${n}</b></span></span>
       <span class="mopI">${ids}${mal ? `<em>${mal}</em>` : ''}${!E.fim && R.quaseVence(E, i) ? '<em class="quase">⚠️</em>' : ''}${p.ausente ? '<em>💤</em>' : p.caiu ? '<em>📡</em>' : ''}</span></div></div>`;
@@ -25,7 +25,7 @@ function eu(m, ac) {
   // cartas demais: o lugar do botão grande diz quantas faltam doar
   const sobra = p.mao.length - lim, doar = livre && E.vez === m && E.fase === 'caridade' && sobra > 0 ? `<span class="vezDe eu"><span>Toque em <b>${sobra}</b> ${sobra > 1 ? 'cartas' : 'carta'} da mão para doar</span></span>` : '';
   return `<div class="acoes" id="acoes">${vez}${doar}${ac}${troca}${botoesTroca(m)}</div>
-    <div class="meuB" data-solta="jog:${m}" onclick="Movel.heroi()">${avatarHTML(p)}<b class="nvg" data-nv="${m}">${p.nivel}</b>
+    <div class="meuB" data-solta="jog:${m}" onclick="Movel.heroi()">${Apoio.moldura(p)}${avatarHTML(p)}<b class="nvg" data-nv="${m}">${p.nivel}</b>
       <span class="meuT"><b class="${Apoio.cl(p)}">${esc(p.nome)}</b><span class="meuN"><span class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)}</span><span title="Bônus no dado da fuga">🏃 ${f < 0 ? '−' : '+'}${Math.abs(f)}</span><span class="${p.mao.length > lim ? 'mal' : ''}" title="Cartas na mão e o limite">🃏 ${p.mao.length}/${lim}</span></span></span></div>
     <div class="meuId">${duplaHTML(p)}${minhas.map(([q, k]) => `<button class="chip cl" title="${esc(k.nome)}" onclick="menuIdentidade('${q}','${k.id}')">${mini(k)}</button>`).join('')}${marcasHTML(p)}</div>
     <div class="trocasV">${htmlTrocas(m)}</div>`;

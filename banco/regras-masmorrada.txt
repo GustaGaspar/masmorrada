@@ -211,7 +211,7 @@
         ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
       },
       "centavos": {
-        ".validate": "newData.isNumber() && newData.val() >= 500 && newData.val() <= 50000 && newData.val() % 1 === 0"
+        ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 50000 && newData.val() % 1 === 0"
       },
       "email": {
         ".validate": "newData.val() === auth.token.email"
@@ -240,7 +240,7 @@
       ".write": "(auth != null && auth.uid === 'servidor-apoio') || (auth != null && auth.uid === 'nKQp8Hh0AThsFzpDE86p32W2xUG2' && !newData.exists())",
       ".validate": "newData.hasChildren(['nivel', 'nome', 'desde'])",
       "nivel": {
-        ".validate": "newData.val() === 1 || newData.val() === 2"
+        ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50 && newData.val() % 1 === 0"
       },
       "nome": {
         ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
@@ -256,11 +256,12 @@
   "recibos": {
     ".read": "auth != null && (auth.uid === 'servidor-apoio' || auth.uid === 'nKQp8Hh0AThsFzpDE86p32W2xUG2')",
     "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
       "$cod": {
         ".write": "auth != null && auth.uid === 'servidor-apoio'",
         ".validate": "newData.hasChildren(['centavos', 'nome', 't'])",
         "centavos": {
-          ".validate": "newData.isNumber() && newData.val() >= 500 && newData.val() <= 50000 && newData.val() % 1 === 0"
+          ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 50000 && newData.val() % 1 === 0"
         },
         "nome": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
