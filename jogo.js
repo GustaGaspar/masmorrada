@@ -1015,19 +1015,19 @@ function desenharEu(m) {
   set($('leque'), htmlLeque(m, p));
   if (Movel.on) Movel.refazer();
 }
-// itens que não têm lugar fixo no boneco
-const extrasDe = p => { const maos = p.equip.filter(k => k.slot === 'mao' && !k.jeitinho); return [...p.equip.filter(k => !k.slot || k.jeitinho || k.slot === 'montaria' || k.slot === 'capanga'), ...maos.slice(maos[0] && maos[0].maos === 2 ? 1 : 2)]; };
+// acessórios, itens com Jeitinho e armas além das duas mãos
+const extrasDe = p => { const maos = p.equip.filter(k => k.slot === 'mao' && !k.jeitinho); return [...p.equip.filter(k => !k.slot || k.jeitinho), ...maos.slice(maos[0] && maos[0].maos === 2 ? 1 : 2)]; };
 function htmlBoneco(p) {
   const slot = (cl, rot, k) => `<div class="slot ${cl} ${k ? 'cheio' : ''}">${k ? cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`) : `<span>${rot}</span>`}</div>`;
   // item com Jeitinho não ocupa lugar: vai para os extras
   const eq = p.equip.filter(k => !k.jeitinho), ach = s => eq.find(k => k.slot === s), maos = eq.filter(k => k.slot === 'mao'), ext = extrasDe(p);
   const m1 = maos[0], duas = m1 && m1.maos === 2, m2 = duas ? null : maos[1];
-  // no PC cabem 3: com mais que isso, o terceiro lugar vira uma pilha com +N
-  const pil = !Movel.on && ext.length > 3 ? ext.splice(2) : [];
+  // no PC cabem 2: com mais que isso, o segundo lugar vira uma pilha com +N
+  const pil = !Movel.on && ext.length > 2 ? ext.splice(1) : [];
   const exc = k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`);
   return `<div class="boneco"><div class="palcoH" onclick="${Movel.on ? 'verSkin' : 'verJogador'}(${E.jog.indexOf(p)})" title="Ver seu personagem">${figHTML(p, E.jog.indexOf(p))}<span class="lupaH">🔍</span></div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
-    ${duas ? '<div class="slot s-m2 duas"><span>duas mãos</span></div>' : slot('s-m2', 'mão', m2)}${slot('s-pes', 'pés', ach('pes'))}
-    <div class="extras">${ext.map(k => `<div class="slot cheio">${exc(k)}</div>`).join('') || '<div class="slot"><span>extras</span></div>'}${pil.length ? `<div class="slot cheio pilhaE n${Math.min(3, pil.length)}" onclick="telaExtras()" title="Ver todos os itens extras">${pil.slice(-3).map(k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'))).join('')}<b class="maisE">+${pil.length}</b></div>` : ''}</div>
+    ${duas ? '<div class="slot s-m2 duas"><span>duas mãos</span></div>' : slot('s-m2', 'mão', m2)}${slot('s-pes', 'pés', ach('pes'))}${slot('s-mon', 'montaria', ach('montaria'))}${slot('s-cap', 'capanga', ach('capanga'))}
+    <div class="extras">${ext.map(k => `<div class="slot cheio">${exc(k)}</div>`).join('') || '<div class="slot"><span>acessório</span></div>'}${pil.length ? `<div class="slot cheio pilhaE n${Math.min(3, pil.length)}" onclick="telaExtras()" title="Ver todos os acessórios">${pil.slice(-3).map(k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'))).join('')}<b class="maisE">+${pil.length}</b></div>` : ''}</div>
     <small class="rotEq">equipado</small></div>`;
 }
 // leque: posições calculadas pela largura da área
@@ -1955,7 +1955,7 @@ function menuRoubo(id) {
 }
 function telaExtras() {
   const p = E.jog[meu()], L = extrasDe(p); if (!L.length) return;
-  abrir(`<h3>🎒 Itens extras (${L.length})</h3><p class="sub">Todos estão equipados. Toque num item para ver, tirar ou trocar.</p><div class="grade">${L.map(k => cartaHTML(k, 'p clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`)).join('')}</div><div class="op"><button onclick="fechar()">Fechar</button></div>`);
+  abrir(`<h3>🎒 Acessórios e outros (${L.length})</h3><p class="sub">Todos estão equipados. Toque num item para ver, tirar ou trocar.</p><div class="grade">${L.map(k => cartaHTML(k, 'p clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`)).join('')}</div><div class="op"><button onclick="fechar()">Fechar</button></div>`);
 }
 function menuEquip(id) {
   const p = E.jog[meu()], k = p.equip.find(x => x.id === id); if (!k) return;
