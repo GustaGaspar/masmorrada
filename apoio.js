@@ -26,6 +26,9 @@ function por() {
     const h = f.offsetHeight; if (!h) return;
     const r = f.getBoundingClientRect(), q = pai.getBoundingClientRect(), z = q.width / pai.offsetWidth || 1, a = r.height / z * 1.25, l = a * 250 / 300;
     el.style.cssText = `width:${l.toFixed(1)}px;height:${a.toFixed(1)}px;left:${((r.left + r.width / 2 - q.left) / z - pai.clientLeft - l / 2).toFixed(1)}px;top:${((r.bottom - q.top) / z - pai.clientTop - a * .985).toFixed(1)}px`;
+    // a aura não passa da borda do quadro onde o herói está
+    const Q = el.closest('.boneco,.op-j,.conq,.apC,.perfilJ,#caixa');
+    if (Q) { const b = Q.getBoundingClientRect(), e = el.getBoundingClientRect(), m = 2 * z, c = v => Math.max(0, v / z).toFixed(1) + 'px'; el.style.clipPath = `inset(${c(b.top + m - e.top)} ${c(e.right - b.right + m)} ${c(e.bottom - b.bottom + m)} ${c(b.left + m - e.left)} round 8px)`; }
     el.classList.toggle('gr', a * (devicePixelRatio || 1) > 340 && (!Movel.on || !!el.closest('.skinG'))); el.classList.add('on');
   });
   if (!rodando && document.querySelector('.apo')) { rodando = true; requestAnimationFrame(anda); }
