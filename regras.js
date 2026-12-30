@@ -922,7 +922,7 @@ function aplicar(E, a, agora) {
   if (!r && E.trocas && E.trocas.length) E.trocas = E.trocas.filter(t => itensDe(E.jog[t.de], t.dou) && itensDe(E.jog[t.para], t.quero));
   if (E.fim) delete E.perdas;
   // mudou a força de quem luta na última chance: os outros podem reagir de novo
-  if (!r && c0 && E.combate === c0 && c0.janela && ['vender', 'abandonar', 'propor', 'aceitarTroca', 'jogar'].includes(a.t) && saldo(E) !== s0) c0.janela = null;
+  if (!r && c0 && E.combate === c0 && c0.janela && ['vender', 'abandonar', 'propor', 'aceitarTroca', 'jogar', 'equipar'].includes(a.t) && saldo(E) !== s0) c0.janela = null;
   // a luta piorou: quem disse que não ajudava pode responder de novo
   if (!r && c0 && E.combate === c0 && saldo(E) < s0) { c0.voto = {}; c0.contras = {}; }
   // caridade: se a mão já cabe, passa a vez
@@ -1066,17 +1066,19 @@ function aplicar0(E, a, agora) {
         log(E, para == null ? `👁️ ${p.nome} mostrou a carta ${x.nome} para todos.` : `👁️ ${p.nome} mostrou uma carta só para ${E.jog[para].nome}.`); return '';
       }
       case 'equipar': {
-        if (emCombate(E, j)) return 'não dá para trocar de item no meio da luta';
+        if (fugindo(E, j)) return 'a luta já virou fuga';
         const x = p.mao.find(k => k.id === a.id); if (!x) return 'carta não está na mão';
         // a.tira: itens vestidos que voltam para a mão para este caber
         const sai = listaIds(a.tira).map(id => p.equip.find(k => k.id === id)); if (sai.some(k => !k)) return 'esse item não está mais equipado';
         const err = podeEquipar({ ...p, equip: p.equip.filter(k => !sai.includes(k)) }, x); if (err) return err;
+        // na luta só sai o que ocupa o lugar do novo: ninguém esconde item do castigo
+        if (emCombate(E, j) && sai.some(s => !podeEquipar({ ...p, equip: p.equip.filter(k => k === s || !sai.includes(k)) }, x))) return 'na luta só sai o item que ocupa o lugar do novo';
         sai.forEach(k => { tirar(p.equip, k.id); p.mao.push(k); if (k.bonus > x.bonus) k.guardou = j; });
         p.mao.forEach(k => { if (k.slot === x.slot && k.bonus <= x.bonus) delete k.guardou; });
         tirar(p.mao, x.id); delete x.guardou; p.equip.push(x); log(E, `${p.nome} equipou ${x.nome}${sai.length ? ` e guardou ${nomesDe(sai)}` : ''}.`); return '';
       }
       case 'desequipar': {
-        if (emCombate(E, j)) return 'não dá para trocar de item no meio da luta';
+        if (emCombate(E, j)) return fugindo(E, j) ? 'a luta já virou fuga' : 'na luta não dá para só tirar: troque por outro item';
         const x = p.equip.find(k => k.id === a.id); if (!x) return 'item não está equipado';
         // a.volta: desfazer uma troca, o que tinha saído volta para o corpo
         const eq = p.equip.filter(k => k !== x), volta = listaIds(a.volta).map(id => p.mao.find(k => k.id === id));
@@ -1381,6 +1383,7 @@ function aplicar0(E, a, agora) {
         if (x.ef === 'jeitinho') {
           const it = acharItem(p, a.item); if (!it) return 'escolha um item seu';
           if (it.jeitinho) return 'esse item já tem um Jeitinho';
+          if (fugindo(E, j) && p.mao.includes(it)) return 'a luta já virou fuga';
           usar(); it.jeitinho = x;
           const novo = !!tirar(p.mao, it.id); if (novo) p.equip.push(it);
           log(E, `🤞 ${p.nome} deu um jeitinho e ${novo ? 'equipou' : 'liberou'} ${it.nome}.`);
@@ -1559,6 +1562,16 @@ function trocaNaLuta(E, j) {
   }
   return null;
 }
+// item da mão que mais ajuda o bot na luta: se não der para vencer, só veste o que não piora a fuga
+function equipaNaLuta(E, j) {
+  const p = E.jog[j], eq = p.equip; let melhor = null, nota = saldo(E);
+  for (const k of p.mao.filter(k => k.tipo === 'item' && reqOk(p, k))) for (const sai of podeEquipar(p, k) ? trocasPara(p, k) : [[]]) {
+    p.equip = [...eq.filter(i => !sai.includes(i)), k]; const s = saldo(E); p.equip = eq;
+    if (s <= nota || s <= 0 && soma(sai, i => i.fugaB) > k.fugaB) continue;
+    nota = s; melhor = { t: 'equipar', j, id: k.id, ...(sai.length ? { tira: sai.map(i => i.id) } : {}) };
+  }
+  return melhor;
+}
 // saldo > 0: os heróis vencem agora
 function saldo(E) { const c = E.combate; return forcaHerois(E) - forcaMonstros(E) + (participantes(c).some(j => temCl(E.jog[j], 'barbaro')) ? 1 : 0); }
 function comAjudante(E, j, f) { const L = ajudantes(E.combate); L.push(j); try { return f(); } finally { L.pop(); } }
@@ -1658,8 +1671,8 @@ function trocasPara(p, k) {
   return r.filter(a => !r.some(b => b !== a && b.length < a.length && b.every(i => a.includes(i)))).sort((a, b) => soma(a, utilItem) - soma(b, utilItem));
 }
 // item que mais ganha força com o Jeitinho: um da mão que não cabe ou um parado na mesa
-function alvoJeitinho(p, naLuta) {
-  return [...p.mao.filter(k => k.tipo === 'item' && !k.jeitinho && (naLuta || podeEquipar(p, k))), ...p.equip.filter(k => !reqOk(p, k))].sort((a, b) => utilItem(b) - utilItem(a))[0];
+function alvoJeitinho(p) {
+  return [...p.mao.filter(k => k.tipo === 'item' && !k.jeitinho && podeEquipar(p, k)), ...p.equip.filter(k => !reqOk(p, k))].sort((a, b) => utilItem(b) - utilItem(a))[0];
 }
 // quanto a força de p sobe se ele equipar k (trocando o que precisar sair)
 function ganhoItem(p, k) {
@@ -1749,6 +1762,7 @@ function botAliado(E, j, agora) {
   if (c.fuga || c.maldades > 0) return null;
   if (c.janela) return dentro || c.janela.ok[j] ? null : { t: 'ok', j };
   const s = saldo(E); if (s > 0) return null;
+  const veste = dentro && equipaNaLuta(E, j); if (veste) return veste;
   const falta = 1 - s, livre = temVaga(E);
   const bots = E.jog.map((x, i) => i).filter(i => E.jog[i].bot && i !== q && aliados(E, i, q));
   const proprio = E.jog[q].bot ? arsenal(E, q).total : 0, reservas = soma(bots, i => arsenal(E, i).total);
@@ -1808,13 +1822,13 @@ function botLutando(E, agora) {
     if (lutaDecisiva(E) && !c.chefe && s < 4 && usos.length) return { t: 'jogar', j: q, id: usos[0].id, lado: 'her' };
     return { t: 'lutar', j: q };
   }
-  const falta = 1 - s;
+  const falta = 1 - s, veste = equipaNaLuta(E, q); if (veste) return veste;
   // vários monstros: tirar um resolve?
   if (mons.length > 1) for (const k of p.mao) if (k.ef === 'lampada' || k.ef === 'polimorfo') {
     const i = mons.map((m, i) => i).filter(i => forcaMonstro(E, mons[i]) >= falta).sort((a, b) => forcaMonstro(E, mons[a]) - forcaMonstro(E, mons[b]))[0];
     if (i != null) return { t: 'jogar', j: q, id: k.id, alvo: i };
   }
-  const jt = !p.espelho && p.mao.find(k => k.ef === 'jeitinho'), itj = jt && alvoJeitinho(p, true);
+  const jt = !p.espelho && p.mao.find(k => k.ef === 'jeitinho'), itj = jt && alvoJeitinho(p);
   if (itj && itj.bonus >= falta) return { t: 'jogar', j: q, id: jt.id, item: itj.id };
   const A = arsenal(E, q);
   if (A.total >= falta) { const a = usarArsenal(E, q, A, falta); if (a) return a; }

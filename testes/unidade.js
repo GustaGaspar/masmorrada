@@ -161,7 +161,7 @@ function virar(E, j, tipo, chave) { // tira a carta do baralho e põe no jogador
   ok(R.aplicar(E, { t: 'jogar', j: 0, id: A.mao.find(k => k.cl === 'ladino').id }, 0) === '' && R.temCl(A, 'ladino'), 'assume outra classe na luta');
   B = E.jog[1]; B.equip = [it(4, 100, 1)]; A.mao.push(it(5, 100));
   ok(R.aplicar(E, { t: 'propor', j: 0, alvo: 1, dou: ['vq5'], quero: ['vq4'] }, 0) === '' && R.aplicar(E, { t: 'aceitarTroca', j: 1, id: E.trocas[0].id }, 0) === '' && A.mao.some(k => k.id === 'vq4'), 'troca no meio da luta');
-  ok(R.aplicar(E, { t: 'equipar', j: 0, id: 'vq4' }, 0) !== '', 'vestir item na luta continua proibido');
+  ok(R.aplicar(E, { t: 'equipar', j: 0, id: 'vq4' }, 0) === '' && A.equip.some(k => k.id === 'vq4'), 'veste na luta o item que ganhou na troca');
   // na fuga nada disso vale
   A.mao.push(it(6, 1000), cl('barbaro')); R.aplicar(E, { t: 'propor', j: 1, alvo: 0, dou: ['vq5'], presente: true }, 0);
   E.combate.fuga = { ordem: [0], k: 0, feito: [], pend: { mid: E.combate.monstros[0].carta.id, d: 1 } };
@@ -957,6 +957,59 @@ for (const paga of ['item', 'masmorra']) {
   ok(copia.dado.v === 5 && E.dados.length === 1, 'a cópia não gasta o dado da aula');
   R.aplicar(E, { t: 'fugir', j: 0 }, 0);
   ok(E.dado.v === 5 && !E.dados.length && !E.combate, 'dado combinado da aula');
+}
+// equipar no meio da luta
+{
+  const it = (id, slot, bonus, x) => ({ id, nome: 'I' + id, tipo: 'item', slot, maos: 0, bonus, fugaB: 0, valor: 100, ...x });
+  const arma = (modo, nivel = 5, n = 3) => {
+    const E = R.novoEstado(Array.from({ length: modo === 'duplas' ? 4 : n }, (_, i) => ({ nome: 'J' + i })), { modo }); E.masm = null; E.vez = 0; E.fase = 'inicio';
+    E.jog.forEach(p => { p.mao = []; p.equip = []; p.classes = []; p.racas = []; p.nivel = 1; });
+    const k = pegar(E, k => k.tipo === 'monstro' && !R.reacoes(k).length && !k.regra && !k.poupa && !k.mal.morte && !k.apaga); k.nivel = nivel; E.portas.unshift(k);
+    R.aplicar(E, { t: 'porta', j: 0 }, 0); if (E.combate) E.combate.maldades = 0; return E;
+  };
+  const faz = (E, j, a) => R.aplicar(E, { j, ...a }, 1000), tem = p => p.equip.map(k => k.id).sort().join();
+  for (const modo of [undefined, 'duplas', 'coop']) {
+    const E = arma(modo, 20), A = E.jog[0], h = R.forcaHerois(E), m = String(modo); A.mao = [it('a', 'pes', 3)];
+    ok(E.combate && faz(E, 0, { t: 'equipar', id: 'a' }) === '' && R.forcaHerois(E) === h + 3 && !A.mao.length, 'veste na luta e a força muda na hora: ' + m);
+    ok(faz(E, 0, { t: 'desequipar', id: 'a' }) !== '' && tem(A) === 'a', 'só tirar continua proibido: ' + m);
+    const p = E.jog[1]; p.mao = [it('z', 'pes', 1)]; ok(faz(E, 1, { t: 'equipar', id: 'z' }) === '' && faz(E, 1, { t: 'desequipar', id: 'z' }) === '', 'quem está fora veste e tira: ' + m);
+  }
+  // troca: só sai o que ocupa o lugar
+  let E = arma(undefined, 20), A = E.jog[0]; A.equip = [it('a', 'pes', 3), it('b', 'cabeca', 4), it('m1', 'mao', 1, { maos: 1 }), it('m2', 'mao', 1, { maos: 1 })]; A.mao = [it('c', 'pes', 1), it('d', 'mao', 5, { maos: 2 }), it('g', null, 0)];
+  ok(faz(E, 0, { t: 'equipar', id: 'c', tira: ['a', 'b'] }) !== '' && faz(E, 0, { t: 'equipar', id: 'g', tira: ['b'] }) !== '' && tem(A) === 'a,b,m1,m2' && A.mao.length === 3, 'não esconde item junto com a troca');
+  ok(faz(E, 0, { t: 'equipar', id: 'c' }) !== '' && faz(E, 0, { t: 'equipar', id: 'c', tira: ['a'] }) === '' && tem(A) === 'b,c,m1,m2' && A.mao.some(k => k.id === 'a'), 'troca na luta');
+  ok(faz(E, 0, { t: 'desequipar', id: 'c', volta: ['a'] }) !== '' && tem(A) === 'b,c,m1,m2', 'desfazer não vale na luta');
+  ok(faz(E, 0, { t: 'equipar', id: 'd', tira: ['m1', 'm2'] }) === '' && tem(A) === 'b,c,d', 'duas mãos no lugar de duas armas');
+  // fuga
+  A.mao.push({ id: 'jj', tipo: 'especial', ef: 'jeitinho', nome: 'Jeitinho', e: '' }); E.combate.fuga = { ordem: [0], k: 0, feito: [], pend: { mid: E.combate.monstros[0].carta.id, d: 1 } };
+  ok(/fuga/.test(faz(E, 0, { t: 'equipar', id: 'a', tira: ['c'] })) && /fuga/.test(faz(E, 0, { t: 'desequipar', id: 'c' })) && /fuga/.test(faz(E, 0, { t: 'jogar', id: 'jj', item: 'a' })) && tem(A) === 'b,c,d', 'fugindo não veste nem com Jeitinho');
+  E.jog[1].mao = [it('z', 'pes', 1)]; ok(faz(E, 1, { t: 'equipar', id: 'z' }) === '', 'fuga dos outros não impede');
+  // última chance
+  const janela = eq => { E = arma(undefined, 5); A = E.jog[0]; A.equip = [it('f', 'pes', 6), ...eq]; ok(faz(E, 0, { t: 'lutar' }) === '' && !!E.combate.janela, 'abriu a última chance'); };
+  janela([]); A.mao = [it('h', 'cabeca', 2)]; ok(faz(E, 0, { t: 'equipar', id: 'h' }) === '' && !E.combate.janela && R.vence(E) && faz(E, 0, { t: 'lutar' }) === '', 'força mudou: os outros podem reagir de novo');
+  janela([]); A.mao = [it('n', 'cabeca', 0)]; ok(faz(E, 0, { t: 'equipar', id: 'n' }) === '' && !!E.combate.janela, 'item sem força não mexe na última chance');
+  janela([]); A.mao = [it('r', 'pes', 1)]; E.combate.voto = { 1: 1 }; ok(faz(E, 0, { t: 'equipar', id: 'r', tira: ['f'] }) === '' && !E.combate.janela && !R.vence(E) && faz(E, 0, { t: 'lutar' }) !== '' && !E.combate.voto[1], 'troca ruim: volta para a luta e todos respondem de novo');
+  janela([]); A.espelho = true; A.nivel = 7; A.mao = [it('h', 'cabeca', 2)]; ok(faz(E, 0, { t: 'equipar', id: 'h' }) === '' && !!E.combate.janela && R.forcaJog(E, 0) === 7, 'Espelho: veste mas não conta');
+  // clone dobra o item novo
+  E = arma(undefined, 20); A = E.jog[0]; E.combate.dobro[0] = 1; A.mao = [it('h', 'cabeca', 2)]; ok(faz(E, 0, { t: 'equipar', id: 'h' }) === '' && R.forcaJog(E, 0) === 6, 'clone dobra o item novo');
+  // dois monstros
+  E = arma(undefined, 5); A = E.jog[0]; const seg = pegar(E, k => k.tipo === 'monstro' && !R.reacoes(k).length && !k.regra); seg.nivel = 3; E.combate.monstros.push({ carta: seg, ref: [] }); A.mao = [it('h', 'cabeca', 8)];
+  ok(faz(E, 0, { t: 'equipar', id: 'h' }) === '' && R.vence(E) && faz(E, 0, { t: 'lutar' }) === '', 'dois monstros: vale contra a soma');
+  // oferta pendente cai quando a força muda; ajudante também veste
+  E = arma(undefined, 20); A = E.jog[0]; A.mao = [it('h', 'cabeca', 2)]; faz(E, 1, { t: 'ajuda', pede: 1 }); faz(E, 2, { t: 'semAjuda' }); ok(E.combate.ofertas[1] === 1 && faz(E, 0, { t: 'equipar', id: 'h' }) === '' && E.combate.ofertas[1] == null, 'oferta expira');
+  faz(E, 1, { t: 'ajuda', pede: 1 }); ok(faz(E, 0, { t: 'aceitar', de: 1 }) === '', 'aceitou'); const h0 = R.forcaHerois(E); E.jog[1].mao = [it('y', 'pes', 4)];
+  ok(faz(E, 1, { t: 'equipar', id: 'y' }) === '' && R.forcaHerois(E) === h0 + 4 && faz(E, 1, { t: 'desequipar', id: 'y' }) !== '' && E.combate.acordo[1].pede === 1, 'ajudante veste e o combinado continua');
+  E.perdas = [{ n0: 1, j: 0, q: 'melhor', n: 1 }]; E.jog[1].mao = [it('w', 'cabeca', 4)]; ok(faz(E, 1, { t: 'equipar', id: 'w' }) !== '', 'com perda pendente ninguém veste'); delete E.perdas;
+  // Chefão: a turma toda está na luta
+  E = R.novoEstado([{ nome: 'A' }, { nome: 'B' }], { modo: 'coop' }); E.chefeAberto = true; E.chefeEm = 0; E.turnos = 5; E.vez = 0; E.fase = 'inicio'; E.masm = null; E.jog.forEach(p => { p.mao = []; p.equip = []; p.classes = []; p.racas = []; });
+  ok(faz(E, 0, { t: 'porta', chefe: true }) === '' && E.combate.chefe, 'porta do Chefão'); const hc = R.forcaHerois(E), tx = E.combate.taxa; E.jog[1].mao = [it('q', 'pes', 3)];
+  ok(faz(E, 1, { t: 'equipar', id: 'q' }) === '' && R.forcaHerois(E) === hc + (tx ? 0 : 3), 'Chefão: veste na luta');
+  // bots: vestem o que vence; não pioram; não repetem
+  const bot = (eq, mao, nivel) => { E = arma(undefined, nivel); A = E.jog[0]; E.jog.forEach(p => { p.bot = true; }); A.equip = eq; A.mao = mao; E.combate.voto = { 1: 1, 2: 1 }; };
+  bot([it('a', 'pes', 1)], [it('b', 'pes', 6), it('c', 'cabeca', 1)], 5); let x = R.botAgir(E, 60000);
+  ok(x.t === 'equipar' && x.id === 'b' && x.tira[0] === 'a' && R.aplicar(E, x, 60000) === '' && R.botAgir(E, 60000).t === 'lutar', 'bot troca de item e vence');
+  bot([it('a', 'pes', 3, { fugaB: 2 })], [it('b', 'pes', 4), it('c', 'cabeca', 1), it('d', 'cabeca', 2)], 20); const v = []; for (let i = 0; i < 10; i++) { x = R.botAgir(E, 60000); if (!x || x.t !== 'equipar') break; v.push(x.id); R.aplicar(E, x, 60000); }
+  ok(v.join() === 'd', 'bot perdendo veste o que ajuda, não piora a fuga e não fica trocando: ' + v);
 }
 
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');

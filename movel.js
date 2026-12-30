@@ -109,10 +109,11 @@ function jogadas(m, k) {
   switch (k.tipo) {
     case 'item': {
       const nao = R.podeEquipar(p, k), jt = !k.jeitinho && p.mao.find(x => x.ef === 'jeitinho');
-      if (!part && !nao) return por('✔ Equipar', 'pri', { t: 'equipar', id });
-      if (!part && R.trocasPara(p, k).length) return por('🔄 Equipar', 'pri', () => { largar(); telaTrocaItem(id); });
+      if (R.fugindo(E, m)) return no('A luta já virou fuga.');
+      if (!nao) return por('✔ Equipar', 'pri', { t: 'equipar', id });
+      if (R.trocasPara(p, k).length) return por('🔄 Equipar', 'pri', () => { largar(); telaTrocaItem(id); });
       if (jt) por('🤞 Equipar com Jeitinho', 'pri', { t: 'jogar', id: jt.id, item: id });
-      return no(part ? 'Não dá para trocar de item no meio da luta.' : frase(nao));
+      return no(frase(nao));
     }
     case 'classe': case 'raca': {
       const cl = k.tipo === 'classe', L = cl ? p.classes : p.racas;
@@ -137,7 +138,7 @@ function jogadas(m, k) {
     case 'reforco': if (!c) return no('Só serve durante um combate.');
       c.monstros.forEach((x, i) => por(sn(k.bonus) + ' em ' + nomeC(x.carta), k.bonus < 0 ? 'pri' : 'perigo', { t: 'jogar', id, alvo: i, mid: x.carta.id })); return r;
     case 'especial':
-      if (k.ef === 'jeitinho') return [...p.mao, ...p.equip].some(x => x.tipo === 'item' && !x.jeitinho) ? por('🤞 Escolher o item…', 'pri', menu(k)) : no('Você não tem item para prender o Jeitinho.');
+      if (k.ef === 'jeitinho') return [...(R.fugindo(E, m) ? [] : p.mao), ...p.equip].some(x => x.tipo === 'item' && !x.jeitinho) ? por('🤞 Escolher o item…', 'pri', menu(k)) : no('Você não tem item para prender o Jeitinho.');
       if (k.ef === 'super' || k.ef === 'mestico') { if (R.fugindo(E, m)) return no('A luta já virou fuga.'); if (p[k.ef]) return no('Você já tem essa carta na mesa.'); }
       return por('Jogar', 'pri', { t: 'jogar', id });
     case 'uso':
