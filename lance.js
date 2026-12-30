@@ -97,6 +97,7 @@ function descerCarta(x, T, m) {
 }
 function reacaoLuta(x, T) {
   const alvo = alvoLance(x); if (!E || !E.combate || !alvo) return;
+  LutaViva.lance(x);
   const furia = x.tom === 'furia', mon = x.lado === 'mon', r = alvo.getBoundingClientRect(), umSo = !mon && x.j != null && document.querySelector(`#arena .heroi[data-k="her${x.j}"]`), ru = umSo ? umSo.getBoundingClientRect() : r;
   // o som da própria carta, depois a reação; quem atrapalha de fora ganha o som de traição
   const sc = Sabor.somCarta(x.k), trai = !x.mal && mon === furia && !R.participantes(E.combate).includes(x.i);
@@ -111,7 +112,7 @@ function reacaoLuta(x, T) {
   Object.assign(el.style, { left: ru.left + 'px', top: ru.top + 'px', width: ru.width + 'px', height: ru.height + 'px' }); el.style.setProperty('--cor', furia ? (mon ? '#ff5a1c' : '#ffc53a') : '#7fb4ff');
   el.innerHTML = `<div class="lrLuz"></div>${furia ? '<div class="lrRaios"></div>' : ''}<div class="cPart"></div><i class="lrOnda"></i>`; $('fx').appendChild(el);
   const av = document.createElement('b'); av.className = `lrTxt ${x.tom} ${mon ? 'mon' : 'her'}`; av.innerHTML = x.txt; av.style.maxWidth = Math.max(170, ru.width + 16) + 'px'; $('fx').appendChild(av);
-  const lt = Math.min(innerWidth - av.offsetWidth - 6, Math.max(6, ru.left + ru.width / 2 - av.offsetWidth / 2)); Object.assign(av.style, { left: lt + 'px', top: ru.top + ru.height * .1 + 'px' });
+  const lt = Math.min(innerWidth - av.offsetWidth - 6, Math.max(6, ru.left + ru.width / 2 - av.offsetWidth / 2)); Object.assign(av.style, { left: lt + 'px', top: ru.top + ru.height * (mon ? .1 : .6) + 'px' });
   const q = s => el.querySelector(s), an = (e, kf, d, o) => e && e.animate(kf, { duration: d, fill: 'both', easing: 'ease-out', ...o });
   an(q('.lrOnda'), [{ transform: 'translate(-50%,-50%) scale(.1)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], 520);
   an(q('.lrLuz'), furia ? [{ opacity: 0 }, { opacity: .9, offset: .1 }, { opacity: .45, offset: .3 }, { opacity: .8, offset: .5 }, { opacity: .4, offset: .7 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: .9, offset: .25 }, { opacity: .8, offset: .7 }, { opacity: 0 }], T);
@@ -121,7 +122,7 @@ function reacaoLuta(x, T) {
   setTimeout(() => el.remove(), T * 1.4);
   // o personagem: cresce e bufa de raiva, ou murcha e cambaleia
   const figs = mon ? (x.mid ? [alvo] : [...document.querySelectorAll('#arena .mon .quadro')]).map(e => e.querySelector('.qm')) : [...(umSo || alvo).querySelectorAll('.fig')];
-  const brilho = mon ? 'rgba(255,70,20,.95)' : 'rgba(255,190,50,.95)', S = (s, a = 0, y = 0) => `translateY(${y}%) rotate(${a}deg) scale(${s})`;
+  const brilho = mon ? 'rgba(255,70,20,.95)' : 'rgba(255,190,50,.95)', S = (s, a = 0, y = 0) => mon ? `translateY(${y}%) rotate(${a}deg) scale(${s})` : `rotate(${a}deg) scale(${s > 1 ? 1 + (s - 1) * .2 : s})`;
   figs.forEach(g => {
     if (!g) return;
     if (furia) { const F = b => `brightness(${b}) saturate(1.5) drop-shadow(0 0 12px ${brilho})`; g.animate([{ transform: S(1), filter: 'none' }, { transform: S(.94, 0, 2), filter: F(1), offset: .08 }, { transform: S(1.15, -3, -3), filter: F(1.45), offset: .22 }, ...[.3, .38, .46, .54, .62].map((o, i) => ({ transform: S(1.13, i % 2 ? -2.4 : 2.4, -2), filter: F(i % 2 ? 1.35 : 1.1), offset: o })), { transform: S(1.1, 0, -1), filter: F(1.15), offset: .78 }, { transform: S(1), filter: 'none' }], { duration: T, easing: 'ease-in-out' }); }

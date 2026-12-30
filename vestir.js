@@ -8,15 +8,15 @@ const Vestir = (() => {
     'feiticeiro-humano-f': [-30, 31, 90, -22, 26, 78.5, 77], 'feiticeiro-elfo-f': [-25, 28, 92.5, -21, 24, 80.5, 79], 'feiticeiro-anao-f': [-40, 42, 84, -34, 38, 68.5, 67], 'feiticeiro-gnomo-f': [-46, 46, 86.5, -30, 30, 71.5, 70],
     'ladino-humano-m': [-42, 34, 89.5, -26, 30, 72.5, 73], 'ladino-elfo-m': [-36, 24, 92, -24, 22, 76.5, 77], 'ladino-anao-m': [-38, 38, 90.5, -36, 36, 76, 78], 'ladino-gnomo-m': [-50, 46, 85.5, -26, 36, 69.5, 69],
     'ladino-humano-f': [-36, 34, 89.5, -28, 30, 75, 75], 'ladino-elfo-f': [-40, 22, 91.5, -26, 22, 79, 78], 'ladino-anao-f': [-44, 36, 86.5, -38, 34, 68.5, 70], 'ladino-gnomo-f': [-55, 55, 86, -26, 36, 69.5, 69],
-    'clerigo-humano-m': [-40, 26, 93, -40, 28, 76, 78], 'clerigo-elfo-m': [-35, 24, 92.5, -26, 21, 79, 77], 'clerigo-anao-m': [-40, 42, 92.5, -36, 38, 78, 79], 'clerigo-gnomo-m': [-48, 46, 86.5, -27, 36, 69.5, 69],
+    'clerigo-humano-m': [-40, 27, 94.4, -40, 28, 76, 78], 'clerigo-elfo-m': [-35, 24, 92.5, -26, 21, 79, 77], 'clerigo-anao-m': [-40, 42, 92.5, -36, 38, 78, 79], 'clerigo-gnomo-m': [-48, 46, 86.5, -27, 36, 69.5, 69],
     'clerigo-humano-f': [-38, 30, 89.5, -28, 26, 77.5, 76], 'clerigo-elfo-f': [-36, 23, 91.5, -24, 20, 79.5, 78], 'clerigo-anao-f': [-43, 37, 87, -38, 34, 71, 71], 'clerigo-gnomo-f': [-55, 50, 86, -26, 36, 71.5, 70],
     'novato-humano1-m': [-42, 44, 88, -27, 30, 72.5, 70], 'novato-humano2-m': [-38, 38, 91, -36, 38, 74, 74], 'novato-humano3-m': [-36, 36, 90, -30, 32, 74, 72.5], 'novato-humano4-m': [-38, 38, 90, -28, 32, 72, 72.5],
     'novato-humano1-f': [-54, 57, 88, -28, 30, 73, 70.5], 'novato-humano2-f': [-44, 46, 86, -36, 38, 68.5, 71.5], 'novato-humano3-f': [-44, 46, 89.5, -29, 32, 74.5, 73], 'novato-humano4-f': [-43, 44, 89, -30, 34, 74.5, 73],
     'novato-elfo-m': [-30, 30, 91.5, -24, 24, 77.5, 76], 'novato-anao-m': [-36, 38, 91.5, -34, 38, 76, 78], 'novato-gnomo-m': [-48, 50, 86, -29, 34, 69, 68], 'novato-elfo-f': [-28, 32, 91, -22, 26, 78, 76], 'novato-anao-f': [-40, 42, 86, -36, 40, 69, 71], 'novato-gnomo-f': [-50, 52, 84, -32, 38, 68, 67],
   };
   Object.assign(ROSTO, {
-    'bardo-humano-m': [-44, 39, 90, -30, 28, 75, 74], 'bardo-elfo-m': [-35, 26, 92, -26, 23, 78, 77], 'bardo-anao-m': [-37, 39, 91.5, -35, 37, 78, 78], 'bardo-gnomo-m': [-52, 50, 87, -30, 34, 71, 70],
-    'bardo-humano-f': [-40, 37, 90, -26, 26, 76, 75], 'bardo-elfo-f': [-38, 35, 91.5, -27, 25, 78, 77], 'bardo-anao-f': [-43, 44, 86, -36, 37, 69.5, 71], 'bardo-gnomo-f': [-54, 52, 86, -28, 30, 72, 70],
+    'bardo-humano-m': [-44, 39, 91.6, -30, 28, 75, 74], 'bardo-elfo-m': [-35, 26, 92, -26, 23, 78, 77], 'bardo-anao-m': [-37, 39, 91.5, -35, 37, 78, 78], 'bardo-gnomo-m': [-52, 50, 87, -30, 34, 71, 70],
+    'bardo-humano-f': [-35, 37, 88, -26, 26, 75.5, 75], 'bardo-elfo-f': [-38, 35, 91.5, -27, 25, 78, 77], 'bardo-anao-f': [-43, 44, 86, -36, 37, 69.5, 71], 'bardo-gnomo-f': [-54, 52, 86, -28, 30, 72, 70],
     'barbaro-orc-m': [-26, 26, 92, -25, 25, 79.5, 79], 'feiticeiro-orc-m': [-23, 25, 92.5, -22, 24, 81.5, 80], 'ladino-orc-m': [-25, 26, 92, -24, 25, 79.5, 79], 'clerigo-orc-m': [-23, 27, 93, -22, 25, 81.5, 80],
     'barbaro-orc-f': [-25, 26, 89.5, -23, 25, 75.5, 75], 'feiticeiro-orc-f': [-25, 26, 89.5, -23, 25, 75.5, 75], 'ladino-orc-f': [-25, 26, 89.5, -23, 25, 76, 75.5], 'clerigo-orc-f': [-24, 27, 89.5, -23, 26, 75.5, 75],
     'novato-orc-m': [-28, 28, 92, -28, 28, 77.5, 76], 'novato-orc-f': [-30, 30, 89.5, -26, 27, 74.5, 73], 'bardo-orc-m': [-30, 30, 92, -29, 29, 78, 78], 'bardo-orc-f': [-29, 29, 89.5, -27, 26, 74.5, 74],
@@ -110,10 +110,10 @@ const Vestir = (() => {
     'Capacete de Panela': { a: .015, b: .63, y: .66, k: 1.2, g: -8, fecha: 1, furo: [[0, .72], [.03, .69], [.1, .645], [.25, .635], [.42, .675], [.56, .755], [.605, .82], [.63, .9], [.56, 1], [0, 1]] },
     'Bandana do Valentão': { a: .03, b: .76, y: .42, k: 1.12, g: 0, fecha: 1 },
     'Coroa de Papelão': { a: .045, b: .88, y: .77, k: .98, g: -4, sobe: .34, furo: [[.05, .8], [.12, .755], [.3, .755], [.5, .775], [.7, .83], [.86, .915], [.86, 1], [.04, 1]] },
-    'Chapéu Pontudo': { a: .27, b: .73, y: .86, k: 1.05, max: 1.5, g: -2, fecha: 1, furo: [[.24, .875], [.35, .855], [.5, .85], [.65, .865], [.76, .89], [.76, 1], [.24, 1]] },
+    'Chapéu Pontudo': { a: .27, b: .73, y: .86, k: 1.05, max: 1.5, g: -2, fecha: 1, furo: [[.215, 1.01], [.235, .96], [.262, .92], [.3, .885], [.355, .862], [.42, .851], [.5, .848], [.58, .853], [.645, .866], [.7, .89], [.738, .925], [.765, .965], [.785, 1.01]] },
     'Elmo de Chifre': { a: .175, b: .795, y: .88, k: 1.12, g: 0, fecha: 1 },
     'Gorro de Jardim': { a: .2, b: .785, y: .79, k: 1.1, g: 0, fecha: 1, furo: [[.07, .92], [.13, .86], [.2, .83], [.25, .81], [.37, .78], [.49, .772], [.62, .78], [.74, .81], [.8, .83], [.87, .86], [.93, .92], [.93, 1.01], [.07, 1.01]] },
-    'Chapéu de Sofrência': { a: .21, b: .73, y: .87, k: 1.16, g: 0, fecha: 1 },
+    'Chapéu de Sofrência': { a: .21, b: .73, y: .87, k: 1.16, g: 9, fecha: 1 },
     'Tiara de Princesa': { a: .03, b: .96, y: .76, k: 1, g: 0, sobe: .3 },
   };
   // roupas: linhas [altura na peça, lado esq, lado dir] em gola, axila, cintura e barra; furo = parte de dentro, que fica atrás do corpo
@@ -186,7 +186,7 @@ const Vestir = (() => {
   // partes que ficam na frente: ombros e cordão do manto; POCHETE é a volta de trás da tira, que sai
   const MANTO = [[[.33, -.01], [.4, .02], [.43, .11], [.42, .125], [.36, .18], [.27, .225], [.14, .265], [.1, .26], [.18, .1]], [[.82, .1], [.9, .26], [.86, .265], [.73, .225], [.64, .18], [.58, .125], [.57, .11], [.6, .02], [.67, -.01]], [[.37, .08], [.63, .08], [.63, .14], [.57, .2], [.57, .42], [.45, .42], [.43, .2], [.37, .14]]];
   const POCHETE = [[-.01, -.01], [1.01, -.01], [.985, .235], [.865, .3], [.78, .3], [.62, .265], [.5, .255], [.38, .27], [.25, .295], [.135, .3], [.015, .235]];
-  const PERUCA = [[.3, .42], [.5, .425], [.69, .42], [.7, .55], [.69, .68], [.66, .8], [.68, 1.01], [.32, 1.01], [.34, .8], [.3, .68], [.29, .55]];
+  const PERUCA = [[.31, .68], [.5, .5], [.675, .68], [.66, .8], [.68, 1.01], [.32, 1.01], [.34, .8]];
   // calçados: linhas do pé esquerdo (o direito é espelhado), altura do cano e por onde a perna entra
   const PES = {
     'Botas de Pisar Forte': { l: [[.06, .18, .48], [.5, .22, .48], [.74, .02, .48], [.97, .01, .48]], alt: 1.45, folga: 5, furo: [[.19, .1], [.19, -.01], [.475, -.01], [.47, .09], [.34, .13]] },
@@ -220,7 +220,8 @@ const Vestir = (() => {
   const V = '.webp?v=' + PECAS.V, base = (n, r) => PintUI.BASE + (r ? 'img/herois/' + n + '-r' : 'img/herois-g/' + n) + V;
   const E = window.LEVE ? 1.5 : 2; // a figura é montada no dobro do tamanho para ficar nítida em tela grande
   const imgs = new Map(), prontos = new Map(), fazendo = new Map(), ultimo = new Map();
-  const img = u => { if (!imgs.has(u)) imgs.set(u, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; })); return imgs.get(u); };
+  // falhou a internet: tenta mais uma vez e, se não der, esquece para pedir de novo depois
+  const img = u => { if (!imgs.has(u)) { const pr = new Promise((ok, no) => { const vai = n => { const i = new Image(); i.onload = () => ok(i); i.onerror = e => n ? setTimeout(vai, 1500, n - 1) : no(e); i.src = u; }; vai(1); }); imgs.set(u, pr); pr.catch(() => imgs.delete(u)); } return imgs.get(u); };
   const peca = n => { const p = PECAS.pecas[n]; return p ? img(PintUI.BASE + 'img/vestir-g/' + p[0] + V) : Promise.resolve(null); }, figMao = n => img(PintUI.BASE + 'img/vestir-g/' + n + V);
   // mão tingida na cor da pele do herói
   const tingidas = new Map();
@@ -242,9 +243,12 @@ const Vestir = (() => {
   const tela = (w, h, e = 1) => { const c = document.createElement('canvas'); c.width = w * e; c.height = h * e; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.scale(e, e); return [c, x]; };
   // frente da peça: sem a parte de dentro (que é desenhada atrás do corpo)
   const frentes = new Map();
+  // a pintura da peruca veio com um fio verde na beirada: vira contorno
+  let perucaLimpa; const limpaPeruca = im => { if (perucaLimpa) return perucaLimpa; const [c, x] = tela(im.width, im.height); x.drawImage(im, 0, 0); const I = x.getImageData(0, 0, c.width, c.height), D = I.data; for (let o = 0; o < D.length; o += 4) if (D[o + 1] > D[o] * 1.02 && D[o + 1] > D[o + 2] * 1.05) { D[o] = 20; D[o + 1] = 12; D[o + 2] = 10; } x.putImageData(I, 0, 0); return perucaLimpa = c; };
   function frente(n, im, furo) {
     if (!furo) return im; if (frentes.has(n)) return frentes.get(n);
     const [c, x] = tela(im.width, im.height); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'destination-out'; x.beginPath(); furo.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a * im.width, b * im.height)); x.closePath(); x.fill();
+    if (n === 'Chapéu Pontudo') { x.globalCompositeOperation = 'source-atop'; x.strokeStyle = '#0c0810'; x.lineWidth = 11; x.stroke(); } // a aba ganha contorno onde encosta no cabelo
     frentes.set(n, c); return c;
   }
   // estica a peça linha por linha: cada linha [altura na peça, esq, dir, y, x esq, x dir] encaixa numa altura do corpo
@@ -259,12 +263,21 @@ const Vestir = (() => {
     }
   }
 
-  async function montar(p) {
-    const nome = figNome(p), M = PECAS.corpos[nome], md = MEDIDAS[nome], h = M.h, [cl0, rc, sx] = nome.split('-'), duo = cl0.includes('x'), cl = duo ? 'bardo' : cl0, raca = rc.startsWith('humano') ? 'humano' : rc, R = duo ? M.r : ROSTO[nome], [cabE, cabD, testa, rosE, rosD, queixo, gola, topoC = raca === 'minotauro' ? 96 : 99] = R;
+  // corpo já com a cabeça da expressão no lugar da normal
+  async function corpoCara(nome, c) {
+    const [a, o, w, z] = Caras.CX[nome], [b, t] = await Promise.all([img(base(nome)), img(PintUI.BASE + 'img/caras/' + nome + V)]), [g, x] = tela(880, 1000);
+    x.drawImage(b, 0, 0, 880, 1000); x.clearRect(a, o, w, z); x.drawImage(t, c * w, 0, w, z, a, o, w, z); return g;
+  }
+  // no celular, a montagem para entre as etapas para a tela não engasgar
+  const folga = window.LEVE ? () => new Promise(r => setTimeout(r)) : () => 0;
+  // partes iguais em todas as caras do mesmo herói ficam guardadas
+  const iguais = new Map(), guarda = (k, c) => { iguais.set(k, c); if (iguais.size > 3) iguais.delete(iguais.keys().next().value); return c; };
+  async function montar(p, cara) {
+    const nome = figNome(p), M = PECAS.corpos[nome], md = MEDIDAS[nome], h = M.h, [cl0, rc, sx] = nome.split('-'), duo = cl0.includes('x'), cl = duo ? 'bardo' : cl0, raca = rc.startsWith('humano') ? 'humano' : rc, R = ROSTOS[nome] || (duo ? M.r : ROSTO[nome]), [cabE, cabD, testa, rosE, rosD, queixo, gola, topoC = raca === 'minotauro' ? 96 : 99] = R;
     const tr = raca.split('_'), mix = duo || (tr.length > 1 && MESTICOS[rc + '-' + sx]), boi = tr.includes('minotauro'), dra = tr.includes('draconato'), chifre = boi || dra, baixo = tr.includes('gnome') ? 24 : 34;
     // duas armaduras ou dois calçados: só o mais forte aparece
     const forte = s => (p.equip || []).filter(k => k.slot === s && PECAS.pecas[k.nome]).sort((a, b) => (b.bonus || 0) - (a.bonus || 0) || (b.fuga || 0) - (a.fuga || 0) || !!a.jeitinho - !!b.jeitinho)[0], topo = { pes: forte('pes'), armadura: forte('armadura') };
-    const eq = (p.equip || []).filter(k => !topo[k.slot] || topo[k.slot] === k), corpo0 = await img(base(nome)), P = {}; await Promise.all([...eq.map(k => k.nome), ...(p.galinha ? ['Galinha'] : [])].map(async n => { P[n] = await peca(n).catch(() => null); }));
+    const eq = (p.equip || []).filter(k => !topo[k.slot] || topo[k.slot] === k), corpo0 = await (cara >= 0 ? corpoCara(nome, cara) : img(base(nome))), P = {}; await Promise.all([...eq.map(k => k.nome), ...(p.galinha ? ['Galinha'] : [])].map(async n => { P[n] = await peca(n).catch(() => null); }));
     // tela com sobra em volta; no fim tudo é encaixado no quadro
     const S = 130, LT = PECAS.L + S * 2, AT = PECAS.A + S, cx = LT / 2, chao = PECAS.CHAO + S, tam = Math.pow(h / 330, .6);
     const tem = n => eq.some(k => k.nome === n) && P[n], de = s => eq.filter(k => k.slot === s && P[k.nome]).map(k => k.nome).sort((a, b) => CAMADA.indexOf(a) - CAMADA.indexOf(b)), prop = n => P[n].height / P[n].width;
@@ -275,18 +288,22 @@ const Vestir = (() => {
     const pernas = f => md.pernas.reduce((a, b) => !a || Math.abs(b[0] - f) < Math.abs(a[0] - f) ? b : a, null), axila = Math.max(T[0][0], gola - 21), chapeus = de('cabeca'), fecha = chapeus.some(n => CABECA[n] && CABECA[n].fecha), capa = tem('Capa da Sombra');
     // corpo, com o cabelo preso quando usa capuz ou chapéu fechado
     const [corpo, xc] = tela(LT, AT, E); xc.save();
-    if (capa) { xc.beginPath(); if (raca === 'orc' && sx === 'f') { xc.rect(X(-38), Y(gola), 76, AT); xc.rect(0, Y(gola - 18), LT, AT); } else { const [ae, ad] = lados(axila), oe = X(Math.min(ae - 12, M.e[0] * .9)) + 5, od = X(Math.max(ad + 12, M.d[0] * .9)) - 5; [[X(cabE), Y(gola)], [X(cabD), Y(gola)], [od, Y(gola - 8)], [LT, Y(gola - 24)], [LT, AT], [0, AT], [0, Y(gola - 24)], [oe, Y(gola - 8)]].forEach(([u, v], i) => xc[i ? 'lineTo' : 'moveTo'](u, v)); xc.closePath(); } xc.ellipse(X(meio), Y((gola + 98) / 2), (cabD - cabE) / 2 + 1, h * (98 - gola) / 200 + 4, 0, 0, 7); xc.clip(); }
-    xc.drawImage(corpo0, S, S - sobe, PECAS.L, PECAS.A); xc.restore();
+    if (capa) { xc.beginPath(); if (raca === 'orc' && sx === 'f') { xc.rect(X(-38), Y(gola), 76, AT); xc.rect(0, Y(gola - 18), LT, AT); } else { const [ae, ad] = lados(axila), oe = X(Math.min(ae - 12, M.e[0] * .9)) + 5, od = X(Math.max(ad + 12, M.d[0] * .9)) - 5; [[X(cabE), Y(gola)], [X(cabD), Y(gola)], [od, Y(gola - 8)], [LT, Y(gola - 24)], [LT, AT], [0, AT], [0, Y(gola - 24)], [oe, Y(gola - 8)]].forEach(([u, v], i) => xc[i ? 'lineTo' : 'moveTo'](u, v)); xc.closePath(); } if (Caras.CX[nome] && Caras.CX[nome][4]) xc.rect(X(cabE), Y((gola + 98) / 2), cabD - cabE, Y(gola - 1) - Y((gola + 98) / 2)); xc.ellipse(X(meio), Y((gola + 98) / 2), (cabD - cabE) / 2 + 1, h * (98 - gola) / 200 + 4, 0, 0, 7); xc.clip(); }
+    xc.drawImage(corpo0, S, S - sobe, PECAS.L, PECAS.A);
+    // sombra do capuz na testa
+    if (capa && Caras.CX[nome] && Caras.CX[nome][4]) { const y0 = Y(99), y1 = Y(testa - 2.5), gr = xc.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(22,14,18,.95)'); gr.addColorStop(.45, 'rgba(22,14,18,.7)'); gr.addColorStop(1, 'rgba(22,14,18,0)'); xc.globalCompositeOperation = 'source-atop'; xc.fillStyle = gr; xc.fillRect(0, y0, LT, y1 - y0); }
+    xc.restore();
     const [B, b] = tela(LT, AT, E), atras = f => { b.globalCompositeOperation = 'destination-over'; f(); b.globalCompositeOperation = 'source-over'; };
     b.drawImage(corpo, 0, 0, LT, AT);
     if (cl === 'barbaro' && (raca === 'draconato' || raca === 'minotauro') && (tem('Manto Vermelho') || de('armadura').some(n => TRONCO[n] && n !== 'Avental de Cozinheiro'))) {
-      const n2 = nome.replace('barbaro', 'ladino'), im = await img(base(n2)), z = h / PECAS.corpos[n2].h, [ae, ad] = lados(axila), baixoB = { 'minotauro-m': 55, 'minotauro-f': 57.5, 'draconato-m': 61, 'draconato-f': 63 }[raca + '-' + sx], den = boi ? 14 : 8, [nu, y] = tela(LT, AT, E);
-      y.drawImage(im, cx - PECAS.L / 2 * z, chao - sobe - PECAS.CHAO * z, PECAS.L * z, PECAS.A * z);
+      const n2 = nome.replace('barbaro', 'ladino'), im = await img(base(n2)), z = h / PECAS.corpos[n2].h, [ae, ad] = lados(axila), baixoB = { 'minotauro-m': 55, 'minotauro-f': 57.5, 'draconato-m': 61, 'draconato-f': 63 }[raca + '-' + sx], den = boi ? 14 : 8, kc = 'couro' + nome + sobe, nu0 = iguais.get(kc), [nu, y] = nu0 ? [nu0, nu0.getContext('2d')] : tela(LT, AT, E);
+      if (!nu0) { y.drawImage(im, cx - PECAS.L / 2 * z, chao - sobe - PECAS.CHAO * z, PECAS.L * z, PECAS.A * z);
       // o verde do Ladrão vira couro
-      const I = y.getImageData(0, 0, nu.width, nu.height), D = I.data; for (let o = 0; o < D.length; o += 4) { const g = D[o + 1]; if (g > D[o] * 1.05 && g > D[o + 2]) { D[o] = g * 1.05; D[o + 1] = g * .66; D[o + 2] = g * .44; } } y.putImageData(I, 0, 0);
-      b.save(); b.beginPath(); for (const [a, o] of [[ae, -1], [ad, 1]]) { [[a - o * den, gola + 11], [a + o * 90, gola + 11], [a + o * 90, baixoB], [a + o * 4, baixoB], [a - o * (den + 8), axila], [a - o * (den + 8), gola + 2]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(u), Y(v))); b.closePath(); }
-      b.clip(); b.clearRect(0, 0, LT, AT); b.drawImage(nu, 0, 0, LT, AT); b.restore();
+      const I = y.getImageData(0, 0, nu.width, nu.height), D = I.data; for (let o = 0; o < D.length; o += 4) { const g = D[o + 1]; if (g > D[o] * 1.05 && g > D[o + 2]) { D[o] = g * 1.05; D[o + 1] = g * .66; D[o + 2] = g * .44; } } y.putImageData(I, 0, 0); guarda(kc, nu); }
+      b.save(); b.beginPath(); for (const [a, o] of [[ae, -1], [ad, 1]]) { [[a - o * den, gola + (raca === 'minotauro' && sx === 'f' && Caras.CX[nome] && Caras.CX[nome][4] ? 6.5 : 11)], [a + o * 90, gola + (raca === 'minotauro' && sx === 'f' && Caras.CX[nome] && Caras.CX[nome][4] ? 6.5 : 11)], [a + o * 90, baixoB], [a + o * 4, baixoB], [a - o * (den + 8), axila], [a - o * (den + 8), gola + 2]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(u), Y(v))); b.closePath(); }
+      b.clip(); if (R[12]) { b.beginPath(); b.rect(-99, Y(gola + 6.5), LT + 198, AT * 2); b.clip(); y.clearRect(0, 0, LT, Y(gola + 2.2)); } b.clearRect(0, 0, LT, AT); b.drawImage(nu, 0, 0, LT, AT); b.restore(); if (R[13]) { b.save(); b.beginPath(); for (let j = 0; j < R[13].length; j += 2) b[j ? 'lineTo' : 'moveTo'](X(R[13][j]), Y(R[13][j + 1])); b.clip(); b.drawImage(corpo, 0, 0, LT, AT); b.restore(); }
     }
+    await folga();
     // meia: cobre a cabeça inteira e deixa ver o rosto por baixo do tecido; a cabeça é acertada antes das roupas e o tecido vem depois delas
     let panoMeia, fundoMeia, topoMeia;
     if (tem('Meia na Cabeça')) {
@@ -299,7 +316,11 @@ const Vestir = (() => {
       // quem tem chifre fica com chifre e orelha para fora
       if (!chifre) {
       // cabelo e orelhas somem para dentro da meia
-      const [c, xc2] = tela(LT, AT, E); xc2.drawImage(B, 0, 0, LT, AT); xc2.globalCompositeOperation = 'destination-in'; xc2.drawImage(mk, 0, 0, LT, AT);
+      const [c, xc2] = tela(LT, AT, E), cc = Caras.CX[nome]; xc2.drawImage(B, 0, 0, LT, AT);
+      // orelha e coque mais largos que a meia ficam apertados dentro dela, sem corte
+      if (cc && cc[4]) for (const s of [-1, 1]) { const di = larg * .7, fo = s < 0 ? mR + 220 - cc[0] / 2 : (cc[0] + cc[2]) / 2 - 220 - mR, df = larg * .97; if (fo <= df) continue; const y0 = Y(102), y1 = Y(queixo), oe = s < 0 ? mR - fo : mR + di, dx = s < 0 ? mR - df : mR + di; xc2.clearRect(s < 0 ? 0 : X(mR + di), 0, s < 0 ? X(mR - di) : LT, y1); xc2.drawImage(B, X(oe) * E, y0 * E, (fo - di) * E, (y1 - y0) * E, X(dx), y0, df - di, y1 - y0); }
+      xc2.globalCompositeOperation = 'destination-in'; xc2.drawImage(mk, 0, 0, LT, AT);
+      if (Caras.CX[nome] && Caras.CX[nome][4]) { const so = await corpoCara(nome, 7); b.clearRect(0, 0, LT, AT); b.drawImage(so, S, S - sobe, PECAS.L, PECAS.A); } else {
       // o capuz verde do Ladrão fica; o que é cabelo, orelha ou pele fora da meia sai
       const ate = Math.round(((raca === 'anao' && sx === 'm') || (sx === 'm' && typeof BARBAS !== 'undefined' && BARBAS[nome]) ? base - 3 : Y(cl === 'ladino' ? queixo + (gola - 7 - queixo) * (raca === 'orc' ? .05 : raca === 'minotauro' ? -.5 : raca === 'draconato' ? .05 : .45) : queixo + (testa - queixo) * .12)) * E), G = b.getImageData(0, 0, LT * E, ate), H = G.data, larG = LT * E, verde = new Uint8Array(larG * ate);
       if (cl === 'ladino') {
@@ -331,16 +352,22 @@ const Vestir = (() => {
         const vi = new Uint8Array(w.length); for (let q = 0; q < vi.length; q++) { if (vi[q] || Z[q * 4 + 3] < 12) continue; const L = [q]; let pe = false; vi[q] = 1; for (let i = 0; i < L.length; i++) { const t = L[i]; if (t >= (A - 1) * larG) pe = true; for (const z of [t - 1, t + 1, t - larG, t + larG]) if (z >= 0 && z < vi.length && !vi[z] && Z[z * 4 + 3] >= 12) { vi[z] = 1; L.push(z); } } if (!pe && L.length < h * h * .004 * E * E) for (const t of L) Z[t * 4 + 3] = 0; }
         b.putImageData(J, 0, y0);
       }
+      }
       b.drawImage(c, 0, 0, LT, AT);
       // o rabo de cavalo da Orc desce atrás do ombro: sai o que estiver para fora do verde
-      if (raca === 'orc' && sx === 'f') {
+      if (raca === 'orc' && sx === 'f' && !(Caras.CX[nome] && Caras.CX[nome][4])) {
         const A = Math.round(h * .16 * E), G = b.getImageData(0, ate, larG, A), H = G.data, vd = cl === 'ladino' ? o => H[o + 3] > 150 && H[o + 1] > H[o] * 1.12 && H[o] + H[o + 1] + H[o + 2] > 60 : o => H[o + 3] > 150 && Math.max(H[o], H[o + 1], H[o + 2]) > 78;
         for (let y = 0; y < A; y++) { const l = y * larG; let e = 0; while (e < larG && !(vd((l + e) * 4) && vd((l + e + 3) * 4) && vd((l + e + 6) * 4))) e++; if (e < larG) for (let x = 0; x < e - 5; x++) H[(l + x) * 4 + 3] = 0; }
         b.putImageData(G, 0, ate);
       }
-      } else {
+      } else if (R[12] && /-(draconato_gnomo-f|(elfo_minotauro|gnomo_minotauro)-f|draconato_elfo-[mf])$/.test(nome)) {
+        // cabelo comprido não sai por baixo da meia: fora dela volta o corpo sem cabeça
+        const so = await corpoCara(nome, 7), [k2, s] = tela(LT, AT, E), yc = Y(queixo + (testa - queixo) * .33); s.drawImage(so, S, S - sobe, PECAS.L, PECAS.A);
+        const [k3, z] = tela(LT, AT, E); z.drawImage(B, 0, 0, LT, AT); z.globalCompositeOperation = 'destination-in'; z.drawImage(mk, 0, 0, LT, AT);
+        b.save(); b.beginPath(); for (const s of [-1, 1]) { b.moveTo(X(mR), yc); b.lineTo(X(mR), base); b.lineTo(X(mR + s * larg * .8), base); b.lineTo(X(mR + s * larg * .8), AT); b.lineTo(X(mR + s * 400), AT); b.lineTo(X(mR + s * 400), yc); b.closePath(); } b.clip(); b.clearRect(0, 0, LT, AT); b.drawImage(k2, 0, 0, LT, AT); b.drawImage(k3, 0, 0, LT, AT); b.restore();
+      } else if (!R[12]) {
         // acima da testa sai o que não é pele (cabelo, coque); a pele ao lado da meia fica inteira
-        const yl = Math.round(Y(testa - (boi ? (mix && /gnom/.test(raca) ? 8.5 : 4.5) : 2.5)) * E), larG = LT * E, yl2 = Math.round(Y(queixo - 4) * E), G = b.getImageData(0, 0, larG, yl2), H = G.data, F = xm.getImageData(0, 0, larG, yl2).data, c = [1, 3, 5].map(j => parseInt(MAOS[nome][0][7].slice(j, j + 2), 16)), sc = c[0] + c[1] + c[2], pl = new Uint8Array(larG * yl), rr = 3 * E | 0;
+        const yl = Math.round(Y(testa - (raca === 'minotauro' && sx === 'f' && Caras.CX[nome] && Caras.CX[nome][4] ? -1 : boi ? (mix && /gnom/.test(raca) ? 8.5 : 4.5) : 2.5) - (R[10] ? testa - 4.5 - R[10] : 0)) * E), larG = LT * E, yl2 = Math.round(Y(queixo - 4) * E), G = b.getImageData(0, 0, larG, yl2), H = G.data, F = xm.getImageData(0, 0, larG, yl2).data, c = [1, 3, 5].map(j => parseInt(MAOS[nome][0][7].slice(j, j + 2), 16)), sc = c[0] + c[1] + c[2], pl = new Uint8Array(larG * yl), rr = 3 * E | 0;
         for (let q = 0, o = 0; q < pl.length; q++, o += 4) { const t = H[o] + H[o + 1] + H[o + 2]; pl[q] = H[o + 3] > 150 && t > sc * .28 && Math.abs(H[o] / t - c[0] / sc) + Math.abs(H[o + 1] / t - c[1] / sc) + Math.abs(H[o + 2] / t - c[2] / sc) < .09; }
         const p0 = pl.slice(); for (let y = 2; y < yl - 2; y++) for (let x = 2; x < larG - 2; x++) { const q = y * larG + x; if (!p0[q]) continue; let z = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) z += p0[q + v * larG + u]; if (z < 19) pl[q] = 0; }
         for (let y = 0; y < yl; y++) for (let x = 0; x < larG; x++) { const q = y * larG + x; if (!H[q * 4 + 3] || F[q * 4 + 3] > 128 || pl[q]) continue; let z = 0; for (let v = -rr; v <= rr && !z; v += rr) for (let u = -rr; u <= rr; u += rr) { const t = q + v * larG + u; if (t >= 0 && t < pl.length && pl[t]) { z = 1; break; } } if (!z) H[q * 4 + 3] = 0; }
@@ -399,6 +426,7 @@ const Vestir = (() => {
       for (let u = 0; u < W; u++) { const viz = []; for (let t = Math.max(0, u - jan); t <= Math.min(W - 1, u + jan); t++) viz.push(ini[t]); viz.sort((p, q) => p - q); let v = viz[viz.length >> 1]; for (let t = 0; t < 2.5 * E && v < A && D[(v * W + u) * 4 + 3] > 200 && soma((v * W + u) * 4) < 150; t++) v++; for (; v < A; v++) D[(v * W + u) * 4 + 3] = 0; }
       b.putImageData(I, x0, y0);
     };
+    await folga();
     // calçados: um para cada pé
     const tunica = /feiticeiro|clerigo/.test(cl), manto = tunica && /orc|draconato|minotauro/.test(raca), saiote = tunica && /gnome|draconato|minotauro/.test(raca), novaRaca = !duo && CINTO_NOVO[raca] && !/orc|gnome/.test(raca), bainha = raca === 'draconato' ? .085 : raca === 'minotauro' ? .046 : .055; // saiote: a túnica cobre o cano da bota
     const peGrande = tr.includes('gnomo');
@@ -441,6 +469,7 @@ const Vestir = (() => {
     // joelheiras: no joelho medido em cada corpo (joelhos.js); roupa comprida, do corpo ou vestida, esconde
     const joelho = () => { const n = 'Joelheiras do Carisma', J = typeof JOELHOS !== 'undefined' && JOELHOS[nome]; if (!tem(n) || !J || capa || de('armadura').some(k => (TRONCO[k] || {}).longo <= J[0] + 3)) return;
       const im = P[n]; for (const s of [0, 1]) { const e = J[1 + s * 2], d = J[2 + s * 2], w = Math.min(d - e + 8, h * .125), a = w * 1.25; b.drawImage(im, s ? im.width * .53 : 0, 0, im.width * .47, im.height, X((e + d) / 2) - w / 2, Y(J[0]) - a / 2, w, a); } };
+    await folga();
     // roupas do tronco
     const armad = de('armadura').filter(n => TRONCO[n]);
     const vestirTronco = (n, q, y, g, barra, cinta) => {
@@ -574,7 +603,11 @@ const Vestir = (() => {
     if (tem('Manto Vermelho')) {
       const n = 'Manto Vermelho', im = P[n], omb = Math.min(118, Math.max(...(PECAS.corpos[boi && cl === 'barbaro' ? nome.replace('barbaro', 'ladino') : nome].lg).slice(12, 15)) / 2), pes2 = (md.pe[1][1] - md.pe[0][0]) / 2, pesc = Math.max(24, (rosD - rosE) * .56), mR = (rosE + rosD) / 2, om = raca !== 'minotauro' ? 0 : sx === 'm' ? 6 : 1.5, L = [[.02, .34, .66, Y(gola + 5 + om * .5), X(mR - pesc), X(mR + pesc)], [.12, .19, .81, Y(gola - 4.5 + om), X(-omb * .93), X(omb * .93)], [.25, .13, .87, Y(Math.max(axila + 2, gola - 15)), X(-omb - 7), X(omb + 7)], [.83, 0, 1, Y(20), X(M.e[0] - 20), X(M.d[0] + 20)], [1, .07, .93, Y(9), X(Math.min(M.e[0] - 8, -pes2)), X(Math.max(M.d[0] + 8, pes2))]];
       const [f, xf] = tela(im.width, im.height); xf.beginPath(); MANTO.forEach(z => { z.forEach(([u, v], i) => xf[i ? 'lineTo' : 'moveTo'](u * im.width, v * im.height)); xf.closePath(); }); xf.clip(); xf.drawImage(im, 0, 0);
-      const I = xf.getImageData(0, 0, f.width, f.height), D = I.data; for (let o = 0; o < D.length; o += 4) if (Math.abs((o / 4 % f.width) / f.width - .498) < .072 && D[o] > 38 && D[o] < 125 && D[o + 1] < 30 && D[o + 2] < 60) D[o + 3] = 0; xf.putImageData(I, 0, 0);
+      const I = xf.getImageData(0, 0, f.width, f.height), D = I.data; for (let o = 0; o < D.length; o += 4) if (Math.abs((o / 4 % f.width) / f.width - .498) < .072 && D[o] > 8 && D[o] < 125 && D[o + 1] < D[o] * .36 && D[o + 2] < 60) { D[o + 3] *= Math.max(0, 1 - Math.max(0, D[o] - 14) / 46); D[o] = 14; D[o + 1] = D[o + 2] = 8; } xf.putImageData(I, 0, 0); // o forro some aos poucos e o contorno do cordão fica
+      // ombreira larga que passaria por cima do manto fica embaixo dele
+      const beiO = /^(clerigoxbarbaro|barbaroxfeiticeiro)-elfo_orc-/.test(nome) ? 31 : 0;
+      if (beiO) { const [k, y] = tela(LT, AT, E), y0 = Math.round(Y(queixo + 2) * E), A = Math.round(Y(gola - 14) * E) - y0; moldar(y, f, L); const F = y.getImageData(0, y0, k.width, A).data, I = b.getImageData(0, y0, k.width, A), D = I.data;
+        for (let u = 0; u < k.width; u++) if (Math.abs(u / E - cx) > beiO && Math.abs(u / E - cx) < omb + 12) { let v = 0; while (v < A && F[(v * k.width + u) * 4 + 3] < 128) v++; if (v < A) while (v-- > 0) D[(v * k.width + u) * 4 + 3] = 0; } b.putImageData(I, 0, y0); }
       fundoManto = () => atras(() => moldar(b, im, L)); moldar(b, f, L);
     }
     // pochete: a tira acompanha a cintura e a parte de trás dela some atrás do corpo
@@ -582,6 +615,8 @@ const Vestir = (() => {
     // colares: o cordão nasce dos lados do pescoço, some atrás dele e nunca passa pela frente; com cachecol, gorjal ou gola alta ele sai de baixo do pano
     if (tem('Amuleto da Sorte') || tem('Colar de Dentes')) {
       const [ae, ad] = lados(axila), C = ENCAIXES[nome], mR = (rosE + rosD) / 2, mf = Math.min((rosD - rosE) * .4, (ad - ae) * .27), pesc = [0, 1].map(k => { const s = k ? 1 : -1; return [cx + mR + s * Math.min(mf, Math.abs(C[k * 26] / 2 - mR)), Math.max(Y(queixo + 1), chao - sobe - C[k * 26 + 1] / 2 - 5)]; });
+      if (rc === 'orc' && sx === 'm' && !duo) pesc.forEach(p => { p[1] = Math.max(p[1], Y(queixo - 2)); });
+      if (rc === 'elfo_minotauro') pesc.forEach((p, k) => { p[1] -= 9; p[0] += k ? 1.5 : -1.5; });
       const [kc, yc2] = tela(LT, AT, E), GO = typeof GOLAS !== 'undefined' && GOLAS[nome], livre = !armad.length && GO;
       // altura na tela da beirada do pano (sem pano, não segura nada)
       const beira = x => { if (!livre) return -1e9; const z = Math.max(0, Math.min(11.999, (x - cx + 36) / 6)), q = z | 0; return chao - sobe - (GO[q] + (GO[q + 1] - GO[q]) * (z - q)) / 2; };
@@ -614,14 +649,40 @@ const Vestir = (() => {
       }
       b.save(); b.globalCompositeOperation = 'source-atop'; b.drawImage(kc, 0, 0, LT, AT); b.restore();
     }
+    await folga();
+    // cabeça pintada inteira: a barba é o que muda entre o corpo e o corpo sem cabeça, do bigode para baixo
+    const temBarba = Caras.CX[nome] && Caras.CX[nome][4] && ((sx === 'm' && (tr.includes('anao') || tr.includes('gnome'))) || (typeof BARBAS !== 'undefined' && BARBAS[nome])); let barba = null;
+    if (temBarba) {
+      const [a, o, w, z] = Caras.CX[nome], sem = await corpoCara(nome, 7), [k, y] = tela(w, z), [, y2] = tela(w, z); y.drawImage(corpo0, a, o, w, z, 0, 0, w, z); y2.drawImage(sem, a, o, w, z, 0, 0, w, z);
+      const de0 = nome.endsWith('-anao_orc-m') ? Math.max(0, Math.round((PECAS.CHAO - h * (queixo + (testa - queixo) * .55) / 100) * 2 - o)) : Math.max(0, Math.round((PECAS.CHAO - h * (queixo + (rc === 'anao_minotauro' ? (testa - queixo) * .38 : 0) + (testa - queixo) * (raca === 'anao' ? .36 : nome.startsWith('barbaro-anao_gnome') || rc === 'draconato_gnome' ? .5 : rc === 'gnome_minotauro' ? .56 : .2)) / 100) * 2 - o)), I = y.getImageData(0, 0, w, z), D = I.data, Q = y2.getImageData(0, 0, w, z).data, v = new Uint8Array(w * z), meia = (rosD - rosE) * (tr.includes('elfo') ? 1.15 : 9), mx = 440 + rosE + rosD - a;
+      const dif = q => Math.abs(D[q * 4] - Q[q * 4]) + Math.abs(D[q * 4 + 1] - Q[q * 4 + 1]) + Math.abs(D[q * 4 + 2] - Q[q * 4 + 2]) + Math.abs(D[q * 4 + 3] - Q[q * 4 + 3]), g = new Uint8Array(w * z), fila = [], foi = new Uint8Array(w * z);
+      for (let q = de0 * w; q < v.length; q++) if (D[q * 4 + 3] > 8 && Math.abs(q % w - mx) < meia && dif(q) > 45) g[q] = 1;
+      // barba da cor da roupa: tudo que o contorno dela cerca também é barba
+      const fora = new Uint8Array(w * z), pil = []; for (let l = de0; l < z; l++) pil.push(l * w, l * w + w - 1); for (let c = 0; c < w; c++) pil.push((z - 1) * w + c);
+      while (pil.length) { const q = pil.pop(); if (q < de0 * w || q >= fora.length || fora[q] || g[q]) continue; fora[q] = 1; if (q % w) pil.push(q - 1); if (q % w < w - 1) pil.push(q + 1); pil.push(q - w, q + w); }
+      for (let q = de0 * w; q < v.length; q++) if (!fora[q] && D[q * 4 + 3] > 8) g[q] = 1;
+      // só o que é cheio e está ligado ao queixo: pontinhos da compressão ficam de fora
+      const cheio = q => { let n = 0; for (let e = -2; e <= 2; e++) for (let c = -2; c <= 2; c++) n += g[q + e * w + c] || 0; return n > 14; }, topo0 = (de0 + 3) * w, mxi = Math.round(mx);
+      for (let c = -20; c <= 20; c++) { const q = topo0 + mxi + c; if (cheio(q)) { foi[q] = 1; fila.push(q); } }
+      while (fila.length) { const q = fila.pop(); for (let e = -2; e <= 2; e++) for (let c = -2; c <= 2; c++) { const t = q + e * w + c; if (t >= de0 * w && g[t]) v[t] = 1; } for (const t of [q - 1, q + 1, q - w, q + w]) if (t >= de0 * w && t < foi.length && !foi[t] && cheio(t)) { foi[t] = 1; fila.push(t); } }
+      // buraco de cor parecida com a roupa fecha; o resto sai
+      const V = v.slice(), R = 5; for (let q = de0 * w; q < v.length; q++) if (!v[q]) { let c = 0; for (const p of [1, -1, w, -w]) for (let k = 1; k <= R; k++) if (v[q + p * k]) { c++; break; } if (c > 3) V[q] = 1; }
+      for (let q = 0; q < v.length; q++) if (!V[q] || (q >= topo0 && !(V[q - 1] && V[q + 1] && V[q - w] && V[q + w]))) D[q * 4 + 3] = 0;
+      const tran = nome.endsWith('-gnome_minotauro-f') ? (rosD - rosE) * .97 : 0, deT = tran ? Math.round((PECAS.CHAO - h * queixo / 100) * 2 - o) + 8 : 0, liso = tran || rc === 'draconato_gnome' || rc === 'gnome_orc'; if (liso) for (let p = 0; p < 3; p++) { const s = []; for (let q = Math.max(topo0, deT * w); q < v.length - w; q++) if (D[q * 4 + 3] && Math.abs(q % w - mx) >= tran && !(D[q * 4 - 1] && D[q * 4 + 7] && D[(q - w) * 4 + 3] && D[(q + w) * 4 + 3]) && Math.max(D[q * 4], D[q * 4 + 1], D[q * 4 + 2]) - Math.min(D[q * 4], D[q * 4 + 1], D[q * 4 + 2]) > 26) s.push(q); for (const q of s) D[q * 4 + 3] = 0; }
+      // furinho dentro da trança fecha
+      if (tran) { const s = []; for (let q = (deT - 30) * w; q < v.length - w * 5; q++) if (!D[q * 4 + 3] && Math.abs(q % w - mx) >= tran) { let c = 0; for (const p of [1, -1, w, -w]) for (let j = 1; j <= 5; j++) if (D[(q + p * j) * 4 + 3]) { c++; break; } if (c > (V[q] && q >= deT * w ? 2 : 3)) s.push(q); } for (const q of s) D[q * 4 + 3] = 255; }
+      y.putImageData(I, 0, 0); const so = liso && tela(w, z); if (so) { const ys = so[1]; ys.drawImage(k, 0, 0); ys.globalCompositeOperation = 'source-in'; ys.fillStyle = '#140c0a'; ys.fillRect(0, 0, w, z); if (tran) { ys.clearRect(mx - tran, 0, tran * 2, z); ys.clearRect(0, 0, w, deT - 14); } }
+      // barba branca: contorno liso e inteiro em volta do recorte
+      barba = (t = b) => { const x = S + a / 2, y = S - sobe + o / 2; if (so) { t.save(); t.beginPath(); t.rect(x - 4, y + de0 / 2 + 3, w / 2 + 8, z); t.clip(); for (let j = 0; j < 8; j++) t.drawImage(so[0], x + Math.cos(j * Math.PI / 4) * .9, y + Math.sin(j * Math.PI / 4) * .9, w / 2, z / 2); t.restore(); } t.drawImage(k, x, y, w / 2, z / 2); };
+    }
     // rosto e barba voltam para a frente da roupa
     if (de('armadura').length || tem('Amuleto da Sorte') || tem('Colar de Dentes')) {
       b.save(); b.beginPath(); const mR = (rosE + rosD) / 2, mj = queixo + (testa - queixo) * .36;
       b.moveTo(X(rosE), Y(testa)); b.lineTo(X(rosE), Y(mj)); b.quadraticCurveTo(X(rosE + 4), Y(queixo + 1), X(mR), Y(queixo - .6)); b.quadraticCurveTo(X(rosD - 4), Y(queixo + 1), X(rosD), Y(mj)); b.lineTo(X(rosD), Y(testa)); b.closePath();
-      if (raca === 'gnome' && sx === 'm' && !duo && BARBA_GNOME[cl]) { const z = BARBA_GNOME[cl]; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(mR - u), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(mR + u), Y(v))); b.closePath(); }
+      if (raca === 'gnome' && sx === 'm' && !duo && !barba && BARBA_GNOME[cl]) { const z = BARBA_GNOME[cl]; z.forEach(([u, v], i) => b[i ? 'lineTo' : 'moveTo'](X(mR - u), Y(v))); [...z].reverse().forEach(([u, v]) => b.lineTo(X(mR + u), Y(v))); b.closePath(); }
       b.clip(); if (!(armad.some(n => ENCAIXE[n]) && (FEITO[nome] || {}).semRosto)) b.drawImage(corpo, 0, 0, LT, AT); b.restore();
       // barba ou trança medida na pintura: volta inteira para a frente da roupa
-      const bm = typeof BARBAS !== 'undefined' && BARBAS[nome]; if (bm) {
+      if (barba) barba(); const bm = !barba && typeof BARBAS !== 'undefined' && BARBAS[nome]; if (bm) {
         const [kb, z] = tela(LT, AT, E); z.beginPath(); bm.forEach(l => { for (let i = 0; i < l.length; i += 2) z[i ? 'lineTo' : 'moveTo'](X(l[i] / 2), chao - sobe - l[i + 1] / 2); z.closePath(); }); z.clip('evenodd'); z.drawImage(corpo, 0, 0, LT, AT);
         // pedaço da roupa antiga que veio junto no recorte sai, com o contorno que era dele
         const azul = /feiticeiro/.test(nome), verde = nome === 'clerigoxladino-anao_elfo-m', couro = nome === 'barbaro-anao_elfo-f';
@@ -637,56 +698,115 @@ const Vestir = (() => {
         b.drawImage(kb, 0, 0, LT, AT);
       }
     }
+    await folga();
     let topoCapuz = 0;
     if (capa) {
-      const n = 'Capa da Sombra', [ae, ad] = lados(axila), my = (M.e[1] + M.d[1]) / 2, L = [[.06, .3, .7, Y(97), X(cabE - 7), X(cabD + 7)], [.245, .3, .7, Y(gola + 1), X(cabE - 7), X(cabD + 7)], [.32, .19, .81, Y(gola - 6), X(Math.min(ae - 12, M.e[0] * (raca === 'minotauro' ? .86 : raca === 'draconato' ? 1.16 : .9))), X(Math.max(ad + 12, M.d[0] * (raca === 'minotauro' ? .86 : raca === 'draconato' ? 1.16 : .9)))], [.62, .02, .98, chao - sobe + my - h * .015, X(M.e[0] - (raca === 'minotauro' ? 34 : raca === 'draconato' ? 32 : 24)), X(M.d[0] + (raca === 'minotauro' ? 34 : raca === 'draconato' ? 32 : 24))], [.97, .1, .9, Y(6), X(md.pe[0][0] - 4), X(md.pe[1][1] + 4)]];
+      const n = 'Capa da Sombra', [ae, ad] = lados(axila), my = (M.e[1] + M.d[1]) / 2, L = [[.06, .3, .7, Y(97), X(cabE - 7), X(cabD + 7)], [.245, .3, .7, Y(gola + 1), X(cabE - 7), X(cabD + 7)], [.32, .19, .81, Y(gola - 6), X(Math.min(ae - 12, M.e[0] * (raca === 'minotauro' ? .86 : raca === 'draconato' ? 1.16 : nome === 'bardo-elfo_orc-f' ? 1.3 : .9))), X(Math.max(ad + 12, M.d[0] * (raca === 'minotauro' ? .86 : raca === 'draconato' ? 1.16 : nome === 'bardo-elfo_orc-f' ? 1.3 : .9)))], [.62, .02, .98, chao - sobe + my - h * .015, X(M.e[0] - (raca === 'minotauro' ? 34 : raca === 'draconato' ? 32 : 24)), X(M.d[0] + (raca === 'minotauro' ? 34 : raca === 'draconato' ? 32 : 24))], [.97, .1, .9, Y(6), X(md.pe[0][0] - 4), X(md.pe[1][1] + 4)]];
       atras(() => moldar(b, P[n], L)); moldar(b, frente(n, P[n], CAPA), L);
-      const [km, xm] = tela(LT, AT, E), [k2, x2] = tela(LT, AT, E); moldar(xm, P[n], L); x2.drawImage(km, 0, 0, LT, AT); x2.globalCompositeOperation = 'destination-in'; for (const [u, v] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) x2.drawImage(km, u, v, LT, AT);
+      const kc = 'capa' + nome + sobe; let k2 = iguais.get(kc); if (!k2) { const [km, xm] = tela(LT, AT, E), [k3, x2] = tela(LT, AT, E); moldar(xm, P[n], L); x2.drawImage(km, 0, 0, LT, AT); x2.globalCompositeOperation = 'destination-in'; for (const [u, v] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) x2.drawImage(km, u, v, LT, AT); k2 = guarda(kc, k3); }
       b.save(); b.beginPath(); b.rect(0, Y(gola - 5), LT, chao - sobe + my - h * .06 - Y(gola - 5)); b.clip(); b.globalCompositeOperation = 'destination-in'; b.drawImage(k2, 0, 0, LT, AT); b.restore();
+      // no capuz a barba nasce estreita, junto do rosto
+      if (barba && nome.slice(-17) !== 'gnome_minotauro-f') { b.save(); b.beginPath(); [[rosE + 2, queixo + (testa - queixo) * (rc === 'gnome_minotauro' ? .52 : .3)], [rosE - 4, queixo], [rosE - 26, queixo - 14], [rosE - 40, 0], [rosD + 40, 0], [rosD + 26, queixo - 14], [rosD + 4, queixo], [rosD - 2, queixo + (testa - queixo) * (rc === 'gnome_minotauro' ? .52 : .3)]].forEach(([u, f], q) => b[q ? 'lineTo' : 'moveTo'](X(u), Y(f))); b.clip(); barba(); b.restore(); }
       topoCapuz = L[0][3] - (L[0][0] - .02) * (L[1][3] - L[0][3]) / (L[1][0] - L[0][0]);
     }
+    await folga();
     joelho();
     // barba de aço: a boca da peça fica na boca do rosto
     const mR = (rosE + rosD) / 2, boca = queixo + (testa - queixo) * (sx === 'm' ? -.06 : .2);
     if (tem('Barba de Aço')) { const n = 'Barba de Aço', [ae, ad] = lados(axila), w = Math.max((rosD - rosE) * 1.5, (ad - ae) * .9), a = w * prop(n); b.drawImage(P[n], X(mR) - w / 2, Y(boca) - a * .26, w, a); }
+    await folga();
     // cabeça: peruca, chapéus e galinha
     let alto = Y(topoC);
     const comMeia = chapeus.includes('Meia na Cabeça');
+    const semCabeca = chapeus.includes('Peruca Mágica') && Caras.CX[nome] && Caras.CX[nome][4] ? await corpoCara(nome, 7) : null;
     chapeus.forEach((n, ord) => {
       const i = ord - comMeia;
       if (n === 'Meia na Cabeça') { b.save(); if (chapeus.length > 1) { b.beginPath(); b.rect(0, Y(topoC - 2), LT, AT); b.clip(); } b.drawImage(panoMeia, 0, 0, LT, AT); atras(() => b.drawImage(fundoMeia, 0, 0, LT, AT)); b.restore(); alto = Math.min(alto, chapeus.length > 1 ? Y(topoC) : topoMeia); return; }
       if (n === 'Auréola de Arame') { const w = (cabD - cabE) * 1.2, a = w * prop(n), y = capa ? Math.min(Y(topoC + .5) - w * .24 - a * .15, topoCapuz + h * .012 - a * .5) : Y(topoC + .5) - w * .24 - a * .15; atras(() => b.drawImage(P[n], X(meio) - w * .53, y, w, a)); if (capa) { b.save(); b.beginPath(); b.rect(0, y + a * .5, LT, Math.max(0, topoCapuz + h * .02 - y - a * .5)); b.clip(); b.drawImage(P[n], X(meio) - w * .53, y, w, a); b.restore(); } alto = Math.min(alto, y); return; }
       if (n === 'Peruca Mágica') {
-        const lar = rosD - rosE, L = [[.44, .29, .7, Y(testa - 1), X(rosE - 2), X(rosD + 2)], [.77, .29, .7, Y(queixo - 1), X(rosE - 2), X(rosD + 2)]];
-        b.save(); b.globalCompositeOperation = 'destination-out'; b.fillRect(X(meio) - lar * 1.6, 0, lar * 3.2, Y(testa + 3)); b.restore();
-        atras(() => moldar(b, P[n], L)); moldar(b, frente(n, P[n], PERUCA), L); alto = Math.min(alto, L[0][3] - .42 * (L[1][3] - L[0][3]) / .33); return;
+        P[n] = limpaPeruca(P[n]); const lar = rosD - rosE, desce = rc === 'draconato_gnome' || rc === 'gnomo_minotauro' ? 3.6 : rc === 'gnomo_orc' ? 2.8 : 1, L = [[.44, .29, .7, Y(testa - desce), X(rosE - 2), X(rosD + 2)], [.77, .29, .7, Y(queixo - 1), X(rosE - 2), X(rosD + 2)]];
+        b.save(); b.globalCompositeOperation = 'destination-out'; b.fillRect(X(meio) - lar * 1.6, 0, lar * 3.2, Y(testa + 3));
+        // testa arredondada: rosto largo não faz canto na abertura da peruca
+        if (semCabeca) { const mR = X((rosE + rosD) / 2), rx = lar / 2 + 1, y0 = Y(testa + 3), ry = (Y(queixo) - y0) * .5; b.beginPath(); b.rect(X(meio) - lar * 1.6, 0, lar * 3.2, y0 + ry); b.moveTo(mR + rx, y0 + ry); b.ellipse(mR, y0 + ry, rx, ry * 1.12, 0, 0, Math.PI, true); b.closePath(); b.fill('evenodd'); }
+        b.restore();
+        // o cabelo dela some debaixo da peruca: fora do rosto, volta o corpo sem cabeça
+        if (semCabeca) {
+          const [ks, s] = tela(LT, AT, E); s.drawImage(semCabeca, S, S - sobe, PECAS.L, PECAS.A);
+          const x0 = Math.round((cx - 110) * E), y0 = Math.round(Y(testa + 3) * E), W = Math.round(220 * E), A = Math.round((Y(cinto) - Y(testa + 3)) * E), I = b.getImageData(x0, y0, W, A), D = I.data, O = xc.getImageData(x0, y0, W, A).data, Z = s.getImageData(x0, y0, W, A).data;
+          const e = (X(rosE - 1)) * E - x0, d = (X(rosD + 1)) * E - x0, q0 = Y(queixo - 3) * E - y0, mp = (e + d) / 2, lp = (d - e) * .24;
+          for (let r = 0; r < A; r++) for (let u = 0; u < W; u++) { if (r < q0 ? u > e && u < d : Math.abs(u - mp) < lp && r < q0 + 9 * E) continue; const o = (r * W + u) * 4, dif = (P, Q) => Math.abs(P[o] - Q[o]) + Math.abs(P[o + 1] - Q[o + 1]) + Math.abs(P[o + 2] - Q[o + 2]) + Math.abs(P[o + 3] - Q[o + 3]); if (dif(O, Z) > 12 && dif(D, O) < 24) for (let z = 0; z < 4; z++) D[o + z] = Z[o + z]; }
+          // mecha ruiva na testa ou na beirada do rosto fica loira, como a peruca; a sobrancelha, solta no meio da pele, não muda
+          if (rc === 'gnomo_minotauro' || (rc === 'anao_gnomo' && !temBarba)) { const v = new Uint8Array(W * A), a = Math.max(0, e - 2 | 0), z = Math.min(W - 1, d + 2 | 0), fim = Math.min(A, q0 + 6 * E | 0) * W, ru = q => D[q * 4 + 3] > 100 && D[q * 4] > 85 && D[q * 4] > D[q * 4 + 1] * 2.4, testaB = (Y(testa - desce - 1) - Y(testa + 3)) * E * W;
+            for (let q0 = 0; q0 < fim; q0++) { if (v[q0] || q0 % W < a || q0 % W > z || !ru(q0)) continue; const f = [q0]; v[q0] = 1; let muda = false, soma = 0; for (let i = 0; i < f.length; i++) { const q = f[i], u = q % W; soma += u; if (u < a + 5 * E || u > z - 5 * E) muda = true; for (const t of [q - 1, q + 1, q - W, q + W]) if (t >= 0 && t < fim && t % W >= a && t % W <= z && !v[t] && ru(t)) { v[t] = 1; f.push(t); } }
+              const lo = Math.abs(soma / f.length - mp) / (d - e); if (muda || lo > .32 || (q0 < testaB && lo < .12)) for (const q of f) { const o = q * 4, s = Math.min(255, D[o] * 1.25); D[o] = s; D[o + 1] = s * .66; D[o + 2] = s * .2; } } }
+          b.putImageData(I, x0, y0);
+        }
+        atras(() => moldar(b, P[n], L)); atras(() => { b.fillStyle = '#3a1c08'; b.fillRect(X(rosE - 3), Y(testa + 4), lar + 6, Y(queixo) - Y(testa + 4)); }); moldar(b, frente(n, P[n], PERUCA), L);
+        // a barba passa na frente dos cachos: nasce estreita ao lado da boca e abre, com contorno onde foi cortada
+        if (barba && !comMeia && sx === 'm') {
+          const k = testa - queixo, mR = X((rosE + rosD) / 2), r = lar / 2, yi = Y(queixo + k * .19), yo = Y(queixo - k * .1), lm = r * (tr.includes('elfo') ? 1.12 : 1.75), [kb, z] = tela(LT, AT, E), lado = s => { z.moveTo(mR + s * (r - 2), yi); z.bezierCurveTo(mR + s * r * 1.03, (yi + yo) / 2, mR + s * (r + lm) / 2, yo - 2, mR + s * lm, yo); z.lineTo(mR + s * lm, Y(0)); };
+          z.save(); z.beginPath(); for (const s of [-1, 1]) { lado(s); z.lineTo(mR, Y(0)); z.lineTo(mR, yi); z.closePath(); } z.clip(); barba(z); z.restore();
+          z.globalCompositeOperation = 'source-atop'; z.strokeStyle = '#1a0e0c'; z.lineWidth = 3.4; for (const s of [-1, 1]) { z.beginPath(); lado(s); z.stroke(); } b.drawImage(kb, 0, 0, LT, AT);
+        }
+        alto = Math.min(alto, L[0][3] - .42 * (L[1][3] - L[0][3]) / .33); return;
       }
-      const q = CABECA[n], lar = Math.min(cabD - cabE, q.max ? 72 : 999) * (raca === 'orc' ? 1.2 : 1), w = lar * q.k / (q.b - q.a), a = w * prop(n), yb = Y(testa + (q.sobe ? (topoC - testa) * q.sobe : 0) - (raca === 'orc' ? 1 : 0) + (raca === 'gnomo' && n === 'Elmo de Chifre' ? 2.5 : 0) + (duo && rc === 'anao_gnome' && sx === 'f' ? 3 : 0)) - i * h * .075, gi = q.g * Math.PI / 180;
+      const q = CABECA[n], lar = Math.min(cabD - cabE, q.max ? 72 : 999) * (raca === 'orc' ? 1.2 : 1), w = lar * q.k / (q.b - q.a), a = w * prop(n), yb = Y(testa + (q.sobe ? (topoC - testa) * q.sobe : 0) - (raca === 'orc' ? 1 : 0) + (raca === 'gnomo' && n === 'Elmo de Chifre' ? 2.5 : 0) + (duo && rc === 'anao_gnome' && sx === 'f' ? 3 : 0) + (rc === 'draconato_elfo' && /Panela|Elmo/.test(n) ? 1.4 : 0)) - i * h * .075, gi = q.g * Math.PI / 180;
       const poe = im => { b.save(); b.translate(X(meio), yb); b.rotate(gi); b.drawImage(im, -w * (q.a + q.b) / 2, -a * q.y, w, a); b.restore(); };
-      if (q.fecha && !i && !chifre && !comMeia) { b.save(); b.globalCompositeOperation = 'destination-out'; const mw = n === 'Chapéu Pontudo' ? w : n === 'Gorro de Jardim' ? w * .2 : w * (q.b - q.a) / 2 - 1, my = yb - h * .012; b.beginPath(); [[-mw, my], [-mw, my - h * .035], [-mw - 26, my + h * .03], [-mw - 90, my + h * .16], [-LT, -AT], [LT, -AT], [mw + 90, my + h * .16], [mw + 26, my + h * .03], [mw, my - h * .035], [mw, my]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(meio) + u, v)); b.fill(); b.restore(); }
+      if (q.fecha && !i && !chifre && !comMeia) { b.save(); b.globalCompositeOperation = 'destination-out'; const mw = n === 'Chapéu Pontudo' ? w : n === 'Gorro de Jardim' ? w * .2 : w * (q.b - q.a) / 2 - 1, my = yb - h * .012, nova = Caras.CX[nome] && Caras.CX[nome][4], d = nova ? h * .035 : 0, rabo = [];
+        if (nova && (rc === 'orc' || raca === 'humano') && sx === 'f') { const y0 = Math.round((my + h * .02) * E), I = xc.getImageData(0, y0, corpo.width, Math.round(h * .09 * E)), D = I.data; let e = I.width; for (let q = 0; q < D.length; q += 4) if (D[q + 3] > 128) e = Math.min(e, q / 4 % I.width); const m0 = Math.min(mw, lar / 2);
+          // fio solto ao lado do rabo sai: sem a parte de cima ele fica boiando
+          const x0 = Math.round(e - 4 * E), y1 = Math.round((my - h * .02) * E), wz = Math.round((X(meio) - m0) * E - x0), J = b.getImageData(x0, y1, Math.max(1, wz), Math.round(h * .115 * E)), H = J.data, w = J.width; let e2 = w; const bo = [];
+          for (let y = 0; y < J.height; y++) { let u = 0, i = 0; const l = y * w, op = c => H[(l + c) * 4 + 3] > 170; while (u < w) { while (u < w && !op(u)) u++; i = u; while (u < w && op(u)) u++; if (u - i > 6 * E || u >= w) break; } bo.push(i); }
+          if (/^(barbaro|bardo)-/.test(nome)) bo.forEach((_, y) => { const v = bo.slice(Math.max(0, y - 8 * E), y + 8 * E + 1).sort((a, b) => a - b), i = Math.max(bo[y] < w ? bo[y] : 0, v[v.length >> 1]); if (i > 3 && i < w) { for (let c = 0; c < i - 1; c++) H[(y * w + c) * 4 + 3] = 0; if (y > h * .04 * E && y < h * .13 * E) e2 = Math.min(e2, i); } });
+          b.save(); b.setTransform(1, 0, 0, 1, 0, 0); b.putImageData(J, x0, y1); b.restore(); if (e2 < w) e = x0 + e2; const rx = X(meio) - m0 - e / E, ry = h * .085; if (rx > 6) for (let j = 0; j <= 12; j++) { const t = j / 12 * Math.PI / 2; rabo.push([-m0 - rx * Math.sin(t), my + ry * (1 - Math.cos(t))]); } }
+        b.beginPath(); [...(rabo.length ? [...rabo, [-LT, rabo[12][1]]] : [[-mw, my], [-mw, my - h * .035 + d], [-mw - 26, my + h * .03 + d], [-mw - 90, my + h * .16]]), [-LT, -AT], [LT, -AT], [mw + 90, my + h * .16], [mw + 26, my + h * .03], [mw, my - h * .035], [mw, my]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(meio) + u, v)); b.fill();
+        // o cabelo cortado ganha contorno de novo
+        if (nova) { b.globalCompositeOperation = 'source-atop'; b.strokeStyle = '#1a0e0c'; b.lineWidth = 3.4; b.beginPath(); [...(rabo.length ? [...rabo].reverse() : [[-mw - 90, my + h * .16], [-mw - 26, my + h * .03 + d], [-mw, my]]), [mw, my], [mw + 26, my + h * .03], [mw + 90, my + h * .16]].forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(meio) + u, v)); b.stroke(); } b.restore(); }
+      if (q.fecha && !i && !comMeia && ((rc === 'gnome' || rc === 'anao_gnomo' && /Pontudo|Sofr/.test(n)) && sx === 'f' || rc === 'anao_gnome' && /Sofr/.test(n))) { const yc = Y(testa - (cl === 'feiticeiro' && rc === 'gnome' ? 4.4 : 3.6)), yt = yb - h * .012; b.save(); for (const s of [-1, 1]) { const fo = rc === 'anao_gnome' ? (sx === 'f' ? duo || cl === 'novato' ? 3 : -2 : 0) : rc === 'anao_gnomo' ? (n === 'Chapéu Pontudo' ? 2 : -8) : duo ? 2 : cl === 'feiticeiro' ? 2 : cl === 'ladino' || cl === 'barbaro' ? 1 : 0, xb = X(n === 'Chapéu Pontudo' && !duo ? (cabE + cabD) / 2 + s * 41.5 : s < 0 ? cabE + fo : cabD - fo), curva = () => { b.moveTo(xb + s * 400, yc); b.lineTo(xb, yc); b.quadraticCurveTo(xb, yt, xb - s * 16, yt - 2); }; b.globalCompositeOperation = 'destination-out'; b.beginPath(); curva(); b.lineTo(xb - s * 16, -99); b.lineTo(xb + s * 400, -99); b.fill(); b.globalCompositeOperation = 'source-atop'; b.strokeStyle = '#1a0e0c'; b.lineWidth = 4.4; b.beginPath(); curva(); b.stroke(); } b.restore(); }
+      if (rc === 'gnome_gnomo' && /Pontudo|Sofr/.test(n) && !i && !comMeia) { const M = X((cabE + cabD) / 2), r = (cabD - cabE) / 2, yt = yb - h * .012, po = n === 'Chapéu Pontudo', k0 = po ? Math.min(41.5 / r, sx === 'f' ? 1.24 : 1.02) : sx === 'f' ? 1.24 : 1.02, yc = Y(testa - (po ? 3.4 : sx === 'f' ? 5 : 2.6)); b.save(); for (const s of [-1, 1]) { const xo = M + s * r * k0, xi = M + s * r * (po && sx === 'f' ? .5 : .62), curva = () => { b.moveTo(xo, yc); b.bezierCurveTo(xo, yc - (yc - yt) * (po ? .3 : .6), xi + s * r * .3, yt, xi, yt - 2); }; b.globalCompositeOperation = 'destination-out'; b.beginPath(); curva(); b.lineTo(xi, -99); b.lineTo(xo + s * 200, -99); b.lineTo(xo + s * 200, yc); b.fill(); b.globalCompositeOperation = 'source-atop'; b.strokeStyle = '#1a0e0c'; b.lineWidth = 4; b.beginPath(); curva(); b.stroke(); } b.restore(); }
+      if (q.fecha && !i && !comMeia && raca === 'minotauro' && sx === 'f' && Caras.CX[nome] && Caras.CX[nome][4]) {
+        const x0 = Math.round(X(cabE - 16) * E), W = Math.round((cabD - cabE + 32) * E), A = Math.max(1, Math.round((yb - h * .035) * E)), I = b.getImageData(x0, 0, W, A), D = I.data, pe = new Uint8Array(W * A), v = Math.round(3 * E);
+        for (let q = 0; q < pe.length; q++) { const o = q * 4, a = Math.max(D[o], D[o + 1], D[o + 2]), z = Math.min(D[o], D[o + 1], D[o + 2]); if (D[o + 3] < 150 || a < 140 || (a - z) / a > .44) continue; const cx = q % W, cy = q / W | 0; for (let y = Math.max(0, cy - v); y <= Math.min(A - 1, cy + v); y++) for (let x = Math.max(0, cx - v); x <= Math.min(W - 1, cx + v); x++) pe[y * W + x] = 1; }
+        const l0 = (X(cabE + 6) * E) - x0, l1 = (X(cabD - 6) * E) - x0; for (let q = 0; q < pe.length; q++) if (!pe[q] || (q % W > l0 && q % W < l1)) D[q * 4 + 3] = 0;
+        b.putImageData(I, x0, 0);
+        // a ponta do chifre dela não aparece por trás do chifre do elmo
+        if (n === 'Elmo de Chifre') { b.save(); b.globalCompositeOperation = 'destination-out'; b.fillRect(X(meio) - 37, 0, 74, yb - h * .085); b.restore(); }
+      }
       if (q.fecha && !i && chifre && capa && !comMeia) { const mw = w * (q.b - q.a) / 2 - 2; b.save(); b.globalCompositeOperation = 'destination-out'; b.fillRect(X(meio) - mw, 0, mw * 2, yb - h * .012); b.restore(); }
+      if (chifre && R[12] && !i && !comMeia && /Bandana|Panela|Elmo/.test(n)) {
+        b.save(); b.globalCompositeOperation = 'destination-out'; if (sx === 'm') b.fillRect(X(meio) - lar * .3, 0, lar * .6, yb - h * .03); // topete não passa por cima
+        // chifre curto fica todo dentro da panela ou do elmo, sem sobrar fatia
+        if (n !== 'Bandana do Valentão' && /-(anao_minotauro-f|draconato_orc-m|draconato_elfo-[mf]|draconato-f|draconato_gnom[oe]-[mf])$/.test(nome)) { const elf = rc === 'draconato_elfo', fo = lar * (elf ? .7 : .9), ba = Y(testa - 2.6); b.beginPath(); b.rect(X(meio) - fo, 0, fo * 2, Y(testa + (elf ? 1.2 : -.5))); b.rect(X(meio) - fo, 0, fo - lar * .5, ba); b.rect(X(meio) + lar * .5, 0, fo - lar * .5, ba); b.clip(); b.beginPath(); for (const p of R[12]) { for (let j = 0; j < p.length; j += 2) b[j ? 'lineTo' : 'moveTo'](X(p[j]), Y(p[j + 1])); b.closePath(); } b.fill(); b.lineWidth = 6; b.stroke(); }
+        b.restore();
+      }
+      // a base do chifre não aparece embaixo da aba
+      if (boi && R[12] && !i && n === 'Chapéu Pontudo') { b.save(); b.beginPath(); for (const p of R[12]) { for (let j = 0; j < p.length; j += 2) b[j ? 'lineTo' : 'moveTo'](X(p[j]), Y(p[j + 1])); b.closePath(); } b.clip(); b.clearRect(X(meio) - w * .3, yb - a * .025, w * .6, a * .3); b.restore(); }
+      if (boi && R[12] && !i && n === 'Gorro de Jardim') { b.save(); b.beginPath(); for (const p of R[12]) { for (let j = 0; j < p.length; j += 2) b[j ? 'lineTo' : 'moveTo'](X(p[j]), Y(p[j + 1])); b.closePath(); } b.clip(); b.beginPath(); q.furo.forEach(([u, v], j) => b[j ? 'lineTo' : 'moveTo'](X(meio) + w * (u - (q.a + q.b) / 2), yb + a * (v - q.y))); b.clip(); b.clearRect(0, 0, LT, AT); b.restore(); }
       if (q.furo) atras(() => poe(P[n])); poe(i ? P[n] : frente(n, P[n], q.furo));
       alto = Math.min(alto, yb - a * (q.y - (n === 'Chapéu Pontudo' ? .12 : n === 'Elmo de Chifre' ? .4 : n === 'Coroa de Papelão' ? .2 : .05)));
     });
+    await folga();
     // chifres furam o capuz, a meia e a peruca
     if (chifre && (capa || comMeia || chapeus.includes('Peruca Mágica'))) {
-      const semTufo = comMeia || chapeus.includes('Peruca Mágica'), [k, y] = tela(LT, AT, E), m = (cabE + cabD) / 2, r = (cabD - cabE) / 2, pe0 = testa - (mix && /gnom/.test(raca) ? 8.5 : 4.5); y.beginPath();
+      const semTufo = comMeia || chapeus.includes('Peruca Mágica'), [k, y] = tela(LT, AT, E), m = (cabE + cabD) / 2, r = (cabD - cabE) / 2, pe0 = R[10] || testa - (mix && /gnom/.test(raca) ? 8.5 : 4.5); y.beginPath();
       for (const o of [-1, 1]) { (boi ? [[r - 3, pe0], [r + 90, pe0], [r + 90, 130], [r - 3, 130]] : [[r * (comMeia ? .58 : .4), testa + 2.5], [r * .75, testa - 1.5], [r + 6, testa - 2.5], [r + 40, testa - 1], [r + 40, 130], [r * (comMeia ? .58 : .4), 130]]).forEach(([u, v], j) => y[j ? 'lineTo' : 'moveTo'](X(m + o * u), Y(v))); y.closePath(); }
-      y.save(); y.clip(); y.drawImage(corpo0, S, S - sobe, PECAS.L, PECAS.A); y.restore();
-      const I = y.getImageData(0, 0, k.width, Math.round(Y(pe0 - .5) * E)), D = I.data; for (let o = 0; o < D.length; o += 4) { const a = Math.max(D[o], D[o + 1], D[o + 2]); if ((a > 70 && (a - Math.min(D[o], D[o + 1], D[o + 2])) / a > .46) || (D[o + 1] > D[o] * 1.07 && D[o + 1] > D[o + 2] * 1.07 && a > 45)) D[o + 3] = 0; } 
+      if (R[12]) { y.beginPath(); for (const p of R[12]) { for (let j = 0; j < p.length; j += 2) y[j ? 'lineTo' : 'moveTo'](X(p[j]), Y(p[j + 1])); y.closePath(); } } y.save(); y.clip(); y.drawImage(corpo0, S, S - sobe, PECAS.L, PECAS.A); y.restore();
+      const I = y.getImageData(0, 0, k.width, R[12] ? 1 : Math.round(Y(pe0 - .5) * E)), D = I.data; for (let o = 0; o < D.length; o += 4) { const a = Math.max(D[o], D[o + 1], D[o + 2]); if ((a > 70 && (a - Math.min(D[o], D[o + 1], D[o + 2])) / a > (dra && Caras.CX[nome] && Caras.CX[nome][4] ? .66 : .46)) || (D[o + 1] > D[o] * 1.07 && D[o + 1] > D[o + 2] * 1.07 && a > 45)) D[o + 3] = 0; } 
       // só os pedaços grandes e com cor de chifre por perto: tira riscos soltos da orelha
       const w = k.width, vis = new Uint8Array(D.length / 4), perto = new Uint8Array(D.length / 4), v = 4.5 * E | 0;
       const cor = q => D[q * 4 + 3] > 150 && Math.max(D[q * 4], D[q * 4 + 1]) > (semTufo ? boi ? 105 : comMeia ? 36 : 50 : 36) && (!semTufo || (!boi && comMeia) || D[q * 4] > D[q * 4 + 2] * (boi ? 1.12 : .97)), miolo = q => { let n = 0; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) n += cor(q + (y * w + x) * E | 0); return n > 20; };
-      for (let q = 0; q < perto.length; q++) if (cor(q) && miolo(q)) for (let y = -v; y <= v; y++) for (let x = -v; x <= v; x++) perto[q + y * w + x] = 1;
+      if (raca === 'minotauro' && sx === 'f' && Caras.CX[nome] && Caras.CX[nome][4]) { const u = 4 * E | 0, alta = Y(testa + 4) * E * w; for (let q = 0; q < perto.length; q++) if (cor(q) && miolo(q)) for (let y = q < alta ? -17 * E | 0 : -u; y <= u; y++) { const l = y < -u ? 9 * E | 0 : u; for (let x = -l; x <= l; x++) perto[q + y * w + x] = 1; } } else for (let q = 0; q < perto.length; q++) if (cor(q) && miolo(q)) for (let y = dra && Caras.CX[nome] && Caras.CX[nome][4] && Math.abs(q % w - X(m) * E) > r * E ? -11 * E | 0 : R[10] && Math.abs(q % w - X(m) * E) > (r + (duo ? 9 : 13)) * E ? -13 * E | 0 : -v; y <= v; y++) for (let x = -v; x <= v; x++) perto[q + y * w + x] = 1;
       for (let q = 0; q < perto.length; q++) if (!perto[q]) D[q * 4 + 3] = 0;
       for (let q = 0; q < vis.length; q++) { if (vis[q] || D[q * 4 + 3] < 40) continue; const L = [q]; vis[q] = 1; for (let j = 0; j < L.length; j++) for (const u of [L[j] - 1, L[j] + 1, L[j] - w, L[j] + w]) if (u >= 0 && u < vis.length && !vis[u] && D[u * 4 + 3] >= 40) { vis[u] = 1; L.push(u); } if (L.length < h * h * .0012 * E * E) for (const u of L) D[u * 4 + 3] = 0; }
+      if (raca === 'minotauro' && sx === 'f' && Caras.CX[nome] && Caras.CX[nome][4]) { const O = y.getImageData(0, 0, w, I.height).data, S0 = D.slice(), t = 7 * E | 0, tem = q => q >= 0 && q < vis.length && S0[q * 4 + 3] > 150; for (let q = 0; q < vis.length; q++) { if (S0[q * 4 + 3] > 150 || O[q * 4 + 3] < 150) continue; let n = 0; for (const p of [1, -1, w, -w]) for (let j = 1; j <= t; j++) if (tem(q + p * j)) { n++; break; } if (n === 4) for (let j = 0; j < 4; j++) D[q * 4 + j] = O[q * 4 + j]; } }
       y.putImageData(I, 0, 0);
       b.drawImage(k, 0, 0, LT, AT);
     }
     // argola: as pontas entram nas narinas
-    if (tem('Argola de Nariz')) { const n = 'Argola de Nariz', w = (rosD - rosE) * (boi ? .44 : .3), nar = queixo + (testa - queixo) * (boi ? .31 : dra ? .45 : .4); b.drawImage(P[n], X(mR) - w / 2, Y(nar) - w * prop(n) * .12, w, w * prop(n)); }
-    if (tem('Bigode Postiço')) { const n = 'Bigode Postiço', w = (rosD - rosE) * 1.25, a = w * prop(n); b.save(); b.translate(X(mR), Y(queixo + (testa - queixo) * .27)); b.rotate(-5 * Math.PI / 180); b.drawImage(P[n], -w / 2, -a * .5, w, a); b.restore(); }
+    if (tem('Argola de Nariz')) { const n = 'Argola de Nariz', w = (rosD - rosE) * (boi || R[12] ? .44 : .3), na = R[11] && R[11][cara >= 0 ? cara + 1 : 0], nar = na ? na[0] : queixo + (testa - queixo) * (boi ? .31 : dra ? .45 : .4); b.drawImage(P[n], X(na ? na[1] : mR) - w / 2, Y(nar) - w * prop(n) * .12, w, w * prop(n)); }
+    if (tem('Bigode Postiço')) { const n = 'Bigode Postiço', w = (rosD - rosE) * (rc === 'anao_minotauro' && sx === 'f' ? .92 : 1.25), a = w * prop(n); b.save(); b.translate(X(mR), Y(queixo + (testa - queixo) * (/-(anao_orc-f|draconato_orc-[mf]|elfo_orc-m)$/.test(nome) ? .4 : rc === 'anao_minotauro' && sx === 'f' ? .3 : /-minotauro_orc-f$/.test(nome) ? .17 : .27))); b.rotate(-5 * Math.PI / 180); b.drawImage(P[n], -w / 2, -a * .5, w, a); b.restore(); }
     if (P.Galinha) { const g = P.Galinha, w = 62 * tam, a = g.height * .72; b.drawImage(g, 0, 0, g.width, a, X(meio) - w / 2, alto - w * a / g.width + 9, w, w * a / g.width); }
+    await folga();
     // atrás de tudo: sombra, trambolhos e a arma que não coube nas mãos
     const [C, x] = tela(LT, AT, E);
     x.fillStyle = 'rgba(0,0,0,.38)'; x.beginPath(); x.ellipse(cx, chao - 2, M.pe * .62, 8, 0, 0, 7); x.fill();
@@ -779,16 +899,36 @@ const Vestir = (() => {
     costas.forEach((n, i) => costa(n, i % 2 ? 1 : -1));
     if (duas) await segurar2(duas.nome, segura[1] === 'Unhas de Gel');
     else for (const i of [0, 1]) { if (segura[i]) await segurar(segura[i], i); else if (i === mAnel) await mao(i, 'solta', 8); }
+    await folga();
     if (fundoManto) fundoManto();
     x.drawImage(B, 0, 0, LT, AT);
+    await folga();
     // encolhe um pouco só quando algo passaria do quadro (chifres, lança, molas)
     let k = 1; try { const D = x.getImageData(0, 0, LT * E, AT * E).data; let t = AT, e = LT, d = 0; for (let j = 0; j < AT; j += 2) for (let i = 0; i < LT; i += 2) if (D[(j * LT * E + i) * E * 4 + 3] > 90) { if (j < t) t = j; if (i < e) e = i; if (i > d) d = i; } k = Math.max(.8, Math.min(1, (PECAS.CHAO - 3) / (chao - t), (PECAS.L / 2 - 2) / Math.max(cx - e, d - cx))); } catch (e) { /* aberto direto do arquivo */ }
     const [f, xf] = tela(PECAS.L, PECAS.A, E); xf.drawImage(C, PECAS.L / 2 - cx * k, PECAS.CHAO - chao * k, LT * k, AT * k);
+    // onde o rosto pintado continua à vista: ali a expressão pode mudar
+    if (Caras.CX[nome] && !Caras.CX[nome][4]) { const [a, o, w, z] = Caras.CX[nome], X0 = PECAS.L / 2 * (1 - k) + a / 2 * k, Y0 = PECAS.CHAO - chao * k + (S - sobe + o / 2) * k, [m, xm] = tela(w, z), [n, xn] = tela(w, z); xm.drawImage(corpo0, a, o, w, z, 0, 0, w, z); xn.drawImage(f, X0 * E, Y0 * E, w / 2 * k * E, z / 2 * k * E, 0, 0, w, z);
+      try { const A = xm.getImageData(0, 0, w, z), F = A.data, G = xn.getImageData(0, 0, w, z).data; for (let q = 0; q < F.length; q += 4) F[q + 3] = F[q + 3] < 40 || G[q + 3] < 90 ? 0 : Math.max(0, Math.min(255, 330 - 3 * (Math.abs(F[q] - G[q]) + Math.abs(F[q + 1] - G[q + 1]) + Math.abs(F[q + 2] - G[q + 2])))); xm.putImageData(A, 0, 0); const [m2, x2] = tela(w, z); x2.filter = 'blur(1.5px)'; x2.drawImage(m, 0, 0); visto.set(chave(p), { X0, Y0, k, m: m2 }); } catch (e) { /* aberto direto do arquivo */ } }
     const url = (t, q) => new Promise(ok => t.toBlob(b => ok(URL.createObjectURL(b)), 'image/webp', q));
+    if (cara >= 0) return url(f, .9);
     // retrato: a cabeça já com o chapéu
     const [r, xr] = tela(144, 144), lado = h * (mix ? Math.max(.4, (100 - queixo) / 100 * 1.32) : raca === 'gnomo' ? .52 : raca === 'gnome' ? .56 : raca === 'anao' ? .46 : raca === 'minotauro' ? .48 : raca === 'draconato' ? .36 : .42);
     xr.drawImage(C, (X(meio) - lado / 2) * E, (Y(queixo) + h * .07 - lado) * E, lado * E, lado * E, 0, 0, 144, 144);
     return [await url(f, .92), await url(r, .9)];
+  }
+  // figura com outra expressão; null quando esse herói não tem ou o rosto está coberto
+  const caretas = new Map(), feitas = new Map(), visto = new Map();
+  async function careta(p, cara) {
+    const nome = figNome(p), B = Caras.CX[nome], c = Caras.NOMES.indexOf(cara); if (!B || c < 0 || (!B[4] && (p.equip || []).some(k => k.nome === 'Meia na Cabeça'))) return null;
+    const ch = chave(p), k = ch + '#' + cara; if (caretas.has(k)) return caretas.get(k);
+    const pr = (async () => { const nu = !(p.equip || []).length && !p.galinha;
+      if (B[4]) return nu ? corpoCara(nome, c).then(g => new Promise(ok => g.toBlob(b => ok(b && URL.createObjectURL(b)), 'image/webp', .9))) : montar({ ...p, equip: [...p.equip || []] }, c); if (!nu) { pegar(p, 0); await fazendo.get(ch); } const u = nu ? base(nome) : (prontos.get(ch) || [])[0], q = visto.get(ch); if (!u || (!nu && !q)) return null;
+      const [w, z] = B.slice(2), [f, t] = await Promise.all([nu ? img(u) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }), img(PintUI.BASE + 'img/caras/' + nome + V)]);
+      const [r, xr] = tela(w, z); xr.drawImage(t, c * w, 0, w, z, 0, 0, w, z); if (!nu) { xr.globalCompositeOperation = 'destination-in'; xr.drawImage(q.m, 0, 0); }
+      const [g, xg] = tela(PECAS.L, PECAS.A, E); xg.drawImage(f, 0, 0, PECAS.L, PECAS.A); xg.drawImage(r, nu ? B[0] / 2 : q.X0, nu ? B[1] / 2 : q.Y0, w / 2 * (nu ? 1 : q.k), z / 2 * (nu ? 1 : q.k));
+      return new Promise(ok => g.toBlob(b => ok(b && URL.createObjectURL(b)), 'image/webp', .9)); })().then(u => { if (u) feitas.set(k, u); return u; }).catch(() => { caretas.delete(k); return null; });
+    caretas.set(k, pr); if (caretas.size > 48) { const [v, o] = caretas.entries().next().value; caretas.delete(v); feitas.delete(v); o.then(x => x && setTimeout(() => URL.revokeObjectURL(x), 60000)); } if (visto.size > 90) visto.delete(visto.keys().next().value);
+    return pr;
   }
   // devolve a figura pronta ou a última do mesmo herói, e troca na tela quando terminar
   function pegar(p, i) {
@@ -805,5 +945,5 @@ const Vestir = (() => {
     }
     return agora[i];
   }
-  return { fig: p => pegar(p, 0), retrato: p => pegar(p, 1), chave: p => chave(p), montar, esperar: () => Promise.all(fazendo.values()) };
+  return { nome: figNome, careta, pronta: (p, cara) => feitas.get(chave(p) + '#' + cara), fig: p => pegar(p, 0), retrato: p => pegar(p, 1), chave: p => chave(p), montar, esperar: () => Promise.all(fazendo.values()) };
 })();

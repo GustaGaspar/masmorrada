@@ -383,6 +383,8 @@ function tocarFila() {
     dadoVisto = dn.n; rolarAntes(fila[0].s, dn);
     rolandoAte = mostrandoAte = Date.now() + 1650; tFila = setTimeout(tocarFila, 1650); return;
   }
+  // golpe final na tela antiga, antes de o monstro cair
+  const tg = LutaViva.antes(fila[0]); if (tg) { cenaAte = mostrandoAte = Date.now() + tg; tFila = setTimeout(tocarFila, tg); return; }
   const it = fila.shift(), d0 = mostrar(it), d = it.rapido ? Math.min(d0, 450) : d0;
   mostrandoAte = Date.now() + d;
   if (fila.length) tFila = setTimeout(tocarFila, d);
@@ -401,7 +403,7 @@ function rolarAntes(s, d) {
   comV(() => {
     const L = linhasNovas(ant.log, s.log).filter(l => l.startsWith('🎲')), l = L[L.length - 1] || '', x = l.match(/ contra (.+): /);
     if (/serenata/.test(l) && typeof Som !== 'undefined') Som.serenata(d.ok);
-    mostrarDado(d, l); rolarAntes.fig = figUrl(E.jog[d.j]);
+    mostrarDado(d, l); rolarAntes.fig = figUrl(E.jog[d.j]); rolarAntes.p = JSON.parse(JSON.stringify(E.jog[d.j])); Caras.sente(d.j, /serenata/.test(l) ? 'convencido' : 'medo', 2600);
     if (x) perseguicao(d.j, acharMonstro(x[1]), d.ok);
     if (d.j === meu()) vibrar([30, 80, 30, 80, 40]);
   });
@@ -421,7 +423,7 @@ function mostrar(it) {
     const modo = E.combate ? 'c' + E.combate.inicio : 'mesa';
     set($('arena'), E.combate ? htmlCombate(m) : htmlMesa(m));
     if (modo !== mostrar.modo) { const a = $('arena'); a.classList.remove('surge'); void a.offsetWidth; a.classList.add('surge'); mostrar.modo = modo; }
-    desenharRelogio();
+    desenharRelogio(); Caras.refaz();
     desenharLog();
     const msg = E.fim ? txtVenceu().replace(/&amp;/g, '&') : E.log[E.log.length - 1] || '';
     if ($('msg').textContent !== msg) $('msg').textContent = msg;
@@ -1169,7 +1171,7 @@ function antesDeTrocar(ev) {
     Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', position: 'fixed', margin: 0, animationDelay: k * 120 + 'ms' });
     g.style.setProperty('--w', r.width + 'px');
     $('fx').appendChild(g);
-    if (ev.venceu) { const s = document.createElement('div'); s.className = 'corte'; Object.assign(s.style, { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px' }); $('fx').appendChild(s); setTimeout(() => s.remove(), 900); }
+    if (ev.venceu && !LutaViva.bateu(ev.a.inicio)) { const s = document.createElement('div'); s.className = 'corte'; Object.assign(s.style, { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px' }); $('fx').appendChild(s); setTimeout(() => s.remove(), 900); }
     setTimeout(() => g.remove(), 1400);
   });
 }
@@ -1243,6 +1245,7 @@ function depoisDeTrocar(ev, m) {
   if (ev.ruim) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + 2800 * ritmo());
   else if (ev.fumaca) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + 150 + TEMPO_FUMACA());
   else if (ev.dano) tremor();
+  LutaViva.sente(ev, m);
   // avisos grandes e sons
   const mt = meta();
   const ganheiTes = ev.novasMinhas.some(id => { const c = acharCarta(id); return c && ehTes(c); });
@@ -1251,7 +1254,7 @@ function depoisDeTrocar(ev, m) {
   if (bateu) {
     const F = ev.a.luta.forca, js = Object.keys(F).map(Number), mons = ev.a.mons.map(id => acharMonId(id)).filter(Boolean);
     const pr = ev.linhas.map(l => l.match(/ sobe (\d+) níve(?:l|is) e (?:revela|pega) (\d+) tesouros?\.$/)).find(Boolean) || [];
-    Som.venceuLuta(js.map(j => [Sabor.somArma(E.jog[j]), Math.min(1, Math.max(F[j], ev.a.luta.H * .7) / 22)]), Math.max(0, ...mons.map(Sabor.grau)), mons.map(Sabor.vozDe), js.includes(m) ? 1 : 0, ev.fim, { nv: +pr[1] || 1, tes: +pr[2] || 0 });
+    Som.venceuLuta(LutaViva.bateu(ev.a.inicio) ? [] : js.map(j => [Sabor.somArma(E.jog[j]), Math.min(1, Math.max(F[j], ev.a.luta.H * .7) / 22)]), Math.max(0, ...mons.map(Sabor.grau)), mons.map(Sabor.vozDe), js.includes(m) ? 1 : 0, ev.fim, { nv: +pr[1] || 1, tes: +pr[2] || 0 });
   } else if (ev.venceu) som('golpe');
   if (ev.linhas.some(l => / entrou na luta para ajudar | aceitou a ajuda de | topou a proposta e vai ajudar |: a serenata conquistou /.test(l))) som('reforco');
   const res = ev.linhas.map(l => l.match(/^✨ .+ descartou (.+) e ressuscitou .+ do descarte\.$/)).find(Boolean), ilu = ev.linhas.map(l => l.match(/^🎭 .+ fez uma ilusão de (.+) \(\+\d+\)!$/)).find(Boolean);
@@ -1774,9 +1777,20 @@ function verJogador(i) {
   <div class="op">${i !== meu() && meu() >= 0 && !E.fim ? `<button class="pri" ${E.combate ? 'disabled title="Não dá para trocar durante uma luta"' : ''} onclick="novaTroca(${i})">${R.aliados(E, meu(), i) ? '🎁 Dar ou trocar itens' : '🔄 Propor troca'}</button>` : ''}<button onclick="fechar()">Fechar</button></div>`);
 }
 // o personagem com tudo o que está vestindo, em tamanho grande
+// nome próprio de cada raça mista (chaves em ordem alfabética), só no personagem ampliado
+const MISTAS = {
+  anao_elfo: 'Elfanão', elfo_orc: 'Galã de Pântano', elfo_gnomo: 'Anjinho de Presépio', elfo_gnome: 'Papai Noel de Shopping', draconato_elfo: 'Capeta Hidratado', elfo_minotauro: 'Boi de Chapinha',
+  anao_orc: 'Rolha de Esgoto', anao_gnomo: 'Meio Metro', anao_gnome: 'Anão de Jardim', anao_draconato: 'Churrasqueira Portátil', anao_minotauro: 'Boi Rebaixado', gnomo_orc: 'Abacatinho Azedo', gnome_orc: 'Repolho Vencido',
+  draconato_orc: 'Calango Bombado', minotauro_orc: 'Boi da Cara Verde', gnome_gnomo: 'Fila Preferencial', draconato_gnomo: 'Capetinha', gnomo_minotauro: 'Bezerro Desmamado', draconato_gnome: 'Isqueiro do Vovô',
+  gnome_minotauro: 'Boi Aposentado', draconato_minotauro: 'Churrasco Vivo',
+};
+function nomeRaca(p) {
+  const r = [...new Set((p.racas || []).map(k => k.ra))], puro = r.map(k => R.RACAS[k][0]).join(' + ') || 'Humano', m = r.length === 2 && MISTAS[[...r].sort().join('_')];
+  return `<p class="racaN"><b>${m || puro}</b>${m ? `<small>${puro}</small>` : ''}</p>`;
+}
 function verSkin(i) {
   const p = E && E.jog[i]; if (!p) return;
-  abrir(`<div class="skinG">${figHTML(p, i, 'gg')}</div><h3>${esc(p.nome)}</h3><p class="sub">${p.equip.length ? 'Vestindo: ' + p.equip.map(k => esc(k.nome)).join(', ') + '.' : 'Sem itens equipados.'}</p>
+  abrir(`<div class="skinG">${figHTML(p, i, 'gg')}</div><h3>${esc(p.nome)}</h3>${nomeRaca(p)}<p class="sub">${p.equip.length ? 'Vestindo: ' + p.equip.map(k => esc(k.nome)).join(', ') + '.' : 'Sem itens equipados.'}</p>
   <div class="op">${i === meu() ? '' : `<button class="pri" onclick="verJogador(${i})">← Voltar</button>`}<button onclick="fechar()">Fechar</button></div>`);
   $('caixa').classList.add('larga');
 }

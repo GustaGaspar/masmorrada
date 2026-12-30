@@ -291,7 +291,7 @@ body:not(.jogando) #fundo{background:rgba(5,2,1,.28)}
   .cmb{display:grid;grid-template:"her cabo mon" auto "her lut mon" minmax(0,1fr)/minmax(0,1fr) clamp(236px,29%,390px) minmax(0,1fr);gap:8px 18px;max-width:1400px;margin:0 auto;padding:4px 8px}
   .cmb.varios{grid-template-columns:minmax(0,.8fr) clamp(236px,27%,360px) minmax(0,1.45fr);gap:8px 16px}
   .ringue{display:contents}.ringue>.lado.her{grid-area:her}.ringue>.lado.mon{grid-area:mon}.cmb>.cabo{grid-area:cabo;width:100%;align-self:start}.cmb-lut{grid-area:lut;max-height:none;min-height:0;justify-content:flex-start;gap:6px}
-  .vs{position:static;translate:none;grid-area:lut;justify-self:center;align-self:end;margin-bottom:6px}.cmb:has(.oferta,.ultima,.barra>.tag) .vs,.cmb:has(.vs):has(select) .vs{display:none}
+  .vs{position:static;translate:none;grid-area:lut;justify-self:center;align-self:end;margin-bottom:6px}.cmb:has(.oferta,.ultima,.barra>.tag,.barra>button:nth-of-type(4)) .vs,.cmb:has(.vs):has(select) .vs{display:none}
   .cmb-acoes{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:8px;max-height:100%}.cmb-acoes .barra{flex-wrap:wrap;justify-content:center}.cmb-acoes .estado{text-align:center;white-space:normal}
   .heroi .fig{bottom:36px;height:min(calc(116cqh - 42px),138cqw)}.herois.n2 .heroi .fig{height:min(calc(100cqh - 40px),86cqw)}
 }
@@ -631,3 +631,6 @@ button.chip.mira{background:#8a1212;color:#ffe1d6;border-color:#ff6a4a;white-spa
 @media (min-width:701px) and (max-width:1900px){#outros[data-n="4"] .chip.mira s,#outros[data-n="5"] .chip.mira s{display:none}}
 .placar .tmB{margin-right:5px}.placar:has(.media){flex-wrap:nowrap;gap:10px}.placar:has(.media)>span{display:block;text-align:left}.placar:has(.media)>b{white-space:nowrap;flex:none}
 .bProp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.bProp.nova{border-color:#ffcf5a;box-shadow:0 0 0 2px #ffcf5a,0 0 16px rgba(255,190,70,.7);animation:quasePulsa 1.6s ease-in-out infinite}
+.racaN{margin:2px 0 6px;text-align:center;line-height:1.2}.racaN b{display:block;font-size:24px;color:#ffd98a}.racaN small{font-size:14px;opacity:.8}
+.golpeT{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:36}.golpeN{position:fixed;z-index:37;pointer-events:none;font-family:Skranji,Georgia,serif;font-weight:400;text-shadow:0 4px 0 #1b0d06,0 0 5px #1b0d06,3px 0 0 #1b0d06,-3px 0 0 #1b0d06,0 -3px 0 #1b0d06}.golpeF{z-index:4;pointer-events:none}
+#arena.golpeando .lado.her{overflow:visible;z-index:4}#arena.golpeando .lado.her .hinfo{z-index:2}

@@ -79,6 +79,7 @@ function cenaRuim(j, mon, txt, atraso) {
     const el = document.createElement('div'), T = 1900 * ritmo(); el.className = 'ruimG';
     const bg = urlsDe(mon);
     el.innerHTML = `<div class="qf" style="background-image:${bg}"></div><div class="qm" style="background-image:${bg}"></div><i class="rverm"></i><img class="rh" src="${rolarAntes.fig || figUrl(E.jog[j])}" alt=""><b>${esc(mon.nome)} pegou ${j === meu() ? 'você' : esc(E.jog[j].nome)}!</b><span>${esc(txt)}</span>`;
+    const pj = rolarAntes.p && rolarAntes.p.nome === E.jog[j].nome ? rolarAntes.p : E.jog[j], rh = el.querySelector('.rh'), poe = (c, t) => Vestir.careta(pj, c).then(u => u && setTimeout(() => { rh.src = u; }, Math.max(0, t - (Date.now() - t0)))), t0 = Date.now(); poe('medo', 0); poe('dor', T * .4); poe('choro', T * .68);
     document.body.appendChild(el);
     el.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: T, fill: 'both' }).onfinish = () => el.remove();
     el.querySelector('.qm').animate([{ transform: 'none' }, { transform: 'scale(.94) translateY(2%)', offset: .26 }, { transform: 'scale(1.5) translate(-7%,3%) rotate(-4deg)', offset: .4 }, { transform: 'scale(1.06)', offset: .62 }, { transform: 'none' }], { duration: T, easing: 'ease-in-out' });
