@@ -199,12 +199,6 @@ body:not(.jogando) #fundo{background:rgba(5,2,1,.28)}
 .pt-teia{position:absolute;inset:-20%;background:repeating-conic-gradient(rgba(255,255,255,.75) 0 .5deg,transparent .5deg 22.5deg),repeating-radial-gradient(circle,transparent 0 52px,rgba(255,255,255,.6) 52px 54px)}
 
 /* coisa ruim e fuga */
-.ruimG{justify-content:flex-end;padding-bottom:6vh;overflow:hidden;background:#0a0302;isolation:isolate}
-.ruimG .qf,.ruimG .qm{z-index:-2;background-position:50% 40%}.ruimG .qm{z-index:-1}
-.ruimG::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 40%,transparent 40%,rgba(60,0,0,.65)),linear-gradient(180deg,transparent 45%,rgba(10,2,0,.92))}
-.rverm{position:absolute;inset:0;z-index:0;background:#e02010;mix-blend-mode:multiply}
-.ruimG .rh{height:min(46vh,380px);filter:drop-shadow(0 0 3px #000)}
-.ruimG b{font-family:var(--tit);font-size:clamp(28px,5vw,54px);color:#ffc0a4;-webkit-text-stroke:8px var(--nan);paint-order:stroke fill;z-index:1}.ruimG span{font:700 20px/1.25 var(--txtf);z-index:1;text-shadow:0 2px 5px #000}
 .mq{width:190px;height:130px;border-radius:12px;background:50% 35%/cover;box-shadow:0 0 0 2px var(--nan),0 0 0 4px var(--fio),0 0 0 6px var(--nan),0 8px 18px rgba(0,0,0,.7)}
 .reacs{grid-template-columns:repeat(3,84px)}.reacs .ico{width:46px;height:46px;margin:0;display:block}.reac .ico{width:58px;height:58px}
 .btReac .ico{margin:0;width:17px;height:17px;display:block}.btReac{display:grid;place-items:center;border-radius:50%}
@@ -634,3 +628,6 @@ button.chip.mira{background:#8a1212;color:#ffe1d6;border-color:#ff6a4a;white-spa
 .racaN{margin:2px 0 6px;text-align:center;line-height:1.2}.racaN b{display:block;font-size:24px;color:#ffd98a}.racaN small{font-size:14px;opacity:.8}
 .golpeT{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:36}.golpeN{position:fixed;z-index:37;pointer-events:none;font-family:Skranji,Georgia,serif;font-weight:400;text-shadow:0 4px 0 #1b0d06,0 0 5px #1b0d06,3px 0 0 #1b0d06,-3px 0 0 #1b0d06,0 -3px 0 #1b0d06}.golpeF{z-index:4;pointer-events:none}
 #arena.golpeando .lado.her{overflow:visible;z-index:4}#arena.golpeando .lado.her .hinfo{z-index:2}
+.golpeL{position:fixed;z-index:38;transform:translateX(-50%);width:max-content;padding:8px 18px 10px;text-align:center;pointer-events:none;border-radius:12px;border:2px solid #c0452c;background:rgba(28,8,5,.93);color:#ffe9d0;font:700 17px/1.25 var(--tit)}.golpeL b{display:block;font-size:22px;color:#ffb49c}
+.cel .golpeL{font-size:14px;padding:6px 12px 7px}.cel .golpeL b{font-size:17px}
+.qnv.levou,#totM.levou{color:#ffe14a}

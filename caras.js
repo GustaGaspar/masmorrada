@@ -8,12 +8,13 @@ const Caras = (() => {
   const normal = el => { const p = E && E.jog[el.dataset.fig]; if (p && el.dataset.cara) { delete el.dataset.cara; el.src = Vestir.fig(p); } };
   async function por(i, cara, L) {
     const p = typeof E !== 'undefined' && E && E.jog[i]; if (!p) return false;
-    const u = await Vestir.careta(p, cara), k = Vestir.chave(p), im = u && await carrega(u); if (!im) return false; const x = agora.get(+i); if (x && x.cara === cara) x.im = im;
+    const u = await Vestir.careta(p, cara), k = Vestir.chave(p), im = u && await carrega(u); if (!im) return false; const x = agora.get(+i); if (x && x.cara !== cara) return false; if (x) x.im = im;
     (L || figs(i)).forEach(el => { if (el.isConnected && el.dataset.veste === k) { el.dataset.cara = cara; el.src = u; } }); return true;
   }
-  // muda a cara de um jogador por um tempo
+  // muda a cara de um jogador por um tempo; DURA estica todas de uma vez
+  const DURA = 1.7;
   async function sente(i, cara, ms = 1800) {
-    const x = { cara, ate: Date.now() + ms }; agora.set(+i, x); await por(i, cara);
+    ms *= DURA * Math.max(1, ritmo()); const x = { cara, ate: Date.now() + ms + 4000 }; agora.set(+i, x); await por(i, cara); x.ate = Date.now() + ms; // o tempo só conta com a cara já na tela
     setTimeout(() => { if (agora.get(+i) === x) { agora.delete(+i); figs(i).forEach(normal); } }, ms);
   }
   // a tela foi redesenhada: quem ainda está sentindo continua

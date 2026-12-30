@@ -393,6 +393,8 @@ const Som = (() => {
       abaixar(dur - .4, .08, 'vinheta', .5);
     },
     reforco() { if (pode('reforco', 500)) { abaixar(1.2, .5); if (!tocar('reforco', 1, 0, 0)) reserva.alerta(); } },
+    // acorde curto do golpe do Bardo
+    acorde() { if (pode('acorde', 150) && audio()) [392, 494, 587, 784].forEach((n, i) => nota(n, .5, .09, i * .07, 'triangle')); },
     // alaúde do Bardo
     // ok: true ou false conforme o dado; espera: segundos até o resultado aparecer
     serenata(ok, espera = 1.3) { if (pode('serenata', 800)) { abaixar(espera + 1.3, .35); serenataS(ok, espera); } },

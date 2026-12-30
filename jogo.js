@@ -403,7 +403,7 @@ function rolarAntes(s, d) {
   comV(() => {
     const L = linhasNovas(ant.log, s.log).filter(l => l.startsWith('🎲')), l = L[L.length - 1] || '', x = l.match(/ contra (.+): /);
     if (/serenata/.test(l) && typeof Som !== 'undefined') Som.serenata(d.ok);
-    mostrarDado(d, l); rolarAntes.fig = figUrl(E.jog[d.j]); rolarAntes.p = JSON.parse(JSON.stringify(E.jog[d.j])); Caras.sente(d.j, /serenata/.test(l) ? 'convencido' : 'medo', 2600);
+    mostrarDado(d, l); Caras.sente(d.j, /serenata/.test(l) ? 'convencido' : 'medo', 2600);
     if (x) perseguicao(d.j, acharMonstro(x[1]), d.ok);
     if (d.j === meu()) vibrar([30, 80, 30, 80, 40]);
   });
@@ -430,7 +430,7 @@ function mostrar(it) {
     $('eu').classList.toggle('some', m < 0);
     if (m >= 0) desenharEu(m);
     atualizarSala(); preverPorta();
-    if (ev) { const cl = clima(ev, m); ev.ruim = cl.ruim; ev.fumaca = cl.fumaca; if (cl.fumaca) ev.jogadas = ev.jogadas.filter(q => q.k.ef !== 'fumaca'); d = duracao(ev, it.meu); depoisDeTrocar(ev, m); d = Math.max(d, ev.malTotal || 0, ev.lanceTotal || 0, ev.cenaTotal || 0); if (!it.meu) apresentar(ev, m, d); recadoAjuda(ev); ev.minis.slice(0, 3).forEach((x, k) => miniCarta(x, k * 260)); }
+    if (ev) { const cl = clima(ev, m); ev.pego = cl.pego; ev.fumaca = cl.fumaca; if (cl.fumaca) ev.jogadas = ev.jogadas.filter(q => q.k.ef !== 'fumaca'); d = duracao(ev, it.meu); depoisDeTrocar(ev, m); d = Math.max(d, ev.malTotal || 0, ev.lanceTotal || 0, ev.cenaTotal || 0); if (!it.meu) apresentar(ev, m, d); recadoAjuda(ev); ev.minis.slice(0, 3).forEach((x, k) => miniCarta(x, k * 260)); }
     ant = foto(m); renovarMenuMon();
     if (arr && arr.ativo) marcarZonas();
     tutorial();
@@ -452,11 +452,10 @@ function duracao(ev, meu_) {
   if (ev.porta && !ev.cenaPorta) d = Math.max(d, 1500);
   else if (ev.porta) d = Math.max(d, ev.porta.c.tipo === 'monstro' ? 3900 : 3000);
   if (ev.dado) d = Math.max(d, dadoLonge(ev.dado) ? 1300 : 2000);
-  if (ev.ruim) d = Math.max(d, 3000);
   if (ev.fumaca) d = Math.max(d, 2900);
   if (ev.linhas.some(l => /^(💔|😈|👹|👑|😴|📜|🏳)/u.test(l))) d = Math.max(d, 2600);
   if (ev.fim) d = 3000;
-  if (meu_) d = Math.min(d, ev.ruim ? 3000 : ev.fumaca ? 2900 : ev.dado ? 1500 : ev.porta ? 2000 : ev.combateFim ? 1400 : 450);
+  if (meu_) d = Math.min(d, ev.fumaca ? 2900 : ev.dado ? 1500 : ev.porta ? 2000 : ev.combateFim ? 1400 : 450);
   return d * fator();
 }
 // Duplas e Trio: os monstros estão com raiva do time que está na frente
@@ -1229,7 +1228,7 @@ function depoisDeTrocar(ev, m) {
     else if (/^👹 Os monstros estão com raiva/.test(l)) { const minha = m >= 0 && E.jog[m].time === E.mira; som('alerta'); anunciar(minha ? '👹 Os monstros estão com raiva de vocês!' : `👹 Os monstros miram ${deTime('a', 'o')} ${nomeTime(E.mira)}`, `${minha ? 'Vocês estão' : 'Está'} na frente: ${deTime('com os dois na luta, o monstro ganha +50%.', '+50% com 2 na luta, +100% com os 3.')}`, minha ? 'ruim' : 'alerta'); pulsarModo(); }
     else if (/^👹 Os monstros se acalmaram/.test(l)) pulsarModo();
     // Todos Juntos: vidas, Fúria, cochilo e Chefão
-    else if ((x = l.match(/^💔 (.+): a turma perdeu (\d+) vidas? \((.+)\)\.$/))) { const a = [`💔 −${x[2]} ${x[2] > 1 ? 'vidas' : 'vida'}`, `${esc(x[1])}. ${x[3][0].toUpperCase() + x[3].slice(1)}.`, 'ruim']; setTimeout(() => { if (!E) return; som('ruim'); tremor(); anunciar(...a); pulsarModo(); }, ev.ruim ? 2800 * ritmo() : 0); }
+    else if ((x = l.match(/^💔 (.+): a turma perdeu (\d+) vidas? \((.+)\)\.$/))) { const a = [`💔 −${x[2]} ${x[2] > 1 ? 'vidas' : 'vida'}`, `${esc(x[1])}. ${x[3][0].toUpperCase() + x[3].slice(1)}.`, 'ruim']; setTimeout(() => { if (!E) return; som('ruim'); tremor(); anunciar(...a); pulsarModo(); }, 0); }
     else if ((x = l.match(/^😈 A Fúria da masmorra subiu para (\d+)/))) { anunciar(`😈 Fúria +${x[1]}`, `Todo monstro ganha +${x[1]}.`, 'alerta'); pulsarModo(); }
     else if (/^👑 A turma juntou/.test(l)) { som('alerta'); anunciar('👑 A porta do Chefão abriu!', `Quem está na vez escolhe quando enfrentar ${esc(E.chefe.nome)}.`, 'vit'); pulsarModo(); }
     else if (/^😴 A Masmorra cochilou/.test(l)) { const im = Arte.pintura && Arte.pintura({ nome: 'Cochilo da Masmorra' }); anunciar(`${im ? `<img class="anPint" src="${im}" alt="">` : '😴 '}A Masmorra cochilou`, 'Nada de maldade desta vez.', 'bom'); }
@@ -1242,9 +1241,8 @@ function depoisDeTrocar(ev, m) {
     const t = tocarLances(ev.lances, ev.a.luta, ev.cenaTotal || ev.malTotal || 0, m);
     ev.lanceTotal = t; palcoAte = Math.max(palcoAte, Date.now() + t); cenaAte = Math.max(cenaAte, Date.now() + t - 700);
   }
-  if (ev.ruim) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + 2800 * ritmo());
-  else if (ev.fumaca) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + 150 + TEMPO_FUMACA());
-  else if (ev.dano) tremor();
+  if (ev.fumaca) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + 150 + TEMPO_FUMACA());
+  else if (ev.dano && !ev.pego) tremor();
   LutaViva.sente(ev, m);
   // avisos grandes e sons
   const mt = meta();
@@ -1271,7 +1269,7 @@ function depoisDeTrocar(ev, m) {
   if (perto && !ev.fim && !bateu && !ev.cenas.some(x => x.nv)) setTimeout(() => som('nivel', '', perto), 300);
   if (ev.morri) { som('morte', 'ruim'); anunciar('💀 Você morreu!', 'Perdeu a mão e os itens, mas mantém nível, classe e raça.', 'ruim'); }
   else if (ev.maldicao) { /* a cena da maldição já avisa */ }
-  else if (ev.dano) som('ruim');
+  else if (ev.dano && !ev.pego) som('ruim');
   if (duplas() && !E.fim) new Set(ev.niv.filter(([i, d]) => d > 0 && R.somaTime(E, i) === E.alvo - 1).map(([i]) => E.jog[i].time)).forEach(t => { const minha = m >= 0 && E.jog[m].time === t; som('alerta'); anunciar(minha ? '⚠️ Falta 1 nível para ' + deTime('a sua dupla!', 'o seu trio!') : `⚠️ ${nomeTime(t)} quase vence!`, minha ? 'O último só vem derrotando um monstro.' : 'Falta 1 nível. Atrapalhe!', 'alerta'); });
   if (!E.modo) ev.niv.forEach(([i, d]) => { if (d > 0 && E.jog[i].nivel === mt - 1 && !E.fim) { som('alerta'); anunciar(i === m ? '⚠️ Você está no nível ' + (mt - 1) + '!' : `⚠️ ${esc(E.jog[i].nome)} chegou ao nível ${mt - 1}!`, i === m ? 'Falta 1: só derrotando um monstro.' : 'Falta 1 nível para vencer. Atrapalhe!', 'alerta'); } });
   // oferta de ajuda e contraproposta: só o som; elas já aparecem na barra da luta
@@ -1358,7 +1356,7 @@ function apresentar(ev, m, d) {
   if (i >= 0 && i !== m && linhas.length) {
     acender(i, d);
     // a cena da carta já conta tudo: sem faixa nem balão por cima
-    if (ev.tela || ev.ruim || ev.fumaca) { preBot = null; calarNarra(); }
+    if (ev.tela || ev.fumaca) { preBot = null; calarNarra(); }
     else if (ev.pequeno) { preBot = null; calarNarra(); linhas.slice(0, 3).forEach(notaLinha); }
     // ação simples já anunciada antes: só mantém a faixa, sem repetir a frase
     else if (preBot && preBot.j === i && preBot.simples && Date.now() < preBot.ate) { preBot = null; manterNarra(d); }

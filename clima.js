@@ -72,22 +72,6 @@ function atualizarSala() {
   if (typeof Som !== 'undefined' && Som.clima) { const fz = c ? R.forcaMonstros(E) : 0; Som.clima(c && !E.fim ? 'luta' : 'explora', chefe || fz >= 18 ? 2 : fz >= 10 ? 1 : 0); }
 }
 
-// a coisa ruim acontecendo
-function cenaRuim(j, mon, txt, atraso) {
-  setTimeout(() => {
-    if (!E || !E.jog[j]) return;
-    const el = document.createElement('div'), T = 1900 * ritmo(); el.className = 'ruimG';
-    const bg = urlsDe(mon);
-    el.innerHTML = `<div class="qf" style="background-image:${bg}"></div><div class="qm" style="background-image:${bg}"></div><i class="rverm"></i><img class="rh" src="${rolarAntes.fig || figUrl(E.jog[j])}" alt=""><b>${esc(mon.nome)} pegou ${j === meu() ? 'você' : esc(E.jog[j].nome)}!</b><span>${esc(txt)}</span>`;
-    const pj = rolarAntes.p && rolarAntes.p.nome === E.jog[j].nome ? rolarAntes.p : E.jog[j], rh = el.querySelector('.rh'), poe = (c, t) => Vestir.careta(pj, c).then(u => u && setTimeout(() => { rh.src = u; }, Math.max(0, t - (Date.now() - t0)))), t0 = Date.now(); poe('medo', 0); poe('dor', T * .4); poe('choro', T * .68);
-    document.body.appendChild(el);
-    el.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: T, fill: 'both' }).onfinish = () => el.remove();
-    el.querySelector('.qm').animate([{ transform: 'none' }, { transform: 'scale(.94) translateY(2%)', offset: .26 }, { transform: 'scale(1.5) translate(-7%,3%) rotate(-4deg)', offset: .4 }, { transform: 'scale(1.06)', offset: .62 }, { transform: 'none' }], { duration: T, easing: 'ease-in-out' });
-    el.querySelector('.rverm').animate([{ opacity: 0 }, { opacity: 0, offset: .37 }, { opacity: .85, offset: .41 }, { opacity: 0, offset: .7 }, { opacity: 0 }], { duration: T, fill: 'both' });
-    el.querySelector('.rh').animate([{ transform: 'none', filter: 'none', offset: .36 }, { transform: 'translateX(-24%) rotate(-24deg)', filter: 'brightness(2) sepia(1) hue-rotate(-40deg) saturate(4)', offset: .46 }, { transform: 'translate(-20%,8%) rotate(-70deg)', filter: 'none', offset: .7 }, { transform: 'translate(-20%,8%) rotate(-74deg)' }], { duration: T, fill: 'forwards' });
-    setTimeout(() => { if (typeof Som !== 'undefined' && Som.perdeuLuta) Som.perdeuLuta(Sabor.vozDe(mon), j === meu() ? 1 : 0); if (j === meu()) { tremor(); vibrar([120, 50, 80]); } }, T * .4);
-  }, atraso);
-}
 // carta de fuga: o herói some numa nuvem na frente do monstro
 const TEMPO_FUMACA = () => 2600 * ritmo();
 function cenaFumaca(j, mon, nome, atraso) {
@@ -234,13 +218,13 @@ function clima(ev, m) {
       if (L.includes(m)) { vibrar([30, 30, 60]); if (m === q) conquista('monstros', 1, ms.nivel); else conquista('ajudas', 1); }
     }
     else if ((x = l.match(/^🎲 .+ contra (.+): (não )?escapou[!.]$/) || l.match(/^😵 .+ não escapou de (.+)\.$/)) && i >= 0) {
-      if (x[2] || l.startsWith('😵')) { c_(i).pego++; ruimEm = i; mal = acharMonstro(x[1]); diz('pego', { p: N, m: x[1] }, 5); falaBot(i, 'apanhou', 2900); }
+      if (x[2] || l.startsWith('😵')) { c_(i).pego++; ruimEm = i; mal = acharMonstro(x[1]); diz('pego', { p: N, m: x[1] }, 5); falaBot(i, 'apanhou', 600); }
       else { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); esquivar(i); falaBot(i, 'fugiu', 1100); if (i === m) conquista('fugas', 1); }
     }
     else if ((x = l.match(/^💨 .+ usou (.+) e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[2] }, 4); falaBot(i, 'fugiu', 2400); if (i === m) conquista('fugas', 1); fum = { i, mon: acharMonstro(x[2]), nome: x[1] }; }
     else if ((x = l.match(/^🔮 .+ voou e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); esquivar(i); if (i === m) conquista('fugas', 1); }
     else if ((x = l.match(/^🫡 .+ deixou .+ no lugar e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); if (i === m) conquista('fugas', 1); }
-    else if (/💀 .+ morreu!/.test(l) && i >= 0) { c_(i).morreu++; diz('morte', { p: N }, 8); setTimeout(() => reagir(i, 'fantasma'), ruimEm >= 0 ? 2700 : 300); }
+    else if (/💀 .+ morreu!/.test(l) && i >= 0) { c_(i).morreu++; diz('morte', { p: N }, 8); setTimeout(() => reagir(i, 'fantasma'), 300); }
     else if ((x = l.match(/ A Masmorra jogou .+ em (.+)!$/))) { const alvo = E.jog.findIndex(p => p.nome === x[1]); if (alvo >= 0) { c_(alvo).mal++; setTimeout(() => reagir(alvo, 'dor'), 900); } }
     else if (/punhalada nas costas|soltou um monstro errante|a favor do monstro/.test(l) && i >= 0) trair(i);
     else if ((x = l.match(/ jogou (.+) em (.+)[!.]$/)) && i >= 0) {
@@ -268,12 +252,13 @@ function clima(ev, m) {
   ev.niv.forEach(([i, d]) => { if (d > 0) setTimeout(() => reagir(i, 'feliz'), 200); else if (ruimEm < 0) reagir(i, 'dor'); if (d > 0 && !E.modo && E.jog[i].nivel === meta() - 1) diz('quase', { p: nm(i) }, 7); });
   // cena da derrota: durante a leitura ou com animações mínimas, só a minha
   const verRuim = j => j === m || (!ev.quieto && anim !== 'minimas'); if (ruimEm >= 0 && !verRuim(ruimEm)) ruimEm = -2; if (fum && !verRuim(fum.i)) fum = null;
-  if (ruimEm >= 0) { const l = ev.linhas.find(t => t.startsWith(mal.nome + ': ')); cenaRuim(ruimEm, mal, l ? l.slice(mal.nome.length + 2) : mal.txt || '', ev.dado ? 700 : 200); }
+  // o castigo já apareceu na luta; sem animação, quem apanhou recebe só o aviso
+  if (ruimEm >= 0 && !LutaViva.apanhou(E.n)) { const l = ev.linhas.find(t => t.startsWith(mal.nome + ': ')); if (typeof Som !== 'undefined' && Som.perdeuLuta) Som.perdeuLuta(Sabor.vozDe(mal), ruimEm === m ? 1 : 0); if (ruimEm === m) anunciar(`${esc(mal.nome)} pegou você!`, esc(l ? l.slice(mal.nome.length + 2) : mal.txt || ''), 'ruim'); }
   if (fum) cenaFumaca(fum.i, fum.mon, fum.nome, 150);
   if (ev.dano && ruimEm < 0) vibrar(120);
   if (ev.fim) { const V_ = vencedores(); V_.forEach(i => setTimeout(() => reagir(i, 'feliz'), 600)); if (V_.includes(m)) conquista('vitorias', 1); }
-  if (fala && (fala[2] > 2 || Math.random() < .6)) comentar(Sabor.narrar(fala[0], fala[1]), ruimEm >= 0 ? 2700 : ev.porta ? temposCena(ev.porta.c, true).total : ev.combateNovo ? 2300 * ritmo() : 700);
-  return { ruim: ruimEm >= 0, fumaca: !!fum };
+  if (fala && (fala[2] > 2 || Math.random() < .6)) comentar(Sabor.narrar(fala[0], fala[1]), ruimEm >= 0 ? 500 : ev.porta ? temposCena(ev.porta.c, true).total : ev.combateNovo ? 2300 * ritmo() : 700);
+  return { pego: ruimEm >= 0, fumaca: !!fum };
 }
 
 // ===== Prêmios e história do fim =====

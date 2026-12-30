@@ -314,11 +314,19 @@ const Sabor = (() => {
     const L = p.equip.filter(k => k.slot === 'mao').sort((a, b) => (b.bonus || 0) - (a.bonus || 0));
     return L.length ? ARMA[L[0].nome] || 'pancada' : p.classes.some(k => k.cl === 'feiticeiro') ? 'magia' : p.classes.some(k => k.cl === 'ladino') ? 'corte' : 'pancada';
   };
+  // jeito de atacar: a classe manda, a arma desempata; o arco sempre atira
+  const golpe = p => {
+    const a = p.equip.filter(k => k.slot === 'mao').sort((x, y) => (y.bonus || 0) - (x.bonus || 0))[0], w = a ? ARMA[a.nome] || 'pancada' : '', C = p.classes.map(k => k.cl), JEITO = { feiticeiro: 'magia', clerigo: 'luz', bardo: 'notas' };
+    if (w === 'flecha') return 'flecha';
+    const dona = a && a.req && C.includes(a.req.classe) ? a.req.classe : '', longe = JEITO[dona] || JEITO[Object.keys(JEITO).find(c => C.includes(c))], perto = C.includes('barbaro') || C.includes('ladino');
+    if (longe && (!perto || JEITO[dona] || (!dona && (!a || w === 'magia')))) return longe;
+    return w === 'corte' || (!a && C.includes('ladino')) ? 'corte' : w === 'magia' && !perto ? 'magia' : 'pancada';
+  };
   const somVeste = k => VESTE[k.nome] || { cabeca: 'eq_pano', armadura: 'eq_armadura', pes: 'eq_bota', montaria: 'eq_montaria', capanga: 'reforco', mao: { corte: 'eq_espada', magia: 'eq_magico' }[ARMA[k.nome]] || 'eq_madeira' }[k.slot] || 'eq_pano';
   const ult = {};
   const sorteia = (L, k) => { if (!L || !L.length) return ''; let i = Math.random() * L.length | 0; if (L.length > 1 && i === ult[k]) i = (i + 1) % L.length; ult[k] = i; return L[i]; };
   return {
-    grau, somArma, somVeste, mapaSom: () => [SOM, ARMA, VESTE, VOZ].flatMap(Object.keys), somCarta: k => k ? SOM[k.nome] || SOM[k.cl] || '' : '',
+    grau, somArma, golpe, somVeste, mapaSom: () => [SOM, ARMA, VESTE, VOZ].flatMap(Object.keys), somCarta: k => k ? SOM[k.nome] || SOM[k.cl] || '' : '',
     // frase que já começa com fala não ganha outra aspa
     aspas: t => t[0] === '“' ? t : `“${t}”`,
     vozDe: c => c.chefe ? (/Sogra/.test(c.nome) ? 'fantasma' : 'gigante') : VOZ[c.nome] || (MON[c.nome] || [, 'fera'])[1],
