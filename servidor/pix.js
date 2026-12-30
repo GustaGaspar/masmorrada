@@ -29,9 +29,9 @@ async function banco(metodo, caminho, corpo) {
 // ===== Mercado Pago =====
 async function mp(metodo, caminho, corpo, chave) {
   const r = await fetch(MP + caminho, { method: metodo, headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json', ...(chave ? { 'X-Idempotency-Key': chave } : {}) }, body: corpo && JSON.stringify(corpo), signal: AbortSignal.timeout(20000) });
-  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = Error(`Mercado Pago ${r.status}: ${j.message || j.error || ''}`); e.status = r.status; throw e; } return j;
+  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = Error(`Mercado Pago ${r.status}: ${j.message || j.error || (j.errors || []).map(x => x.code + ' ' + (x.message || '')).join('; ')}`); e.status = r.status; throw e; } return j;
 }
-const horaBR = t => new Date(t - 3 * 36e5).toISOString().replace('Z', '-03:00');
+const pixDe = g => ((g.transactions || {}).payments || [])[0] || {}, codigoDe = g => (pixDe(g).payment_method || {}).qr_code, cent = v => Math.round(Number(v) * 100);
 const fila = new Map(), fazendo = new Set(), usos = new Map(); // fila: pagamentos esperando cair
 
 function pedidoBom(p) { return p && /^MSM[A-Z0-9]{5}$/.test(p.cod) && Number.isInteger(p.centavos) && p.centavos >= 500 && p.centavos <= 50000 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email || ''); }
@@ -44,12 +44,14 @@ async function novoPedido(uid, p) {
     usos.set(uid, [...meus, Date.now()]);
     const ate = Date.now() + VALE; let g;
     try {
-      g = await mp('POST', '/v1/payments', { transaction_amount: p.centavos / 100, description: 'Doacao para o jogo Masmorrada', payment_method_id: 'pix', external_reference: p.cod, date_of_expiration: horaBR(ate), payer: { email: p.email } }, crypto.createHash('sha256').update(uid + p.cod + p.t).digest('hex').slice(0, 36));
+      const valor = (p.centavos / 100).toFixed(2);
+      g = await mp('POST', '/v1/orders', { type: 'online', processing_mode: 'automatic', total_amount: valor, external_reference: p.cod, payer: { email: p.email }, transactions: { payments: [{ amount: valor, payment_method: { id: 'pix', type: 'bank_transfer' }, expiration_time: 'PT1H' }] } }, crypto.createHash('sha256').update(uid + p.cod + p.t).digest('hex').slice(0, 36));
     } catch (e) {
       if (!e.status || e.status >= 500 || e.status === 429) throw e; // instabilidade: tenta de novo
       diz('recusado', p.cod, e.message); return await banco('PATCH', '', { ['pix/' + uid]: { cod: p.cod, estado: 'erro', t: HORA }, ['pedidos/' + uid]: null });
     }
-    const codigo = g.point_of_interaction && g.point_of_interaction.transaction_data && g.point_of_interaction.transaction_data.qr_code; if (!codigo) throw Error('Pix sem código');
+    for (let i = 0; i < 5 && !codigoDe(g) && g.id; i++) { await espera(1500); g = await mp('GET', '/v1/orders/' + g.id); } // às vezes o código demora
+    const codigo = codigoDe(g); if (!codigo) throw Error('Pix sem código');
     const f = { uid, cod: p.cod, centavos: p.centavos, nome: String(p.nome || 'Jogador').slice(0, 14), t: Date.now(), ate };
     await banco('PATCH', '', { ['fila/' + g.id]: f, ['pix/' + uid]: { cod: p.cod, centavos: p.centavos, codigo, ate, estado: 'esperando', t: HORA }, ['pedidos/' + uid]: null });
     fila.set(String(g.id), f); diz('pix criado', p.cod, (p.centavos / 100).toFixed(2));
@@ -58,15 +60,16 @@ async function novoPedido(uid, p) {
 const reler = async uid => { try { const p = await banco('GET', '/pedidos/' + uid); if (p) novoPedido(uid, p); } catch (e) { setTimeout(() => reler(uid), 15000); } };
 
 async function conferir(id, f) {
-  const g = await mp('GET', '/v1/payments/' + id), agora = Date.now();
-  if (g.status === 'approved') {
-    if (g.external_reference !== f.cod || Math.round(g.transaction_amount * 100) !== f.centavos || g.currency_id && g.currency_id !== 'BRL' || g.live_mode === false && !TESTE) { diz('ATENÇÃO: pagamento não bate', id); fila.delete(id); return banco('DELETE', '/fila/' + id); }
+  const g = await mp('GET', '/v1/orders/' + id), agora = Date.now();
+  if (g.status === 'processed' && g.status_detail === 'accredited') {
+    const teste = g.live_mode === false || /\/sandbox\//.test((pixDe(g).payment_method || {}).ticket_url || '');
+    if (g.external_reference !== f.cod || cent(g.total_amount) !== f.centavos || g.total_paid_amount != null && cent(g.total_paid_amount) !== f.centavos || teste && !TESTE) { diz('ATENÇÃO: pagamento não bate', id); fila.delete(id); return banco('DELETE', '/fila/' + id); }
     const [rec, ant, px] = await Promise.all([banco('GET', '/recibos/' + f.uid), banco('GET', '/apoiadores/' + f.uid), banco('GET', '/pix/' + f.uid)]);
     const total = Object.entries(rec || {}).reduce((s, [c, r]) => s + (c === f.cod ? 0 : r.centavos), f.centavos); // as doações somam
     await banco('PATCH', '', { ['apoiadores/' + f.uid]: { nivel: Math.max(ant ? ant.nivel : 0, total >= AURA ? 2 : 1), nome: f.nome, desde: ant ? ant.desde : HORA }, [`recibos/${f.uid}/${f.cod}`]: { centavos: f.centavos, nome: f.nome, t: HORA }, ['fila/' + id]: null, ...(px && px.cod === f.cod ? { ['pix/' + f.uid]: { cod: f.cod, estado: 'pago', t: HORA } } : {}) });
     fila.delete(id); return diz('LIBERADO', f.cod, (f.centavos / 100).toFixed(2));
   }
-  if (['cancelled', 'rejected', 'refunded', 'charged_back'].includes(g.status) || agora > f.ate + 2 * 36e5) {
+  if (['canceled', 'cancelled', 'failed', 'expired', 'refunded', 'charged_back'].includes(g.status) || g.status_detail === 'expired' || agora > f.ate + 2 * 36e5) {
     const px = await banco('GET', '/pix/' + f.uid); await banco('PATCH', '', { ['fila/' + id]: null, ...(px && px.cod === f.cod ? { ['pix/' + f.uid]: null } : {}) }); fila.delete(id); diz('encerrado', f.cod, g.status);
   }
 }
