@@ -381,7 +381,8 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 #jogada{display:none}
 .cel #jogada{display:block;position:fixed;left:8px;right:8px;bottom:calc(244px + var(--sb));z-index:30;padding:8px;border-radius:16px;background:rgba(22,11,4,.97);border:2px solid var(--nan);box-shadow:0 0 0 1px #c9973f,0 8px 22px rgba(0,0,0,.8);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .16s,transform .16s}
 .cel #jogada.on{opacity:1;transform:none;pointer-events:auto}
-.cel #jogada.arr{pointer-events:none;bottom:auto;top:calc(56px + var(--st))}
+/* em cima da mão: arrastando, os jogadores e a luta ficam livres */
+.cel #jogada.arr{pointer-events:none;bottom:calc(34px + var(--sb))}
 .cel .jT{margin:0 4px 7px;font-size:14.5px;line-height:1.2;text-align:center;color:#f3e2c2}
 .cel #jogada.arr .jT{margin:0;font-size:17px}
 .cel .jT span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}

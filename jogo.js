@@ -1648,7 +1648,7 @@ function soltar(a, x, y) {
   if (!jog || erro) { if (erro) aviso(erro); devolver(a); return; }
   limparArrasto(a);
   a.g.animate([{ opacity: 1 }, { opacity: 0, transform: a.g.style.transform + ' scale(.7)' }], { duration: 240, fill: 'both' }).onfinish = () => a.g.remove();
-  if (jog === 'venda') telaVenda(a.k.id); else if (jog === 'menu') menuMao(a.k.id); else if (jog === 'troca') telaTrocaItem(a.k.id); else executar(jog);
+  if (jog === 'pessoa') menuSoltar(a.k.id, +z.dataset.solta.slice(4)); else if (jog === 'venda') telaVenda(a.k.id); else if (jog === 'menu') menuMao(a.k.id); else if (jog === 'troca') telaTrocaItem(a.k.id); else executar(jog);
 }
 // que jogada faz soltar a carta k na zona; 'menu' = precisa escolher
 function jogadaSolta(k, chave, mid) {
@@ -1666,8 +1666,8 @@ function jogadaSolta(k, chave, mid) {
     if (c && k.ef === 'duplicador') return { t: 'jogar', id: k.id };
     return null;
   }
+  if (z === 'jog') return 'pessoa';
   if (k.mal && k.mal.dev && k.tipo === 'maldicao') return { t: 'jogar', id: k.id };
-  if (z === 'jog') return k.tipo === 'maldicao' || k.ef === 'roubaNivel' ? { t: 'jogar', id: k.id, alvo: i } : null;
   if (z === 'arena' && k.tipo === 'masmorra') return minha ? { t: 'jogar', id: k.id } : null;
   if (z === 'arena') return E.fase === 'porta2' && k.tipo === 'monstro' ? { t: 'jogar', id: k.id } : null;
   if (!c) return null;
@@ -1947,8 +1947,35 @@ function menuMao(id) {
   if (!testar({ t: 'dar', id })) b += botao(`🎁 Doar para ${esc(E.jog[R.alvoCaridade(E, m)].nome)}`, { t: 'dar', id });
   abrir(`<div class="menuCarta">${cartaHTML(k, 'g')}<div class="menuOp">${motivo ? `<p class="motivo">${motivo}</p>` : ''}<div class="op col">${b}<button onclick="fechar()">Cancelar</button></div></div></div>`);
 }
-function menuRoubo(id) {
-  const m = meu(), alvos = E.jog.map((q, i) => [q, i]).filter(([q, i]) => i !== m && !R.aliados(E, m, i) && q.equip.some(k => !k.grande));
+// soltou a carta em cima de alguém: usar nele, dar, trocar ou só mostrar
+function menuSoltar(id, i) {
+  const m = meu(), p = E.jog[m], q = E.jog[i], k = p && p.mao.find(x => x.id === id); if (!k || !q || i === m) return;
+  const c = E.combate, nome = esc(q.nome), usa = [], da = [], poe = (L, rot, a, cls) => { if (!testar(a)) L.push(botao(rot, a, cls)); };
+  const doaAgora = !testar({ t: 'dar', id }) && R.alvoCaridade(E, m) === i, caridade = E.fase === 'caridade' && E.vez === m && !c;
+  if (k.tipo === 'maldicao') { if (k.mal.dev) poe(usa, '💻 Amaldiçoar a mesa toda', { t: 'jogar', id }, 'perigo'); else if (!R.aliados(E, m, i)) poe(usa, `💀 Amaldiçoar ${nome}`, { t: 'jogar', id, alvo: i }, 'perigo'); }
+  else if (k.ef === 'roubaNivel' && !(duplas() && R.aliados(E, m, i))) poe(usa, `${coop() ? 'Pegar' : 'Tirar'} 1 nível de ${nome}`, { t: 'jogar', id, alvo: i }, 'pri');
+  // quem está lutando: as cartas de luta também servem
+  else if (c && R.emCombate(E, i) && (['reforco', 'errante'].includes(k.tipo) || k.tipo === 'uso' && !['bau', 'dado', 'fumaca', 'duplicador'].includes(k.ef))) Movel.jogadas(m, k).b.forEach(([rot, cls, a]) => { if (typeof a === 'object') poe(usa, rot, a, cls); else usa.push(`<button class="${cls}" onclick="menuMao('${id}')">${rot}</button>`); });
+  let motivo = '';
+  if (doaAgora) da.push(botao(`🎁 Doar para ${nome} <small>(chega na hora)</small>`, { t: 'dar', id }, usa.length ? '' : 'pri'));
+  else if (caridade) motivo = R.alvoCaridade(E, m) == null ? 'Cartas demais e ninguém tem espaço na mão: arraste para o descarte.' : `Cartas demais: agora a doação vai para ${esc(E.jog[R.alvoCaridade(E, m)].nome)}, ${quemRecebe()}.`;
+  else {
+    const a = { t: 'propor', alvo: i, dou: [id], presente: true }, r = podeTrocar(m) ? testar(a) : 'espere a escolha que está na mesa';
+    if (r) motivo = `Dar agora não dá: ${esc(r)}.`; else da.push(botao(`🎁 Dar para ${nome} <small>(${R.aliados(E, m, i) ? 'chega na hora' : 'precisa aceitar'})</small>`, a, usa.length ? '' : 'pri'));
+  }
+  if (!caridade && podeTrocar(m) && !R.fugindo(E, i)) da.push(`<button onclick="novaTroca(${i}, '${id}')">🔄 Trocar por algo</button>`);
+  poe(da, '👁️ Só mostrar', { t: 'mostrar', id, para: i });
+  // poderes que gastam uma carta e miram na pessoa
+  const pod = [];
+  if (R.temCl(p, 'ladino') && !coop()) {
+    poe(pod, `🗡️ Descartar para apunhalar ${nome} (−2)`, { t: 'punhalada', id, alvo: i });
+    if (q.equip.some(x => !testar({ t: 'roubar', id, alvo: i, item: x.id }))) pod.push(`<button onclick="menuRoubo('${id}', ${i})">🗡️ Descartar para tentar roubar</button>`);
+  }
+  if (R.temCl(p, 'bardo')) poe(pod, `🎵 Descartar para encantar ${nome} (3+)`, { t: 'serenata', id, alvo: i });
+  abrir(`<div class="menuCarta">${cartaHTML(k, 'g')}<div class="menuOp"><h3 class="mosQ">${avatarHTML(q, 'p')} ${nome}</h3>${motivo ? `<p class="motivo">${motivo}</p>` : ''}<div class="op col">${usa.join('')}${da.join('')}${pod.join('')}<button onclick="fechar()">Cancelar</button></div></div></div>`);
+}
+function menuRoubo(id, so) {
+  const m = meu(), alvos = E.jog.map((q, i) => [q, i]).filter(([q, i]) => i !== m && (so == null || i === so) && !R.aliados(E, m, i) && q.equip.some(k => !k.grande));
   abrir(`<h3>Roubar o quê?</h3><p class="sub">Role 4+ para roubar; se falhar, perde 1 nível. A carta escolhida é descartada.</p>
   ${alvos.map(([q, i]) => `<p><b>${esc(q.nome)}</b></p><div class="op">${q.equip.filter(k => !k.grande).map(k => botao(`${mini(k)} ${esc(k.nome)}`, { t: 'roubar', id, alvo: i, item: k.id })).join('')}</div>`).join('') || '<p>Ninguém tem item pequeno.</p>'}
   <div class="op"><button onclick="fechar()">Cancelar</button></div>`);
@@ -2092,7 +2119,7 @@ function mostrarRegras(voltar) {
   <h4>Modos de jogo</h4><p><b>🤝 Duplas</b> (4 ou 6 na mesa): vence a dupla que juntar <b>18 níveis</b> (14 na partida curta); o último nível da dupla só vem derrotando um monstro. O parceiro entra na sua luta <b>de graça</b> e quem venceu divide os tesouros como quiser; com os dois na luta, o monstro ganha <b>+25% do nível dele</b> (arredondado para cima), sem dar tesouro a mais. Para a dupla <b>👹 na mira</b>, são <b>+50%</b>: os monstros têm raiva de quem tem a maior média (nível, mais 1 a cada 5 de força dos itens), conferida no começo de cada turno. Entre parceiros, dar itens é na hora, a caridade vai para o parceiro e ninguém amaldiçoa, rouba nem apunhala o outro.</p>
   <p><b>🛡️ Trio</b> (6 na mesa): igual às Duplas, mas são <b>dois times de 3</b>. Vence o trio que juntar <b>27 níveis</b> (21 na partida curta). Os dois parceiros podem entrar na mesma luta: com 2 na luta o monstro ganha <b>+25%</b> do nível dele e com os 3, <b>+50%</b>, sem tesouro a mais. Para o trio <b>👹 na mira</b>, são <b>+50%</b> e <b>+100%</b>.</p>
   <p><b>👑 Todos Juntos</b> (2 a 6): todo mundo no mesmo time. As cartas que só atrapalham (maldições, reforços de monstro, Monstro Errante) saem das portas e viram o <b>baralho da Masmorra</b>: ela joga uma no começo de cada luta (duas ou três com a Fúria alta), ou cochila. A turma divide as <b>vidas</b>: monstro que pega alguém tira 1 (2 se matar). Em cada luta <b>entra quem quiser</b>, de graça, e quem abriu a porta divide os tesouros; do segundo ajudante em diante, cada um deixa os monstros com <b>+3</b>, e se der errado todos os que entraram correm. A <b>Fúria</b> sobe com os turnos e dá bônus a todo monstro. Juntando os níveis pedidos, abre a <b>porta do Chefão</b>: quem está na vez escolhe quando enfrentar, a turma inteira luta junto e recuar custa 2 vidas. Derrotou o Chefão, a turma vence; sem vidas, a Masmorra vence. O Ladrão apunhala o monstro (−2) e o Companheiro Carioca pega um nível de um amigo.</p>
-  <h4>Controles</h4><p>Toque no seu personagem para ver a sua ficha e, nela, toque nele de novo para ampliar. Toque num jogador e depois num item dele para ler, propor troca ou, se você for Ladrão, tentar roubar. Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, um jogador, seu boneco, o descarte ou o botão Vender). Tocar numa carta abre as opções dela; em <b>Mostrar carta</b>, você escolhe se ela aparece para todos ou só para uma pessoa.</p>
+  <h4>Controles</h4><p>Toque no seu personagem para ver a sua ficha e, nela, toque nele de novo para ampliar. Toque num jogador e depois num item dele para ler, propor troca ou, se você for Ladrão, tentar roubar. Arraste uma carta da mão até onde quer jogar (monstro, lado dos heróis, seu boneco, o descarte ou o botão Vender). Solte em cima de um jogador para escolher: <b>usar</b> nele, <b>dar</b>, <b>trocar</b> ou só mostrar. Tocar numa carta abre as opções dela; em <b>Mostrar carta</b>, você escolhe se ela aparece para todos ou só para uma pessoa.</p>
   <h4>Créditos</h4><p class="creditos">Ilustrações: geradas com IA (Thrixel). Ícones: game-icons.net (CC BY 3.0). Sons e músicas: Kenney.nl, rubberduck, RandomMind (CC0).</p></div>
   <div class="op"><button onclick="${voltar || !E ? 'telaInicio()' : 'fechar()'}">Voltar</button></div>`);
 }

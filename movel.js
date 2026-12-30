@@ -202,7 +202,7 @@ function refazer() { if (sel) painel(); }
 function avisarSolta(k) {
   const J = jogadas(meu(), k), el = $('jogada');
   const t = J.b.length === 1 && !J.perde ? 'Solte para: ' + J.b[0][0] : J.alvo ? 'Solte em quem vai receber' : J.b.length ? 'Solte para escolher' : J.motivo;
-  el._h = ''; el.innerHTML = ic('<p class="jT"><b>' + t + '</b></p>'); el.className = 'on arr';
+  el._h = ''; el.innerHTML = ic('<p class="jT"><b>' + t + '</b><small>' + (J.alvo ? 'Dá para usar, dar ou trocar' : 'Em cima de um jogador: dar ou trocar') + '</small></p>'); el.className = 'on arr';
 }
 function soltar(a, x, y) {
   $('jogada').className = '';
@@ -211,7 +211,7 @@ function soltar(a, x, y) {
   let f = null;
   if (ch === 'descarte' && !(E.fase === 'caridade' && E.vez === m)) f = () => menuMao(k.id);
   else if (ch === 'vender' && jogadaSolta(k, ch) === 'venda') f = () => telaVenda(k.id);
-  else if (J.alvo && ch.startsWith('jog:') && J.alvo(+ch.slice(4))) f = () => executar(J.alvo(+ch.slice(4)));
+  else if (ch.startsWith('jog:') && +ch.slice(4) !== m) f = () => menuSoltar(k.id, +ch.slice(4));
   else if ((ch === 'mon' || ch === 'monstro' || ch.startsWith('monstro:')) && (k.tipo === 'reforco' || k.ef === 'lampada' || k.ef === 'polimorfo')) { const j = jogadaSolta(k, ch, z.dataset.mid); if (j && typeof j === 'object' && !validar(j)) f = () => executar(j); }
   if (!f && J.b.length === 1 && !J.alvo && !J.perde) f = () => fazer(J.b[0][2]);
   if (!f && (J.b.length || J.alvo)) f = () => { sel = null; escolher(k.id); };
