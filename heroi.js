@@ -32,7 +32,6 @@ const ARMADURAS = {
   'Armadura de Papelão': ['#c89a5c', 'caixa'], 'Cota de Tampinhas': ['#aab4be', 'malha'], 'Armadura Brilhante': ['#ffd45a', 'placa'], 'Moletom do Herói': ['#e05a3a', 'moletom'],
   'Vestido de Gala Blindado': ['#e05aa8', 'vestido'], 'Túnica Sagrada': ['#f4f0e0', 'tunica'], 'Colete de Couro Velho': ['#a86a3a', 'colete'],
 };
-const VISUAIS = { ouro: '#ffd45a', fogo: '#ff6a2a', gelo: '#8adcff', sombra: '#9a5ae0', trevo: '#5ae06a', platina: '#ff8ad0' };
 
 function heroi(p, o) {
   o = o || {};
@@ -55,7 +54,6 @@ function desenha(p, cls, rac, eq) {
   const w = 34 * larg;
   x.scale(E2, E2);
   // aura do visual desbloqueado
-  if (VISUAIS[p.visual]) { halo(x, cx, 190, 118, VISUAIS[p.visual], .55); for (let i = 0; i < 14; i++) { x.fillStyle = al(VISUAIS[p.visual], .8); x.beginPath(); x.arc(40 + R() * 220, 60 + R() * 240, 1.5 + R() * 2.5, 0, 7); x.fill(); } }
   x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.ellipse(cx, chao + 6, 66 * larg, 10, 0, 0, 7); x.fill();
   // o que fica atrás: trambolhos e capa
   const tras = (n, dx, dy, s) => {
@@ -239,5 +237,5 @@ function sala(tipo) {
     return blob(c, .82);
   });
 }
-Object.assign(G.Arte, { heroi: heroiImg, heroiCab, monstro, sala, SALAS, VISUAIS });
+Object.assign(G.Arte, { heroi: heroiImg, heroiCab, monstro, sala, SALAS });
 })(typeof window !== 'undefined' ? window : globalThis);

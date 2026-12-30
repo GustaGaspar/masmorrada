@@ -401,8 +401,7 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 /* ===== Leveza: nada de filtro ou mistura de cor refeitos a cada quadro ===== */
 .leve .portao.clic,.leve .monte.clic .pilha{animation:none}
 .leve .monte.clic .pilha{outline:2px solid #ffd45a;outline-offset:1px}
-.leve .ico:not(.off .ico),.leve .fig:not([class*=aura-]),.leve .palcoF .fig,.leve .heroi .fig:not([class*=aura-]),.leve .fantasma,.leve .palco,.leve #fuga img,.leve .reac,.leve .ruimG .rh,.leve .malG .malF,.leve .mfig,.leve .cabo::after,.leve .logo{filter:none}
-.leve .fig.aura-platina.aura-platina.aura-platina{animation:none}
+.leve .ico:not(.off .ico),.leve .fig,.leve .palcoF .fig,.leve .heroi .fig,.leve .fantasma,.leve .palco,.leve #fuga img,.leve .reac,.leve .ruimG .rh,.leve .malG .malF,.leve .mfig,.leve .cabo::after,.leve .logo{filter:none}
 .leve .cRaios,.leve .lrRaios{display:none}
 .leve .cFogo,.leve .cClarao,.leve .pt-fogo,.leve .lrLuz{mix-blend-mode:normal}
 .leve #cenario .po i:nth-child(n+4){display:none}

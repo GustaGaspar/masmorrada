@@ -9,7 +9,7 @@ function vibrar(p) { try { if (navigator.vibrate && !(typeof Som !== 'undefined'
 function figUrl(p) { return Vestir.fig(p); }
 // chifres que passariam do quadro: o Draconato sempre, o Minotauro só com chapéu ou mola
 const ALTAS = p => (p.racas || []).some(r => r.ra === 'draconato' || r.ra === 'minotauro' && (p.equip || []).some(k => k.slot === 'cabeca' || k.nome === 'Botas de Mola'));
-function figHTML(p, i, cls = '') { const u = figUrl(p); return `<img class="fig ${/Elmo de Chifre|Chapéu Pontudo|Coroa|Capa da Sombra/.test((p.equip || []).map(k => k.nome).join()) || p.galinha || ALTAS(p) ? 'alto ' : ''}${p.visual ? 'aura-' + p.visual : ''} ${cls}" data-fig="${i}" data-veste="${esc(Vestir.chave(p))}" src="${u}" alt="" draggable="false">`; }
+function figHTML(p, i, cls = '') { const u = figUrl(p); return `${Apoio.fundo(p)}<img class="fig ${/Elmo de Chifre|Chapéu Pontudo|Coroa|Capa da Sombra/.test((p.equip || []).map(k => k.nome).join()) || p.galinha || ALTAS(p) ? 'alto ' : ''}${cls}" data-fig="${i}" data-veste="${esc(Vestir.chave(p))}" src="${u}" alt="" draggable="false">`; }
 function monUrl(c) { try { return (Arte.pintura && Arte.pintura(c)) || Arte.monstro(c); } catch (e) { return ''; } }
 function retrato(p) { return `background-image:url('${Vestir.retrato(p)}'),radial-gradient(circle at 50% 35%,#6b5a48,#241810);background-size:cover;background-position:50% 50%`; }
 // reação do herói: anima todos os desenhos dele na tela
@@ -300,24 +300,24 @@ const CONQ = [
 ];
 // quanto já fez de uma conquista; a platina conta as outras prontas
 const feito = (T, c) => c[4] === 'todas' ? CONQ.filter(o => o[4] !== 'todas' && (T[o[4]] || 0) >= o[5]).length : T[c[4]] || 0;
-const NOME_AURA = { ouro: 'Aura de ouro', fogo: 'Aura de fogo', gelo: 'Aura de gelo', sombra: 'Aura das sombras', trevo: 'Aura da sorte', platina: 'Aura arco-íris' };
 function conquista(k, n, nivel) {
   if (Aula.on) return;
   const T = LER('feitos', {}), antes = CONQ.filter(c => feito(T, c) >= c[5]);
   T[k] = (T[k] || 0) + n; if (nivel >= 14) T.chefes = (T.chefes || 0) + 1;
   GUARDAR('feitos', T);
   const novas = CONQ.filter(c => feito(T, c) >= c[5] && !antes.includes(c)), plat = novas.some(c => c[0] === 'platina');
-  novas.filter(c => c[0] !== 'platina').forEach(c => anunciar(`🏅 ${c[2]}`, `Conquista nova! Liberou: ${NOME_AURA[c[0]]}. Use em Conquistas, na tela inicial.`, 'bom'));
-  if (plat) anunciar('👑 Platina!', 'Você completou todas as conquistas! Liberou: Aura arco-íris. Use em Conquistas, na tela inicial.', 'bom');
+  if (!plat) novas.forEach(c => { const f = CONQ[5][5] - feito(T, CONQ[5]); anunciar(`🏅 ${c[2]}`, `Conquista nova! ${f > 1 ? `Faltam ${f}` : 'Falta 1'} para a Aura de Platina.`, 'bom'); });
+  if (plat) anunciar('👑 Platina!', 'Você completou todas as conquistas! Liberou a Aura de Platina. Use em Conquistas, na tela inicial.', 'bom');
 }
-const temAura = v => { const c = CONQ.find(x => x[0] === v); return !!c && feito(LER('feitos', {}), c) >= c[5]; };
+const temAura = v => { if (Apoio.AURAS[v]) return Apoio.meuNivel() > 1; return v === 'platina' && feito(LER('feitos', {}), CONQ[5]) >= CONQ[5][5]; };
 const minhaAura = () => { const v = LER('aura', ''); return temAura(v) ? v : ''; };
 function telaConquistas() {
   const T = LER('feitos', {}), at = minhaAura(), eu_ = { nome: localStorage.getItem('masmorrada.nome') || 'Você', sexo: localStorage.getItem('masmorrada.sexo') || 'm' };
-  abrir(`<h3>🏅 Conquistas</h3><p class="sub">Cada conquista libera uma aura para o seu herói. É só enfeite, não dá vantagem.</p><div class="conqs">
-  <button class="conq ${at ? '' : 'on'}" onclick="usarAura('')">${figHTML(eu_, 'x')}<b>Sem aura</b></button>
-  ${CONQ.map(([v, e, t, d, k, n]) => { const q = Math.min(n, feito(T, [v, e, t, d, k, n])), ok = q >= n; return `<button class="conq ${v === 'platina' ? 'plat' : ''} ${at === v ? 'on' : ''}" ${ok ? '' : 'disabled'} onclick="usarAura('${v}')">${figHTML({ ...eu_, visual: v }, 'x')}<b>${e} ${t}</b><small>${d}</small><small>${ok ? NOME_AURA[v] : `${q} de ${n}`}</small></button>`; }).join('')}</div>
-  <div class="op"><button onclick="telaInicio()">Voltar</button></div>`);
+  const pl = feito(T, CONQ[5]), falta = CONQ[5][5] - pl, ap = Apoio.meuNivel() > 1, op = (v, ok, nome, txt) => `<button class="conq ${v === 'platina' ? 'plat' : ''} ${at === v ? 'on' : ''}" ${ok ? '' : 'disabled'} onclick="usarAura('${v}')">${figHTML(v ? { ...eu_, visual: v, previa: true } : eu_, 'x')}<b>${nome}</b><small>${txt}</small></button>`;
+  abrir(`<h3>🏅 Conquistas</h3><p class="sub">Complete as 5 e libere a <b>Aura de Platina</b>. É só enfeite, não dá vantagem.</p>
+  <div class="feitos">${CONQ.slice(0, 5).map(c => { const [, e, t, d, , n] = c, q = Math.min(n, feito(T, c)); return `<div class="feito ${q >= n ? 'ok' : ''}"><i>${q >= n ? '✔' : e}</i><b>${t}</b><small>${d}</small><span class="fBar"><span style="width:${q / n * 100}%"></span></span><small>${q} de ${n}</small></div>`; }).join('')}</div>
+  <h4 class="conqT">Sua aura</h4><div class="conqs">${op('', true, 'Sem aura', '')}${op('platina', falta <= 0, '👑 Platina', falta <= 0 ? 'Todas as conquistas!' : falta > 1 ? `Faltam ${falta} conquistas` : 'Falta 1 conquista')}${ap || Apoio.botao('', '').indexOf(' hidden ') < 0 ? Object.entries(Apoio.AURAS).map(([v, a]) => op(v, ap, a[1], ap ? 'Obrigado pelo apoio!' : 'Para quem apoia o jogo')).join('') : ''}</div>
+  <div class="op">${Apoio.meuNivel() > 1 ? '' : Apoio.botao('', '❤️ Apoiar o jogo')}<button onclick="telaInicio()">Voltar</button></div>`);
   $('caixa').classList.add('larga');
 }
 function usarAura(v) { GUARDAR('aura', v); telaConquistas(); }

@@ -1,0 +1,47 @@
+/* Apoiadores: auras animadas, selo e nome dourado */
+.apo{position:absolute;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .25s}
+.apo.on{opacity:1}
+.apo>b{--n:32;--d:1.6s;position:absolute;left:0;top:0;height:100%;width:calc(var(--n)*100%);background:var(--u) 0 0/100% 100% no-repeat;animation:apoAnda var(--d) steps(var(--n)) infinite;will-change:transform}
+@keyframes apoAnda{to{transform:translateX(-100%)}}
+.apo-chama{--u:url(img/apoio/chama.webp)}.apo-chama.gr{--u:url(img/apoio/chama-g.webp)}
+.apo-negra{--u:url(img/apoio/negra.webp)}.apo-negra.gr{--u:url(img/apoio/negra-g.webp)}
+.apo-arcano{--u:url(img/apoio/arcano.webp)}.apo-arcano.gr{--u:url(img/apoio/arcano-g.webp)}
+.apo-trovao{--u:url(img/apoio/trovao.webp)}.apo-trovao.gr{--u:url(img/apoio/trovao-g.webp)}
+.apo-platina{--u:url(img/apoio/platina.webp)}.apo-platina.gr{--u:url(img/apoio/platina-g.webp)}
+/* círculos que giram atrás do herói */
+.apo>u,.apo>s{display:none;position:absolute;left:1%;top:13.7%;width:98%;aspect-ratio:1;background:center/contain no-repeat;animation:apoGira 36s linear infinite;will-change:transform}
+@keyframes apoGira{to{transform:rotate(1turn)}}
+.apo-arcano>u,.apo-arcano>s,.apo-trovao>u,.apo-platina>u{display:block}.apo-arcano>u{background-image:url(img/apoio/arcano-fora.webp)}.apo-arcano>s{background-image:url(img/apoio/arcano-dentro.webp);animation-duration:24s;animation-direction:reverse}.apo-trovao>u{background-image:url(img/apoio/trovao-fora.webp);animation-duration:20s}.apo-platina>u{background-image:url(img/apoio/platina-fora.webp)}
+.apo-arcano{background:radial-gradient(circle closest-side at 50% 54.5%,rgba(60,150,255,.5),rgba(255,170,40,.3) 66%,transparent)}.apo-trovao{background:radial-gradient(circle closest-side at 50% 54.5%,rgba(60,70,255,.52),rgba(70,90,255,.27) 68%,transparent)}
+/* no golpe o herói sai do lugar: a aura espera ele voltar */
+#arena.golpeando .apo,.heroi.fora .apo{opacity:0}
+.conq,.perfilJ .figBt,.skinG,.palcoF{position:relative}.cel .palcoF{position:absolute}
+@media (prefers-reduced-motion:reduce){.apo>*{animation:none!important}}
+.nAp{background:linear-gradient(180deg,#fff3b8,#ffc93c 55%,#ff9d5c);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.9))}
+.selAp{display:inline-block;flex:none;width:1.15em;height:1.15em;margin-left:4px;vertical-align:-.2em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2l15 5v13c0 9-7 15-15 18C12 35 5 29 5 20V7z' fill='%23ffc93c' stroke='%2320130a' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M20 30C12 24 10 20 10 16.500a5 5 0 0 1 10-2 5 5 0 0 1 10 2C30 20 28 24 20 30z' fill='%23e2342c' stroke='%2320130a' stroke-width='2.200'/%3E%3C/svg%3E") center/contain no-repeat}
+/* tela de apoio */
+#telaAp{width:680px;max-width:100%}
+.apGr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;margin:12px 0}
+.apOp{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 12px;border-radius:14px;background:rgba(0,0,0,.28);border:2px solid var(--nan);box-shadow:inset 0 0 0 1px var(--fio)}
+.apOp h4{margin:0;font:400 26px/1 var(--tit);color:#ffcf5a}.apOp p{margin:0;font-size:15px;line-height:1.3}
+.apOp .pri{margin-top:auto;width:100%}.apNome{font:400 24px/1.2 var(--tit);padding:14px 0}
+.apAu{margin-top:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%}.apAu>div{position:relative;display:flex;flex-direction:column;align-items:center}.apAu .fig{height:min(112px,24vw)}.apAu small{font-size:12.5px;line-height:1.1;color:#f3e2c2;text-align:center}
+.apPix{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;text-align:left;margin:12px 0}
+.apQr{width:220px;height:220px;padding:10px;border-radius:12px;background:#fff}.apQr svg{display:block;width:100%;height:100%}
+.apVal{font:400 34px/1 var(--tit);color:#ffcf5a;margin:0 0 4px}.apPix ol{margin:8px 0;padding-left:20px;line-height:1.45}
+.apEsp{padding:9px 12px;border-radius:10px;background:rgba(240,185,60,.14);border:1px solid rgba(240,185,60,.5)}
+.apL{display:flex;flex-direction:column;gap:6px;margin:8px 0;text-align:left}.apL>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.28)}.apL b.v{font:400 22px/1 var(--tit);color:#ffcf5a;min-width:100px}.apL span{flex:1;min-width:120px}.apL small{display:block;color:var(--sub)}
+@media (max-width:700px){.apGr{grid-template-columns:minmax(0,1fr)}.apPix{grid-template-columns:minmax(0,1fr);justify-items:center}.apPix>div:last-child{width:100%}.apNome{padding:4px 0}}
+/* aura sempre atrás do herói */
+.apo{z-index:0}.apo+.fig{z-index:1}.palcoF .apo+.fig,.conq .apo+.fig,.apAu .apo+.fig,.figBt .apo+.fig,.skinG .apo+.fig,.op-fig .apo+.fig,.palcoH .apo+.fig{position:relative}
+.lupaH{z-index:2}
+/* no celular, a aura inteira cabe na ficha ampliada */
+/* no celular, a aura inteira cabe na ficha ampliada */
+.cel .skinG .apo+.fig{height:min(64vh,90vw)}
+/* conquistas */
+.feitos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.feito{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 8px;border-radius:12px;background:rgba(0,0,0,.28);border:2px solid var(--nan);box-shadow:inset 0 0 0 1px var(--fio);text-align:center}
+.feito i{font-style:normal;font-size:26px;line-height:1.1}.feito small{color:var(--sub);font-size:13px;line-height:1.2}.feito small:last-child{color:#f3e2c2}.feito.ok{box-shadow:inset 0 0 0 2px #ffcf5a}.feito.ok i{color:#8fe06a}
+.fBar{width:100%;height:7px;margin-top:auto;border-radius:9px;overflow:hidden;background:rgba(0,0,0,.55)}.fBar span{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#c9811f,#ffd45a)}
+.conq:disabled{opacity:1;filter:none;background:rgba(0,0,0,.45)}.conq .apo+.fig,.conq>.fig{margin-top:22px}
+@media (max-width:700px){.feitos{grid-template-columns:1fr;gap:6px}.feito{display:grid;grid-template-columns:34px 1fr auto;column-gap:10px;text-align:left;padding:7px 10px}.feito i{grid-row:1/4}.feito b,.feito>small:nth-of-type(1){grid-column:2}.feito small:last-child{grid-column:3;grid-row:1}.fBar{grid-column:2/4}}

@@ -48,7 +48,7 @@ function set(el, h) {
   if (!el || el._h === h) return false;
   el._h = h;
   const t = document.createElement('template'); t.innerHTML = ic(h);
-  morphFilhos(el, t.content); return true;
+  morphFilhos(el, t.content); Apoio.logo(); return true;
 }
 const chaveNo = n => n.nodeType === 1 ? (n.getAttribute('data-k') || n.getAttribute('data-cid') || n.id || '') : '';
 function morphFilhos(velho, novo) {
@@ -237,7 +237,7 @@ let botPend = null;
 const ocioso = () => (!fila.length && Date.now() >= mostrandoAte) || (naSala() && segurando());
 let pausaEm = 0;
 function passo() {
-  if (E && !E.fim) levarAura();
+  if (E && !E.fim) { levarAura(); if (ON) Apoio.olhar(E.jog.map(p => p.uid)); }
   if (!E || E.fim || !souHost() || (typeof semRede === 'function' && semRede())) { desenharRelogio(); return; }
   const agora = horaJogo();
   // contra os bots o jogo espera a leitura, e os prazos esperam junto
@@ -504,7 +504,7 @@ function htmlOutro(p, i) {
     <div class="selo">${luta ? '⚔️ lutando' : 'vez'}</div>
     <button class="btReac" title="Reagir" onclick="menuReacao(${i},event)">🍅</button>
     <div class="op-fig">${figHTML(p, i)}</div><div class="op-top"><div class="nvg" data-nv="${i}">${p.nivel}<small>nível</small></div>
-      <div class="op-nome"><b>${esc(p.nome)}</b>${p.bot && !p.ausente ? `<span class="jeito" title="${esc(Sabor.perso(R.personalidade(p))[1])}">${Sabor.perso(R.personalidade(p))[0]}</span>` : ''}${timeHTML(i)}${p.ausente ? '<em>(ausente)</em>' : p.caiu ? '<em>(sem conexão…)</em>' : ''}<div class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</div></div>
+      <div class="op-nome"><b class="${Apoio.cl(p)}">${esc(p.nome)}${Apoio.selo(p)}</b>${p.bot && !p.ausente ? `<span class="jeito" title="${esc(Sabor.perso(R.personalidade(p))[1])}">${Sabor.perso(R.personalidade(p))[0]}</span>` : ''}${timeHTML(i)}${p.ausente ? '<em>(ausente)</em>' : p.caiu ? '<em>(sem conexão…)</em>' : ''}<div class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</div></div>
       <div class="mleque" title="${n} ${n === 1 ? 'carta' : 'cartas'} na mão">${leque}<b>${n}</b></div></div>
     <div class="op-id">${duplaHTML(p)}${ids}${marcasHTML(p)}</div><div class="op-eq">${p.equip.map(k => miniItem(k, p)).join('') || '<span class="vazio">sem itens</span>'}</div></div>`;
 }
@@ -642,7 +642,7 @@ function htmlCombate(m) {
   const c = E.combate, H = R.forcaHerois(E), M = R.forcaMonstros(E), v = R.vence(E), part = R.emCombate(E, m), quem = E.jog[c.quem];
   // modos de time: aliado entra de graça; a Masmorra joga antes de qualquer golpe
   const time = R.emTime(E), ali = m >= 0 && R.aliados(E, m, c.quem), espM = c.maldades > 0 && !c.fuga;
-  const her = R.participantes(c).map(j => `<div class="heroi ${R.jaSaiu(c, j) ? 'fora' : ''}" data-k="her${j}">${figHTML(E.jog[j], j)}${ilusaoHTML(c, j)}<div class="hinfo" title="${esc(contaForca(j))}"><b>${esc(E.jog[j].nome)}</b> <span class="fz">${R.jaSaiu(c, j) ? '💨' : R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}</div>${E.jog[j].equip.length ? `<div class="heq">${E.jog[j].equip.slice(0, 7).map(k => miniItem(k, E.jog[j])).join('')}${E.jog[j].equip.length > 7 ? `<b class="heqM">+${E.jog[j].equip.length - 7}</b>` : ''}</div>` : ''}</div>`).join('');
+  const her = R.participantes(c).map(j => `<div class="heroi ${R.jaSaiu(c, j) ? 'fora' : ''}" data-k="her${j}">${figHTML(E.jog[j], j)}${ilusaoHTML(c, j)}<div class="hinfo" title="${esc(contaForca(j))}"><b class="${Apoio.cl(E.jog[j])}">${esc(E.jog[j].nome)}</b> <span class="fz">${R.jaSaiu(c, j) ? '💨' : R.forcaJog(E, j)}</span>${c.dobro[j] ? ' 👯' : ''}</div>${E.jog[j].equip.length ? `<div class="heq">${E.jog[j].equip.slice(0, 7).map(k => miniItem(k, E.jog[j])).join('')}${E.jog[j].equip.length > 7 ? `<b class="heqM">+${E.jog[j].equip.length - 7}</b>` : ''}</div>` : ''}</div>`).join('');
   const dupla = R.bonusDupla(E), efH = [...(c.ef || []).filter(x => x.lado === 'her'), ...(dupla ? [{ rotulo: E.masm.nome, valor: dupla }] : [])], lot = R.bonusLotada(E), efM = [...(c.ef || []).filter(x => x.lado === 'mon'), ...(lot ? [{ rotulo: '😤 Luta lotada', valor: lot }] : [])];
   const efTxt = (L, tot) => L.length ? L.map(x => `${esc(x.rotulo)} ${x.valor > 0 ? '+' : ''}${x.valor}`).join(' · ') : (tot ? `cartas e poderes ${tot > 0 ? '+' : ''}${tot}` : '');
   const eh = efTxt(efH, c.her), em = efTxt(efM, c.mon);
@@ -1005,7 +1005,7 @@ function desenharEu(m) {
   const minhas = [...p.classes.map(k => ['classe', k]), ...p.racas.map(k => ['raca', k])];
   if (Movel.on) { $('euFicha').removeAttribute('data-solta'); set($('euFicha'), Movel.eu(m, ac)); set($('euEquip'), Movel.equip(p)); }
   else set($('euFicha'), `<div class="fic-top">${avatarHTML(p, 'g')}<div class="nvg grande" data-nv="${m}">${p.nivel}<small>nível</small></div>
-    <div class="fic-nome"><b>${esc(p.nome)}</b>${timeHTML(m)}<div class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)} <small>· fuga ${R.bonusFuga(E, m) < 0 ? '−' : '+'}${Math.abs(R.bonusFuga(E, m))}</small></div></div></div>
+    <div class="fic-nome"><b class="${Apoio.cl(p)}">${esc(p.nome)}${Apoio.selo(p)}</b>${timeHTML(m)}<div class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)} <small>· fuga ${R.bonusFuga(E, m) < 0 ? '−' : '+'}${Math.abs(R.bonusFuga(E, m))}</small></div></div></div>
     <div class="conta" title="Como sua força é calculada">${esc(contaForca(m))}</div>
     <div class="op-id">${duplaHTML(p)}${minhas.map(([q, k]) => `<span class="clic" onclick="menuIdentidade('${q}','${k.id}')">${mini(k)} ${esc(k.nome)}</span>`).join('') || (p.super || p.mestico ? '' : '<span class="vazio">sem classe nem raça</span>')}${marcasHTML(p)}</div>
     <div class="acoes" id="acoes">${ac}${podeTrocar(m) ? '<button class="bTroca" onclick="escolherTroca()" title="Trocar ou dar itens para outro jogador">🔄 Trocar</button>' : ''}${botoesTroca(m)}</div><div class="trocasV">${htmlTrocas(m)}</div>`);
@@ -1788,7 +1788,7 @@ function telaRoubo(item, i) {
 }
 function verJogador(i) {
   const p = E.jog[i], amp = k => `onclick="verCartaJog('${k.id}',${i})" title="Toque para ampliar"`;
-  abrir(`<div class="perfilJ"><button class="figBt" onclick="verSkin(${i})" title="Ver o personagem em tamanho grande">${figHTML(p, i, 'gr')}<small>🔍 ampliar</small></button><div><h3>${esc(p.nome)} ${p.sexo === 'f' ? '♀' : '♂'} — nível ${p.nivel}</h3><p class="sub">💪 ${esc(contaForca(i) || 'Força ' + R.forcaJog(E, i))}<br>${p.mao.length} ${p.mao.length === 1 ? 'carta' : 'cartas'} na mão${R.ehDev(p) ? '<br>💻 Dev do jogo' : ''}${p.bot && !p.ausente ? `<br>${Sabor.perso(R.personalidade(p))[0]} Bot ${Sabor.perso(R.personalidade(p))[1]}. ${Sabor.perso(R.personalidade(p))[2]}` : ''}</p></div></div>
+  abrir(`<div class="perfilJ"><button class="figBt" onclick="verSkin(${i})" title="Ver o personagem em tamanho grande">${figHTML(p, i, 'gr')}<small>🔍 ampliar</small></button><div><h3><span class="${Apoio.cl(p)}">${esc(p.nome)}</span>${Apoio.selo(p)} ${p.sexo === 'f' ? '♀' : '♂'} — nível ${p.nivel}</h3><p class="sub">💪 ${esc(contaForca(i) || 'Força ' + R.forcaJog(E, i))}<br>${p.mao.length} ${p.mao.length === 1 ? 'carta' : 'cartas'} na mão${R.ehDev(p) ? '<br>💻 Dev do jogo' : ''}${p.bot && !p.ausente ? `<br>${Sabor.perso(R.personalidade(p))[0]} Bot ${Sabor.perso(R.personalidade(p))[1]}. ${Sabor.perso(R.personalidade(p))[2]}` : ''}</p></div></div>
   <div class="grade">${[...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : [])].map(k => cartaHTML(k, 'clic', amp(k))).join('')}
     ${p.equip.map(k => `<div class="itemSlot">${cartaHTML(k, 'clic' + (R.reqOk(p, k) ? '' : ' inativo'), amp(k))}<small>${slotDe(k)}${R.reqOk(p, k) ? '' : ' · não conta'}</small></div>`).join('')}
     ${!p.classes.length && !p.racas.length && !p.super && !p.mestico && !p.equip.length ? '<p class="tag">Nada na mesa.</p>' : ''}</div>
@@ -2015,7 +2015,7 @@ function marcarVenda(el) {
 }
 
 let abertoEm = 0;
-function abrir(h) { if (E && !$('fundo').classList.contains('on')) chamaBase = textoAgora(); esconderDesfazer(); $('caixa').classList.remove('larga'); $('caixa').innerHTML = ic(h); $('fundo').classList.add('on'); abertoEm = Date.now(); esconderTuto(); }
+function abrir(h) { if (E && !$('fundo').classList.contains('on')) chamaBase = textoAgora(); esconderDesfazer(); $('caixa').classList.remove('larga'); $('caixa').innerHTML = ic(h); $('fundo').classList.add('on'); Apoio.logo(); abertoEm = Date.now(); esconderTuto(); }
 function fechar() { $('fundo').classList.remove('on'); setTimeout(tutorial, 300); }
 $('fundo').addEventListener('click', e => { if (e.target === $('fundo') && E && Date.now() - abertoEm > 350) fechar(); });
 function alternarSom() { Som.alternar(); telaMenu(); }
@@ -2070,7 +2070,7 @@ function telaInicio() {
   <label>Velocidade <select id="nVel" onchange="mudarVel(this.value)">${Object.entries(VEL).map(([k, v]) => `<option value="${k}" ${k === vel ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="nCurta" ${curta ? 'checked' : ''}> Partida curta (${txtCurta(modo)})</label>
   <label class="chk"><input type="checkbox" id="nTuto" ${tutoVistos.pular ? '' : 'checked'}> Dicas de tutorial</label></div>
-  ${Celular.dica()}<div class="op"><button class="pri grande" onclick="iniciar()">${modo === 'coop' ? '👑 Jogar com bots' : modo === 'duplas' ? '🤝 Jogar em dupla com um bot' : modo === 'trio' ? '🛡️ Jogar em trio com dois bots' : '⚔️ Jogar contra bots'}</button><button onclick="telaOnline()">🌐 Online</button><button class="${Aula.feita() ? '' : 'pri '}bAula" onclick="Aula.comecar()">🎓 Aprender a jogar</button><button onclick="telaConquistas()">🏅 Conquistas</button><button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a>${Celular.botoes()}</div></div>`);
+  ${Celular.dica()}<div class="op"><button class="pri grande" onclick="iniciar()">${modo === 'coop' ? '👑 Jogar com bots' : modo === 'duplas' ? '🤝 Jogar em dupla com um bot' : modo === 'trio' ? '🛡️ Jogar em trio com dois bots' : '⚔️ Jogar contra bots'}</button><button onclick="telaOnline()">🌐 Online</button><button class="${Aula.feita() ? '' : 'pri '}bAula" onclick="Aula.comecar()">🎓 Aprender a jogar</button><button onclick="telaConquistas()">🏅 Conquistas</button>${Apoio.botao('', '❤️ Apoiar')}<button onclick="guardarPerfil();telaMenu()">⚙️ Configurações</button><button onclick="mostrarRegras(true)">📖 Regras</button><a class="botao" href="cartas/" target="_blank" rel="noopener">🃏 Cartas</a>${Celular.botoes()}</div></div>`);
 }
 const NOMES_BOT = ['Brutus', 'Dona Zica', 'Tobias', 'Maga Lu', 'Seu Juca', 'Pipoca'];
 function guardarPerfil() { const n = ($('nNome').value.trim() || 'Você').slice(0, 14); localStorage.setItem('masmorrada.nome', n === 'Você' ? '' : n); localStorage.setItem('masmorrada.sexo', $('nSexo').value); return { nome: n, sexo: $('nSexo').value }; }

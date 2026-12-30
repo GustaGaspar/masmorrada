@@ -202,7 +202,6 @@ body:not(.jogando) #fundo{background:rgba(5,2,1,.28)}
 .mq{width:190px;height:130px;border-radius:12px;background:50% 35%/cover;box-shadow:0 0 0 2px var(--nan),0 0 0 4px var(--fio),0 0 0 6px var(--nan),0 8px 18px rgba(0,0,0,.7)}
 .reacs{grid-template-columns:repeat(3,84px)}.reacs .ico{width:46px;height:46px;margin:0;display:block}.reac .ico{width:58px;height:58px}
 .btReac .ico{margin:0;width:17px;height:17px;display:block}.btReac{display:grid;place-items:center;border-radius:50%}
-.aura-ouro{filter:drop-shadow(0 0 8px #ffd45a) drop-shadow(0 0 3px #ffd45a)!important}.aura-fogo{filter:drop-shadow(0 0 8px #ff6a2a) drop-shadow(0 0 3px #ff6a2a)!important}.aura-gelo{filter:drop-shadow(0 0 8px #8adcff) drop-shadow(0 0 3px #8adcff)!important}.aura-sombra{filter:drop-shadow(0 0 8px #a050ff) drop-shadow(0 0 3px #a050ff)!important}.aura-trevo{filter:drop-shadow(0 0 8px #5ae06a) drop-shadow(0 0 3px #5ae06a)!important}
 .fig,.op-fig .fig{max-width:none}
 .voo>.quadro{position:absolute;inset:0}
 
@@ -347,12 +346,7 @@ button.chip{cursor:pointer;color:inherit;box-shadow:none;min-height:0;min-width:
 @keyframes auraLuta{from{opacity:0}to{opacity:1}}
 @media (max-width:700px){.lanceQ{font-size:17px}}
 @media (prefers-reduced-motion:reduce){.quadro.comFuria::after,.quadro.comFraq::after{animation:none}}
-/* platina: o contorno brilha com as cores do arco-íris girando */
-.fig.aura-platina.aura-platina.aura-platina{filter:drop-shadow(-4px 0 5px #ff3b3b) drop-shadow(0 -4px 5px #f7f03a) drop-shadow(4px 0 5px #35c8ff);animation:arcoIris 5s linear infinite}
-.palcoH .fig.aura-platina.aura-platina.aura-platina{animation:respiraH 3.4s ease-in-out infinite,arcoIris 5s linear infinite}
-@keyframes arcoIris{0%{filter:drop-shadow(-4px 0 5px #ff3b3b) drop-shadow(0 -4px 5px #f7f03a) drop-shadow(4px 0 5px #35c8ff)}16.67%{filter:drop-shadow(-4px 0 5px #ffb020) drop-shadow(0 -4px 5px #3ee05a) drop-shadow(4px 0 5px #b04cff)}33.33%{filter:drop-shadow(-4px 0 5px #f7f03a) drop-shadow(0 -4px 5px #35c8ff) drop-shadow(4px 0 5px #ff3b3b)}50%{filter:drop-shadow(-4px 0 5px #3ee05a) drop-shadow(0 -4px 5px #b04cff) drop-shadow(4px 0 5px #ffb020)}66.67%{filter:drop-shadow(-4px 0 5px #35c8ff) drop-shadow(0 -4px 5px #ff3b3b) drop-shadow(4px 0 5px #f7f03a)}83.33%{filter:drop-shadow(-4px 0 5px #b04cff) drop-shadow(0 -4px 5px #ffb020) drop-shadow(4px 0 5px #3ee05a)}100%{filter:drop-shadow(-4px 0 5px #ff3b3b) drop-shadow(0 -4px 5px #f7f03a) drop-shadow(4px 0 5px #35c8ff)}}
-.conq.plat b{background:linear-gradient(90deg,#ff6b6b,#ffc04a,#f2ee60,#5fe67a,#5cccff,#c37bff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
-@media (prefers-reduced-motion:reduce){.fig.aura-platina.aura-platina.aura-platina{animation:none}}
+.conq.plat>b{background:linear-gradient(90deg,#ff6b6b,#ffc04a,#f2ee60,#5fe67a,#5cccff,#c37bff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
 
 /* números da luta ao lado dos ícones, fora da barra */
 .cmb>.cabo{width:min(760px,calc(100% - var(--h)*1.9))}

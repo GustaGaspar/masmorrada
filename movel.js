@@ -10,7 +10,7 @@ function outro(p, i) {
   const mal = Object.keys(MARCAS).filter(k => p[k]).map(k => MARCAS[k][0]).join('');
   return `<div class="mop ${naMira(i) ? 'mira' : ''} ${vez ? 'vez' : ''} ${luta ? 'luta' : ''} ${p.ausente || p.caiu ? 'ausente' : ''} ${duplas() ? 'tm' + p.time : ''}" id="op${i}" data-solta="jog:${i}" onclick="verJogador(${i})">
     <div class="mopA">${avatarHTML(p)}<b class="nvg" data-nv="${i}">${p.nivel}</b>${luta ? '<i class="mopL">⚔️</i>' : ''}${naMira(i) ? '<i class="mopM">👹</i>' : naCesta(i) ? '<i class="mopM">🧺</i>' : ''}</div>
-    <div class="mopT"><b>${esc(p.nome)}</b><span class="mopN"><span class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</span><span class="mleque" title="${n} ${n === 1 ? 'carta' : 'cartas'} na mão"><i></i><b>${n}</b></span></span>
+    <div class="mopT"><b class="${Apoio.cl(p)}">${esc(p.nome)}</b><span class="mopN"><span class="forca" title="${esc(contaForca(i))}">💪 ${R.forcaJog(E, i)}</span><span class="mleque" title="${n} ${n === 1 ? 'carta' : 'cartas'} na mão"><i></i><b>${n}</b></span></span>
       <span class="mopI">${ids}${mal ? `<em>${mal}</em>` : ''}${!E.fim && R.quaseVence(E, i) ? '<em class="quase">⚠️</em>' : ''}${p.ausente ? '<em>💤</em>' : p.caiu ? '<em>📡</em>' : ''}</span></div></div>`;
 }
 
@@ -26,7 +26,7 @@ function eu(m, ac) {
   const sobra = p.mao.length - lim, doar = livre && E.vez === m && E.fase === 'caridade' && sobra > 0 ? `<span class="vezDe eu"><span>Toque em <b>${sobra}</b> ${sobra > 1 ? 'cartas' : 'carta'} da mão para doar</span></span>` : '';
   return `<div class="acoes" id="acoes">${vez}${doar}${ac}${troca}${botoesTroca(m)}</div>
     <div class="meuB" data-solta="jog:${m}" onclick="Movel.heroi()">${avatarHTML(p)}<b class="nvg" data-nv="${m}">${p.nivel}</b>
-      <span class="meuT"><b>${esc(p.nome)}</b><span class="meuN"><span class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)}</span><span title="Bônus no dado da fuga">🏃 ${f < 0 ? '−' : '+'}${Math.abs(f)}</span><span class="${p.mao.length > lim ? 'mal' : ''}" title="Cartas na mão e o limite">🃏 ${p.mao.length}/${lim}</span></span></span></div>
+      <span class="meuT"><b class="${Apoio.cl(p)}">${esc(p.nome)}</b><span class="meuN"><span class="forca" title="${esc(contaForca(m))}">💪 ${R.forcaJog(E, m)}</span><span title="Bônus no dado da fuga">🏃 ${f < 0 ? '−' : '+'}${Math.abs(f)}</span><span class="${p.mao.length > lim ? 'mal' : ''}" title="Cartas na mão e o limite">🃏 ${p.mao.length}/${lim}</span></span></span></div>
     <div class="meuId">${duplaHTML(p)}${minhas.map(([q, k]) => `<button class="chip cl" title="${esc(k.nome)}" onclick="menuIdentidade('${q}','${k.id}')">${mini(k)}</button>`).join('')}${marcasHTML(p)}</div>
     <div class="trocasV">${htmlTrocas(m)}</div>`;
 }
@@ -49,14 +49,14 @@ function heroi() {
 // palco da exploração: quem está na vez fica parado ao lado da porta
 function palco(carta) {
   const i = E.vez, p = E.jog[i];
-  return `<div class="palco">${p && !E.fim ? `<div class="palcoF" onclick="${i === meu() ? 'Movel.heroi()' : `verJogador(${i})`}">${figHTML(p, i)}<span><b>${esc(p.nome)}</b></span></div>` : ''}${carta}</div>`;
+  return `<div class="palco">${p && !E.fim ? `<div class="palcoF" onclick="${i === meu() ? 'Movel.heroi()' : `verJogador(${i})`}">${figHTML(p, i)}<span><b class="${Apoio.cl(p)}">${esc(p.nome)}</b></span></div>` : ''}${carta}</div>`;
 }
 
 // tela de início: logo, perfil, modo, opções e o botão grande de jogar
 function inicio(o) {
   const M = MODOS[o.modo];
   const sub = o.modo === 'coop' ? 'com bots, contra a Masmorra' : o.modo === 'duplas' ? 'em dupla com um bot' : o.modo === 'trio' ? 'em trio com dois bots' : 'contra bots';
-  return `<div class="inicio hm"><div class="hmTopo"><button class="hmR" onclick="guardarPerfil();telaMenu()" title="Configurações">⚙️</button><button class="hmR" onclick="guardarPerfil();telaConquistas()" title="Conquistas">🏅</button></div>
+  return `<div class="inicio hm"><div class="hmTopo"><button class="hmR" onclick="guardarPerfil();telaMenu()" title="Configurações">⚙️</button><button class="hmR" onclick="guardarPerfil();telaConquistas()" title="Conquistas">🏅</button>${Apoio.botao('hmR', '❤️')}</div>
     <h2 class="logo">MASMORRADA</h2>
     <div class="hmCorpo">
       <div class="hmPerfil"><input id="nNome" value="${esc(o.nome)}" maxlength="14" aria-label="Seu nome" placeholder="Seu nome"><input type="hidden" id="nSexo" value="${o.sx}">

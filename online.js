@@ -19,12 +19,13 @@ function conectar() {
     db = firebase.database();
     db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
     eu = await new Promise(ok => { const d = firebase.auth().onAuthStateChanged(u => { d(); ok(u); }); });
+    if (eu) Apoio.conta();
   })().catch(e => { conectando = null; throw e; });
 }
 // login só com clique (popup precisa de gesto do usuário)
 async function garantirLogin() {
   await conectar();
-  if (!eu) { await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()); eu = firebase.auth().currentUser; }
+  if (!eu) { await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()); eu = firebase.auth().currentUser; if (eu) Apoio.conta(); }
 }
 async function entrarGoogle() { try { await garantirLogin(); desenharMenu(); } catch (e) { erroOn(e); } }
 
@@ -299,7 +300,7 @@ function acaoChegou(sn) {
   const j = E.jog.findIndex(p => p.uid === a.uid); if (j < 0) return;
   delete a.uid; a.j = j;
   const voltou = !!E.jog[j].ausente; if (voltou) voltouHumano(j);
-  if (a.t === 'visual') { E.jog[j].visual = typeof a.v === 'string' && Arte.VISUAIS[a.v] ? a.v : ''; desenhar(); return; }
+  if (a.t === 'visual') { E.jog[j].visual = typeof a.v === 'string' && (a.v === 'platina' || Apoio.AURAS[a.v]) ? a.v : ''; desenhar(); return; }
   // jogada estragada de um convidado não pode deixar a mesa pela metade
   const antes = JSON.stringify(E); let erro = 'só voltou';
   if (a.t !== 'voltei') try { erro = R.aplicar(E, a, agoraServ()); } catch (e) { E = JSON.parse(antes); erro = 'jogada inválida'; }
@@ -423,7 +424,8 @@ function desenharSala() {
   // nas duplas, a etiqueta do lugar troca de dupla (a sua, ou qualquer uma se você é o anfitrião)
   const fita = k => tms[k] == null ? '' : `<button class="mini tmE tm${tms[k]}" ${k === eu.uid || ON.host ? `onclick="trocarTime('${esc(k)}')" title="Trocar de time"` : 'disabled'}><i></i>${corT(tms[k])}</button>`;
   const vaga = (ic, nome, tag, cls, bt) => `<div class="mo-lugar ${cls || ''}"><span class="mo-av">${ic}</span><b>${nome}</b><small>${tag || ''}</small>${bt || ''}</div>`;
-  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', esc(nomeSala(u)), [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : ''), fita(u) + ((u === eu.uid || ON.host) && !s.rapida ? `<button class="mini mo-lapis" onclick="trocarNome('${esc(u)}')" title="Trocar nome">✏️<span> Trocar nome</span></button>` : '')));
+  Apoio.olhar(lug.map(([u]) => u));
+  const pessoas = lug.map(([u, l]) => vaga(l.sexo === 'f' ? '♀' : '♂', `<span class="${Apoio.cl({ uid: u })}">${esc(nomeSala(u))}</span>${Apoio.selo({ uid: u })}`, [u === ON.hostUid && !s.rapida ? '👑 anfitrião' : '', u === eu.uid ? 'você' : '', l.on === false ? 'caiu' : ''].filter(Boolean).join(' · '), (l.on === false ? 'off' : '') + (u === eu.uid ? ' eu' : ''), fita(u) + ((u === eu.uid || ON.host) && !s.rapida ? `<button class="mini mo-lapis" onclick="trocarNome('${esc(u)}')" title="Trocar nome">✏️<span> Trocar nome</span></button>` : '')));
   if (s.rapida) {
     const total = 1 + (s.esperam || 0);
     abrir(`<div id="lobby"><h3>⚡ Partida rápida</h3><p class="sub"><span class="mo-gira">⚔️</span> Preparando a mesa… ${on} de ${total}</p>
@@ -623,7 +625,7 @@ const Chat = (() => {
     const m = sn.val(); if (!m || !m.txt) return;
     const minha = eu && m.uid === eu.uid, txt = filtrar(String(m.txt).slice(0, 120)), so = /^\p{Extended_Pictographic}+$/u.test(txt);
     const l = $('mChatL'), d = document.createElement('div');
-    d.className = minha ? 'eu' : ''; d.innerHTML = `<b>${esc(m.nome || '?')}:</b> <span class="${so ? 'big' : ''}">${ic(esc(txt))}</span>`;
+    d.className = minha ? 'eu' : ''; d.innerHTML = `<b><span class="${Apoio.cl({ uid: m.uid })}">${esc(m.nome || '?')}</span>${Apoio.selo({ uid: m.uid })}:</b> <span class="${so ? 'big' : ''}">${ic(esc(txt))}</span>`;
     l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = l.scrollHeight;
     if (minha || (m.t && m.t < inicio)) return;
     reacaoDoChat(m.uid, String(m.txt));

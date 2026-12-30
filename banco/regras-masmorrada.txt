@@ -1,5 +1,5 @@
 // Regras da Masmorrada no Realtime Database do projeto hexastra-9b819 (Realtime Database > Regras).
-// Dentro de "rules": troque a chave "masmorrada" antiga por tudo abaixo (e acrescente as 3 chaves novas).
+// Dentro de "rules": troque a chave "masmorrada" antiga por tudo abaixo (e acrescente as 4 chaves novas).
 // Cuidado com a vírgula entre as chaves vizinhas ao colar.
 "masmorrada": {
   "$sala": {
@@ -184,6 +184,94 @@
     },
     "$o": {
       ".validate": false
+    }
+  }
+},
+"masmorradaApoio": {
+  "config": {
+    ".read": true,
+    ".write": "auth != null && auth.uid === 'servidor-apoio'",
+    "vivo": {
+      ".validate": "newData.val() === now"
+    },
+    "$o": {
+      ".validate": false
+    }
+  },
+  "pedidos": {
+    ".read": "auth != null && auth.uid === 'servidor-apoio'",
+    "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      ".write": "(auth != null && auth.uid === 'servidor-apoio') || (auth != null && auth.uid === $uid && !root.child('banidos').child('contas').child(auth.uid).exists())",
+      ".validate": "newData.hasChildren(['cod', 'nome', 'centavos', 'email', 't'])",
+      "cod": {
+        ".validate": "newData.isString() && newData.val().matches(/^MSM[A-Z0-9]{5}$/)"
+      },
+      "nome": {
+        ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+      },
+      "centavos": {
+        ".validate": "newData.isNumber() && newData.val() >= 500 && newData.val() <= 50000 && newData.val() % 1 === 0"
+      },
+      "email": {
+        ".validate": "newData.val() === auth.token.email"
+      },
+      "t": {
+        ".validate": "newData.val() === now"
+      },
+      "$o": {
+        ".validate": false
+      }
+    }
+  },
+  "pix": {
+    "$uid": {
+      ".read": "(auth != null && auth.uid === 'servidor-apoio') || (auth != null && auth.uid === $uid)",
+      ".write": "(auth != null && auth.uid === 'servidor-apoio') || (auth != null && auth.uid === $uid && !newData.exists())"
+    }
+  },
+  "fila": {
+    ".read": "auth != null && auth.uid === 'servidor-apoio'",
+    ".write": "auth != null && auth.uid === 'servidor-apoio'"
+  },
+  "apoiadores": {
+    ".read": "auth != null",
+    "$uid": {
+      ".write": "(auth != null && auth.uid === 'servidor-apoio') || (auth != null && auth.uid === 'nKQp8Hh0AThsFzpDE86p32W2xUG2' && !newData.exists())",
+      ".validate": "newData.hasChildren(['nivel', 'nome', 'desde'])",
+      "nivel": {
+        ".validate": "newData.val() === 1 || newData.val() === 2"
+      },
+      "nome": {
+        ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+      },
+      "desde": {
+        ".validate": "newData.isNumber() && newData.val() <= now"
+      },
+      "$o": {
+        ".validate": false
+      }
+    }
+  },
+  "recibos": {
+    ".read": "auth != null && (auth.uid === 'servidor-apoio' || auth.uid === 'nKQp8Hh0AThsFzpDE86p32W2xUG2')",
+    "$uid": {
+      "$cod": {
+        ".write": "auth != null && auth.uid === 'servidor-apoio'",
+        ".validate": "newData.hasChildren(['centavos', 'nome', 't'])",
+        "centavos": {
+          ".validate": "newData.isNumber() && newData.val() >= 500 && newData.val() <= 50000 && newData.val() % 1 === 0"
+        },
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "$o": {
+          ".validate": false
+        }
+      }
     }
   }
 }
