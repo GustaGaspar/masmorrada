@@ -461,6 +461,16 @@ function duracao(ev, meu_) {
 // Duplas e Trio: os monstros estão com raiva do time que está na frente
 const naMira = i => !!E && !E.fim && i >= 0 && R.naFrente(E, i);
 const txtMira = () => 'Os monstros estão com raiva ' + deTime('desta dupla: com os dois na luta, o monstro ganha +50%.', 'deste trio: +50% com 2 na luta e +100% com os 3.');
+// Cesta Básica: quem ganha 2 tesouros se a vez dele começar com a mesa como está agora
+const naCesta = i => !!E && !E.fim && i >= 0 && R.temCesta(E, i);
+// a conta da Cesta: o peso de cada um (ou a média de cada time)
+function verCesta(i) {
+  const p = E && E.jog[i]; if (!p) return;
+  const n = v => v.toFixed(1).replace('.', ','), tm = duplas(), T = tm ? R.mediaTimes(E) : E.jog.map((_, j) => R.colocacao(E, j)), eu_ = i === meu(), seu = tm ? p.time : i;
+  const linhas = T.map((v, j) => [v, j]).sort((a, b) => b[0] - a[0]).map(([v, j]) => `<div class="placar ${tm ? 'tm' + j : ''} ${j === seu ? 'eu' : ''}"><span>${j === seu ? '🧺 ' : ''}${tm ? `${nomeTime(j)}: ${E.jog.filter(q => q.time === j).map(q => esc(q.nome)).join(' + ')}` : `${esc(E.jog[j].nome)} <small>nível ${E.jog[j].nivel}</small>`}</span><b>${n(v)}</b></div>`).join('');
+  abrir(`<h3>🧺 Cesta Básica</h3><p class="marcaTxt"><b>${naCesta(i) ? `${eu_ ? 'Você ganha' : esc(p.nome) + ' ganha'} 2 tesouros no começo do turno${eu_ ? '' : p.sexo === 'f' ? ' dela' : ' dele'}, se ainda estiver para trás.` : `${eu_ ? 'Você' : esc(p.nome)} não está mais na cesta.`}</b></p>${linhas}
+  <p class="sub">${tm ? `Média ${deTime('da dupla', 'do trio')}: precisa estar em último e <b>2 ou mais</b> atrás do primeiro. Ganha o mais fraco do time.` : 'Precisa estar em último e <b>3 ou mais</b> atrás do primeiro.'} Cada nível vale 1, e cada 5 de força dos itens vale mais 1.</p><div class="op"><button onclick="fechar()">Fechar</button></div>`);
+}
 // efeitos presos ao jogador: tocar mostra a carta que causou
 const MARCAS = {
   galinha: ['🐓', () => '−1', 'Tem uma galinha na cabeça: −1 de força em todas as lutas.', 'até morrer'],
@@ -471,6 +481,7 @@ const MARCAS = {
 function marcasHTML(p) {
   const i = E ? E.jog.indexOf(p) : -1, m = (k, rot, tit, cls) => `<button class="chip ${cls}" title="${tit} Toque para ver a carta." onclick="event.stopPropagation();verMarca(${i},'${k}')">${rot}</button>`;
   return Object.entries(MARCAS).map(([k, x]) => p[k] ? m(k, `${x[0]} ${x[1](p)}`, x[2], x[4] || 'mal') : '').join('') +
+    (naCesta(i) ? `<button class="chip bom cesta" title="Cesta Básica: está bem atrás e ganha 2 tesouros no começo do turno. Toque para ver a conta." onclick="event.stopPropagation();verCesta(${i})">🧺 <s>+2 tesouros</s></button>` : '') +
     (naMira(i) ? `<button class="chip mira" title="${txtMira()}" onclick="event.stopPropagation();verModo()">👹 <s>na mira</s></button>` : '') +
     (E && !E.fim && i >= 0 && R.quaseVence(E, i) ? `<span class="chip quase" title="Falta 1 nível para ${duplas() ? deTime('a dupla ', 'o trio ') : ''}vencer">⚠️ <s>quase vence</s></span>` : '');
 }
@@ -1770,7 +1781,7 @@ function verJogador(i) {
   <div class="grade">${[...p.classes, ...p.racas, ...(p.super ? [p.super] : []), ...(p.mestico ? [p.mestico] : [])].map(k => cartaHTML(k, 'clic', amp(k))).join('')}
     ${p.equip.map(k => `<div class="itemSlot">${cartaHTML(k, 'clic' + (R.reqOk(p, k) ? '' : ' inativo'), amp(k))}<small>${slotDe(k)}${R.reqOk(p, k) ? '' : ' · não conta'}</small></div>`).join('')}
     ${!p.classes.length && !p.racas.length && !p.super && !p.mestico && !p.equip.length ? '<p class="tag">Nada na mesa.</p>' : ''}</div>
-  ${Object.keys(MARCAS).some(k => p[k]) ? `<p class="efeitosJ"><b>Efeitos:</b> ${marcasHTML(p)}</p>` : ''}
+  ${naCesta(i) || Object.keys(MARCAS).some(k => p[k]) ? `<p class="efeitosJ"><b>Efeitos:</b> ${marcasHTML(p)}</p>` : ''}
   ${i !== meu() && meu() >= 0 && !E.fim && p.equip.length ? `<p class="sub">Toque num item para ${R.temCl(E.jog[meu()], 'ladino') && !R.aliados(E, meu(), i) ? 'ler, <b>roubar</b> ou trocar' : 'ler ou trocar'}.</p>` : ''}
   <div class="op">${i !== meu() && meu() >= 0 && !E.fim ? `<button class="pri" ${E.combate ? 'disabled title="Não dá para trocar durante uma luta"' : ''} onclick="novaTroca(${i})">${R.aliados(E, meu(), i) ? '🎁 Dar ou trocar itens' : '🔄 Propor troca'}</button>` : ''}<button onclick="fechar()">Fechar</button></div>`);
 }
@@ -2055,7 +2066,7 @@ function mostrarRegras(voltar) {
   <li>Se não apareceu monstro: jogue um monstro da mão para <b>procurar encrenca</b>, ou <b>saqueie a sala</b> (pega 1 porta escondida).</li>
   <li><b>Troca</b>: a qualquer hora, até no meio da luta (menos para quem está fugindo), toque num jogador e proponha trocar (uma ou várias cartas de cada lado) ou dar de presente. Entra qualquer carta da mão (até as de subir nível) e os itens equipados; quem recebe vê as cartas antes de aceitar.</li>
   <li><b>Caridade</b>: no fim do turno, se tiver mais de 5 cartas (6 para Anão, e mais 2 na Churrascada Gaúcha), doe o excesso para quem está <b>pior na partida</b> e ainda tem espaço na mão. No seu turno também dá para doar antes disso, mas não dá para jogar carta fora à toa: carta só vai para o descarte quando você usa.</li></ol>
-  <h4>Ficou para trás?</h4><p>Quem está mal ganha uma força (menos no Todos Juntos):</p><ul><li>🧺 <b>Cesta Básica</b>: quem está em último, bem longe do primeiro, ganha <b>2 tesouros</b> no começo do turno. O que mais conta é o <b>nível</b>: cada 5 de força dos itens vale como 1 nível. A diferença precisa ser de 3 níveis ou mais. Nas <b>Duplas</b> e no <b>Trio</b>, vale o time: se o seu está em último, 2 níveis ou mais por pessoa atrás do primeiro, quem ganha é o mais fraco dele.</li>
+  <h4>Ficou para trás?</h4><p>Quem está mal ganha uma força (menos no Todos Juntos):</p><ul><li>🧺 <b>Cesta Básica</b>: quem está em último, bem longe do primeiro, ganha <b>2 tesouros</b> no começo do turno. O 🧺 no jogador mostra quem vai ganhar; toque nele para ver a conta. O que mais conta é o <b>nível</b>: cada 5 de força dos itens vale como 1 nível. A diferença precisa ser de 3 níveis ou mais. Nas <b>Duplas</b> e no <b>Trio</b>, vale o time: se o seu está em último, 2 níveis ou mais por pessoa atrás do primeiro, quem ganha é o mais fraco dele.</li>
   <li>😡 <b>Sangue nos Olhos</b>: cada luta sua que termina em fuga, escapando ou não, dá <b>+2 de força</b> na sua próxima luta, até +6. Vencer zera.</li></ul>
   <p><b>Online:</b> quem perde a conexão tem <b>1 minuto</b> para voltar antes de um bot assumir. Quem fica 1 minuto e meio parado quando é a vez de agir também ganha um bot jogando no lugar, até a pessoa voltar e mexer no jogo. Se fechar a página, é só abrir de novo: você volta direto para a mesa.</p>
   <p><b>A qualquer hora</b>, na sua vez ou não, e até no meio da luta: <b>vender itens</b> (1000 de ouro = 1 nível), assumir ou largar classe e raça, trocar cartas e usar cartas de nível. Quem já está <b>fugindo</b> não pode mais. Só <b>vestir ou tirar item</b> precisa ser fora da sua luta.</p>
