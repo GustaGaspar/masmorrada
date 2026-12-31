@@ -7,8 +7,8 @@
 <title>Cartas · Masmorrada</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Skranji:wght@400;700&display=swap">
-<link rel="stylesheet" href="../estilo.css?v=22">
-<link rel="stylesheet" href="../pintado.css?v=26">
+<link rel="stylesheet" href="../estilo.css?v=26">
+<link rel="stylesheet" href="../pintado.css?v=39">
 <style>
 @property --e{syntax:'<length>';inherits:false;initial-value:0px}
 @property --d{syntax:'<length>';inherits:false;initial-value:0px}
@@ -33,6 +33,7 @@ a.jogar{text-decoration:none;padding:7px 16px;white-space:nowrap;font-size:17px}
 #volta{display:none}
 #lista{display:flex;flex-direction:column;transition:opacity .2s}#lista.troca{opacity:0;transition-duration:.12s}
 button.filtro{flex:none;font-size:16px;line-height:1.1;padding:7px 13px}
+.filtro.bar{border-color:#ffcf5a}.filtro.tesouro{margin-right:14px}.filtro .ico{vertical-align:-.2em}
 .filtro b{font-weight:400;color:#e2bd78;margin-left:6px}
 button.filtro[aria-pressed=true]{background:linear-gradient(180deg,#ffe07a,#f0a92e 55%,#c9761a);color:#3a1d02;text-shadow:0 1px 0 rgba(255,240,180,.6)}
 .filtro[aria-pressed=true] b{color:#6a3a06}
@@ -41,7 +42,7 @@ section{margin-top:30px}
 h2{margin:0;font-size:30px;line-height:1.2;color:#ffe3a0;-webkit-text-stroke:4px var(--nan);paint-order:stroke fill}
 h2 em{font-style:normal}
 h2 span{font:700 16px/1 var(--txtf);color:#d9c094;margin-left:10px;-webkit-text-stroke:0}
-.nota{margin:2px 0 16px;color:#e4cfa6;font-size:17px;max-width:70ch}
+.dicaG{margin:2px 0 16px;color:#e4cfa6;font-size:17px;max-width:70ch}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px;margin:0;justify-content:stretch}
 .cel{container-type:inline-size;min-width:0}
 .cel .carta{--w:100cqw;width:100%;cursor:zoom-in;transition:transform .18s,filter .18s}
@@ -96,7 +97,7 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
     <a class="jogar botao" href="../" id="jogar">⚔️ Jogar</a>
   </div>
   <div class="fileiras">
-    <nav id="filtros" aria-label="Tipos de carta"></nav>
+    <nav id="filtros" aria-label="Baralho e tipos de carta"></nav>
     <nav id="para" aria-label="Cartas para cada classe, raça e gênero"></nav>
   </div>
 </header>
@@ -121,9 +122,9 @@ dialog[open]::backdrop{animation:someC .22s ease-out}
 <script src="../pinturas.js?v=17"></script>
 <script src="../pintui.js?v=3"></script>
 <script src="../cena.js?v=14"></script>
-<script src="../sabor.js?v=12"></script>
+<script src="../sabor.js?v=13"></script>
 <script>window.SEM_MUSICA = true;</script>
-<script src="../sons.js?v=13"></script>
+<script src="../sons.js?v=14"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -133,6 +134,8 @@ const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowe
 // a lista vem do próprio baralho do jogo: mudou no jogo, mudou aqui
 const B = R.baralhos(), juntas = new Map();
 for (const c of [...B.portas, ...B.tes]) { const k = c.tipo + '|' + c.nome, g = juntas.get(k); if (g) g.qt++; else juntas.set(k, Object.assign({ qt: 1 }, c)); }
+const NO_BAR = new Map([...B.portas.map(c => [c.tipo + '|' + c.nome, 'porta']), ...B.tes.map(c => [c.tipo + '|' + c.nome, 'tesouro'])]);
+juntas.forEach((c, k) => { c.bar = NO_BAR.get(k); });
 const CARTAS = [...juntas.values()], N_BARALHO = CARTAS.length;
 // cartas que só existem no modo Todos Juntos
 for (const x of R.CHEFES) CARTAS.push({ qt: 1, tipo: 'monstro', chefe: true, nome: x[0], nivel: x[1], e: x[2], esp: x[4], arte: x[5], txt: 'Se a turma recuar, perde 2 vidas e ele volta depois de uma volta da mesa.' });
@@ -179,7 +182,7 @@ function cartaHTML(c, i, cls = '') {
 const lista = $('lista');
 lista.innerHTML = GRUPOS.map(([g, titulo, dica]) => {
   const cs = CARTAS.filter(c => grupoDe(c) === g); if (ordem[g]) cs.sort(ordem[g]);
-  return `<section data-g="${g}"><h2><em>${titulo}</em><span>${cs.length} ${cs.length > 1 ? 'cartas' : 'carta'}</span></h2><p class="nota">${dica}</p><div class="grade">${cs.map(c => `<div class="cel">${cartaHTML(c, CARTAS.indexOf(c))}</div>`).join('')}</div></section>`;
+  return `<section data-g="${g}"><h2><em>${titulo}</em><span>${cs.length} ${cs.length > 1 ? 'cartas' : 'carta'}</span></h2><p class="dicaG">${dica}</p><div class="grade">${cs.map(c => `<div class="cel">${cartaHTML(c, CARTAS.indexOf(c))}</div>`).join('')}</div></section>`;
 }).join('');
 $('resumo').textContent = `${N_BARALHO} cartas diferentes · ${B.portas.length + B.tes.length} no baralho (${B.portas.length} de porta, ${B.tes.length} de tesouro)`;
 
@@ -202,28 +205,41 @@ const olho = new IntersectionObserver(es => {
 lista.querySelectorAll('.cimg').forEach(el => olho.observe(el));
 
 // filtros por tipo e busca
-let tipoSel = '';
-const chips = [['', 'Todas', CARTAS.length], ['br', 'Brasil', CARTAS.filter(c => Sabor.estado(c.nome)).length], ...GRUPOS.map(([g, t]) => [g, t, CARTAS.filter(c => grupoDe(c) === g).length])];
-$('filtros').innerHTML = chips.map(([g, t, n]) => `<button type="button" class="filtro" data-g="${g}" aria-pressed="${g === '' ? 'true' : 'false'}">${t}<b>${n}</b></button>`).join('');
+let tipoSel = '', barSel = ''; // barSel: '', 'porta' ou 'tesouro', combina com os outros filtros
+const chips = [['', 'Todas', CARTAS.length], ['b:porta', '🚪 Porta', 0], ['b:tesouro', '💰 Tesouro', 0], ['br', 'Brasil', CARTAS.filter(c => Sabor.estado(c.nome)).length], ...GRUPOS.map(([g, t]) => [g, t, CARTAS.filter(c => grupoDe(c) === g).length])];
+$('filtros').innerHTML = chips.map(([g, t, n]) => `<button type="button" class="filtro ${/^b:/.test(g) ? 'bar ' + g.slice(2) : ''}" data-g="${g}" aria-pressed="${g === '' ? 'true' : 'false'}"><span>${/^b:/.test(g) ? ic(t) : t}</span><b>${n}</b></button>`).join('');
 // cartas para cada classe, raça ou gênero: a carta dele, os itens que só ele usa e os monstros que mudam contra ele
 const PARA = [...Object.entries(R.CLASSES).map(([k, x]) => ['classe', k, x[0], x[1]]), ...Object.entries(R.RACAS).map(([k, x]) => ['raca', k, x[0], x[1]]), ['sexo', 'm', 'Herói', '♂️'], ['sexo', 'f', 'Heroína', '♀️']];
 const serve = (c, [t, k]) => !!(c.req && c.req[t] === k) || (c.tipo === 'classe' && t === 'classe' && c.cl === k) || (c.tipo === 'raca' && t === 'raca' && c.ra === k) || (c.ef === 'milagre' && k === 'clerigo') || (c.tipo === 'monstro' && !c.chefe && [].concat((c.regra || c).contra || []).some(x => x[t] === k));
 $('para').innerHTML = '<span>Cartas para:</span>' + PARA.map((x, i) => `<button type="button" class="filtro" data-g="p${i}" aria-pressed="false">${x[2]}<b>${CARTAS.filter(c => serve(c, x)).length}</b></button>`).join('');
+// o que cada filtro mostra, sem contar o baralho
+const passa = (c, g) => !g || (g === 'br' ? !!Sabor.estado(c.nome) : /^p\d/.test(g) ? serve(c, PARA[+g.slice(1)]) : grupoDe(c) === g);
+const doBar = (c, b) => !b || c.bar === b;
+// números de cada botão; some quem não tem carta no baralho escolhido
+function botoes() {
+  document.querySelectorAll('.filtro').forEach(k => {
+    const g = k.dataset.g, b = g.startsWith('b:') && g.slice(2), n = CARTAS.filter(c => b ? doBar(c, b) : !g || doBar(c, barSel) && passa(c, g)).length;
+    k.querySelector('b').textContent = n; k.hidden = !n;
+    k.setAttribute('aria-pressed', b ? b === barSel : g ? g === tipoSel : !tipoSel && !barSel);
+  });
+  const nome = g => document.querySelector(`.filtro[data-g="${g}"]`).firstChild.textContent.trim();
+  $('volta').querySelector('b').textContent = [barSel && nome('b:' + barSel), tipoSel && nome(tipoSel)].filter(Boolean).join(' · ') || 'Todas';
+}
 const ORDEM_PARA = { classe: 0, raca: 0, item: 1, especial: 2, monstro: 3 };
 function filtrar() {
   const q = semAcento($('q').value.trim()), pa = /^p\d/.test(tipoSel) && PARA[+tipoSel.slice(1)]; let total = 0;
   lista.querySelectorAll('section').forEach(sec => {
     let n = 0;
     if (!tipoSel || tipoSel === 'br' || pa || sec.dataset.g === tipoSel) sec.querySelectorAll('.carta').forEach(b => {
-      const c = CARTAS[+b.dataset.i], ok = (tipoSel !== 'br' || Sabor.estado(c.nome)) && (!pa || serve(c, pa)) && (!q || semAcento(Sabor.estado(c.nome) + ' ' + c.nome + ' ' + (c.txt || '') + ' ' + (c.esp || '')).includes(q));
+      const c = CARTAS[+b.dataset.i], ok = doBar(c, barSel) && passa(c, tipoSel) && (!q || semAcento(Sabor.estado(c.nome) + ' ' + c.nome + ' ' + (c.txt || '') + ' ' + (c.esp || '')).includes(q));
       b.parentNode.hidden = !ok; if (ok) n++;
     });
     sec.hidden = !n; total += n;
     const [g, titulo, dica] = GRUPOS.find(x => x[0] === sec.dataset.g), nome = pa && pa[2];
     sec.style.order = pa ? ORDEM_PARA[g] : '';
     sec.querySelector('h2 em').textContent = pa && g === 'item' ? `Itens só para ${nome}` : pa && g === 'monstro' ? `Monstros que mudam contra ${nome}` : titulo;
-    sec.querySelector('h2 span').textContent = `${n} ${n > 1 ? 'cartas' : 'carta'}`;
-    sec.querySelector('.nota').textContent = pa && g === 'item' ? 'Só conta a força para quem cumpre o requisito (ou com o Jeitinho preso no item).' : pa && g === 'monstro' ? 'Ficam mais fortes ou mais fracos quando ele está na luta.' : dica;
+    sec.querySelector('h2 span').textContent = `${n} ${n > 1 ? 'cartas' : 'carta'}${g === 'juntos' ? '' : g === 'item' || g === 'uso' || g === 'nivel' ? ' · baralho de tesouro' : ' · baralho de porta'}`;
+    sec.querySelector(".dicaG").textContent = pa && g === 'item' ? 'Só conta a força para quem cumpre o requisito (ou com o Jeitinho preso no item).' : pa && g === 'monstro' ? 'Ficam mais fortes ou mais fracos quando ele está na luta.' : dica;
   });
   $('vazio').hidden = total > 0;
 }
@@ -248,9 +264,10 @@ for (const nav of navs) {
   new ResizeObserver(() => bordas(nav)).observe(nav);
   nav.addEventListener('click', e => {
     const b = e.target.closest('.filtro'); if (!b) return;
-    tipoSel = b.dataset.g;
-    document.querySelectorAll('.filtro').forEach(k => k.setAttribute('aria-pressed', k === b ? 'true' : 'false'));
-    $('volta').querySelector('b').textContent = b.firstChild.textContent;
+    const g = b.dataset.g;
+    if (g.startsWith('b:')) { barSel = barSel === g.slice(2) ? '' : g.slice(2); if (!CARTAS.some(c => doBar(c, barSel) && passa(c, tipoSel))) tipoSel = ''; }
+    else { if (!g) barSel = ''; tipoSel = g; }
+    botoes(); navs.forEach(bordas);
     // traz para dentro o filtro cortado, com folga para o vizinho aparecer
     const n = nav.getBoundingClientRect(), r = b.getBoundingClientRect(), folga = 64;
     if (r.left < n.left + folga) nav.scrollBy({ left: r.left - n.left - folga });
@@ -258,6 +275,7 @@ for (const nav of navs) {
     trocar(() => 0);
   });
 }
+botoes(); filtrar();
 document.fonts.ready.then(() => navs.forEach(bordas));
 $('q').addEventListener('input', () => trocar(() => lista.offsetTop - (document.querySelector('header').offsetHeight || document.querySelector('.topo').offsetHeight)));
 // no celular deitado, o atalho aparece quando os filtros saem da tela
