@@ -317,7 +317,7 @@ function telaConquistas() {
   abrir(`<h3>🏅 Conquistas</h3><p class="sub">Complete as 5 e libere a <b>Aura de Platina</b>. É só enfeite, não dá vantagem.</p>
   <div class="feitos">${CONQ.slice(0, 5).map(c => { const [, e, t, d, , n] = c, q = Math.min(n, feito(T, c)); return `<div class="feito ${q >= n ? 'ok' : ''}"><i>${q >= n ? '✔' : e}</i><b>${t}</b><small>${d}</small><span class="fBar"><span style="width:${q / n * 100}%"></span></span><small>${q} de ${n}</small></div>`; }).join('')}</div>
   <h4 class="conqT">Sua aura</h4><div class="conqs">${op('', true, 'Sem aura', '')}${op('platina', falta <= 0, '👑 Platina', falta <= 0 ? 'Todas as conquistas!' : falta > 1 ? `Faltam ${falta} conquistas` : 'Falta 1 conquista')}${nv || Apoio.botao('', '').indexOf(' hidden ') < 0 ? Object.entries(Apoio.AURAS).map(([v, a]) => op(v, nv >= a[2], a[1], nv >= a[2] ? 'Obrigado pelo apoio!' : `Doando a partir de R$ ${a[2]}`)).join('') : ''}</div>
-  <div class="op">${nv >= Apoio.MAX ? '' : Apoio.botao('', '❤️ Apoiar o jogo')}<button onclick="telaInicio()">Voltar</button></div>`);
+  <div class="op">${nv >= Apoio.MAX ? '' : Apoio.botao('', '❤️ Apoiar o jogo')}<button onclick="voltarTela()">Voltar</button></div>`);
   $('caixa').classList.add('larga');
 }
 function usarAura(v) { GUARDAR('aura', v); telaConquistas(); }

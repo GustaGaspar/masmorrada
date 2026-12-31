@@ -45,7 +45,7 @@ const qrSVG = t => { const M = qr(t), n = M.length; return `<svg viewBox="0 0 ${
 let antesNv = 0, total = 0, valor = 30, px = null, ouvePx = null, carregou = false, pedindo = '', relogio = 0;
 const eu_ = () => ({ nome: localStorage.getItem('masmorrada.nome') || 'Você', sexo: localStorage.getItem('masmorrada.sexo') || 'm' });
 const pinta = h => { clearInterval(relogio); abrir(`<div id="telaAp">${h}</div>`); $('caixa').classList.add('larga'); };
-const VOLTAR = '<button onclick="telaInicio()">← Voltar</button>', dono = () => !!eu && eu.uid === Apoio.DONO;
+const VOLTAR = '<button onclick="voltarTela()">← Voltar</button>', dono = () => !!eu && eu.uid === Apoio.DONO;
 const aberto = () => !!(Apoio.conf && agoraServ() - Apoio.conf.vivo < 15 * 60e3); // o servidor dá sinal a cada 4 min
 async function tela() {
   if (!carregou) {

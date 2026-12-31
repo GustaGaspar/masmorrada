@@ -52,3 +52,10 @@
 @media (max-width:700px){.feitos{grid-template-columns:1fr;gap:6px}.feito{display:grid;grid-template-columns:34px 1fr auto;column-gap:10px;text-align:left;padding:7px 10px}.feito i{grid-row:1/4}.feito b,.feito>small:nth-of-type(1){grid-column:2}.feito small:last-child{grid-column:3;grid-row:1}.fBar{grid-column:2/4}}
 
 .cel .meuB>.molAp{inset:0 -2px 2px 3px}
+/* pergunta no fim da partida */
+.opin{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12px auto 16px;padding:16px 14px;max-width:560px;border-radius:14px;background:radial-gradient(circle at 50% 0,rgba(255,205,90,.38),rgba(120,60,15,.5));border:3px solid #ffcf5a;box-shadow:0 0 22px rgba(255,195,70,.5);text-align:center;animation:opVem .5s,opLuz 1.6s ease-in-out .5s 3}
+.opin b{font:400 28px/1.1 var(--tit);color:#ffe28a;text-shadow:0 2px 0 #3a1d02}.opin small{font-size:16px;line-height:1.35;color:#fff0d2}.opin div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.opin button{font-size:20px;padding:10px 20px}
+.opin.depois{padding:8px 14px;border-width:1px;box-shadow:none;background:rgba(240,185,60,.12)}.opin.depois b{font-size:19px}
+@keyframes opVem{from{opacity:0}}@keyframes opLuz{50%{box-shadow:0 0 42px rgba(255,205,90,.95)}}
+@media (max-width:700px){.opin b{font-size:25px}.opin button{font-size:18px;padding:10px 14px}}
+@media (prefers-reduced-motion:reduce){.opin{animation:none}}

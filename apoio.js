@@ -97,6 +97,28 @@ addEventListener('load', () => setTimeout(() => {
 }, 1500));
 // a tela de apoio e o painel só carregam quando alguém abre
 let carga = null;
-const abrirTela = () => (carga = carga || carregar('apoiar.js?v=3')).then(() => Apoiar.tela(), () => { carga = null; aviso('Sem internet para abrir o apoio.'); });
-G.Apoio = { AURAS, BRINDES, MAX, DONO, moldura, dado, novos, fitas, niv, nivel, meuNivel, fundo, cl, selo, por, logo, olhar, conta, botao, lerCfg, guarda, abrir: abrirTela, get conf() { return conf; } };
+const abrirTela = () => (carga = carga || carregar('apoiar.js?v=4')).then(() => Apoiar.tela(), () => { carga = null; aviso('Sem internet para abrir o apoio.'); });
+// de vez em quando, no fim da partida, pergunta se a pessoa está gostando
+const DIA = 864e5; let ask = '';
+function contaPartida() {
+  ask = ''; if (Aula.on) return;
+  let o = {}; try { o = JSON.parse(localStorage.getItem('masmorrada.opiniao')) || {}; } catch (e) { }
+  if (Date.now() - (o.t || 0) < 12e4) return; // recarregou a mesma partida
+  o.n = (o.n || 0) + 1; o.t = Date.now();
+  if (aberto() && !meuNivel() && o.n >= (o.prox || 2) && Date.now() >= (o.dia || 0)) { ask = 'gosta'; o.prox = o.n + 5; o.dia = Date.now() + 3 * DIA; }
+  guarda('opiniao', JSON.stringify(o));
+}
+function responde(r) {
+  ask = r; const o = JSON.parse(localStorage.getItem('masmorrada.opiniao') || '{}');
+  if (r !== 'sim') { o.prox = o.n + 15; o.dia = Date.now() + 14 * DIA; guarda('opiniao', JSON.stringify(o)); }
+  const e = $('opin'); if (e) e.outerHTML = ic(opiniao());
+}
+const PEDE = {
+  sim: ['Que bom!', 'O jogo é de graça. Se quiser, ajude com qualquer valor a partir de R$ 1 e ganhe brindes.'],
+  nao: ['Valeu pela sinceridade!', 'O jogo ainda está melhorando. Se quiser ajudar nisso, doe qualquer valor a partir de R$ 1 e ganhe brindes.'],
+};
+const opiniao = () => !ask ? '' : `<div id="opin" class="opin ${ask}">${ask === 'gosta' ? '<b>Está gostando do jogo?</b><div><button onclick="Apoio.responde(\'sim\')">👍 Estou</button><button onclick="Apoio.responde(\'nao\')">👎 Ainda não</button></div>'
+  : PEDE[ask] ? `<b>${PEDE[ask][0]}</b><small>${PEDE[ask][1]}</small><div><button class="pri" onclick="Apoio.abrir()">❤️ Ajudar doando</button><button onclick="Apoio.responde('depois')">Agora não</button></div>`
+  : '<b>Sem problema. Bom jogo!</b>'}</div>`;
+G.Apoio = { contaPartida, responde, opiniao, AURAS, BRINDES, MAX, DONO, moldura, dado, novos, fitas, niv, nivel, meuNivel, fundo, cl, selo, por, logo, olhar, conta, botao, lerCfg, guarda, abrir: abrirTela, get conf() { return conf; } };
 })(window);
