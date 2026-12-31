@@ -460,9 +460,9 @@ function forcaFixa(E, j) {
 }
 // colocação: o que vale é o nível; cada 5 de força além dele conta como 1 nível (quanto menor, pior)
 const colocacao = (E, j) => (4 * E.jog[j].nivel + forcaFixa(E, j)) / 5;
-// Cesta Básica (menos no Todos Juntos): o pior colocado, se estiver longe do primeiro, ganha tesouros no começo do turno
+// Cesta Básica (menos no Todos Juntos): o pior colocado, se estiver longe do primeiro, ganha 1 tesouro no começo do turno
 // Duplas e Trio: compara a média dos times, e só o mais fraco do time em último ganha
-const CESTA = 2, CESTA_LONGE = 3, CESTA_LONGE_TIME = 2;
+const CESTA = 1, CESTA_LONGE = 2, CESTA_LONGE_TIME = 2;
 const mediaTimes = E => Array.from({ length: E.jog.length / E.tam }, (_, t) => soma(E.jog.map((p, i) => p.time === t ? colocacao(E, i) : 0), x => x) / E.tam);
 // time na mira dos monstros: o de maior média, sozinho na frente (null = ninguém)
 function miraTime(E) {
@@ -476,7 +476,7 @@ function temCesta(E, j) {
     const T = mediaTimes(E), v0 = T[E.jog[j].time];
     return v0 < Math.min(...T) + 1e-9 && Math.max(...T) - v0 >= CESTA_LONGE_TIME - 1e-9 && !L.some((v, i) => aliados(E, i, j) && v < L[j]);
   }
-  return L[j] === Math.min(...L) && Math.max(...L) - L[j] >= CESTA_LONGE;
+  return L[j] === Math.min(...L) && Math.max(...L) - L[j] >= CESTA_LONGE - 1e-9;
 }
 // Sangue nos Olhos (menos no Todos Juntos): cada luta sua que acaba em fuga dá +2 na próxima, até +6; vencer zera
 const RAIVA = 2, RAIVA_MAX = 6;

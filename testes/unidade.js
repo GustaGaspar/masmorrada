@@ -272,11 +272,11 @@ for (const [n, op] of [[3, { meta: 8 }], [4, { modo: 'duplas', alvo: 14 }], [6, 
   while (b.mao.length < 6) b.mao.push(E.portas.pop());
   ok(R.aplicar(E, { t: 'dar', j: 0, id: a.mao[0].id }, 0) !== '' && a.mao.length === 3, 'sem espaço em ninguém, a carta fica');
 }
-// Cesta Básica: 2 tesouros para o último que está longe, menos no Todos Juntos
+// Cesta Básica: 1 tesouro para o último que está longe, menos no Todos Juntos
 {
   const vira = (niv, op, n = 3) => { const E = R.novoEstado(Array.from({ length: n }, (_, i) => ({ nome: 'J' + i })), op); E.jog.forEach((p, i) => { p.nivel = niv[i]; p.mao = p.mao.slice(0, 3); }); E.vez = 0; E.fase = 'depois'; R.aplicar(E, { t: 'fimTurno', j: 0 }, 0); return E.jog[1].mao.length; };
-  ok(vira([4, 1, 4]) === 5, 'último longe ganha 2'); ok(vira([3, 1, 3]) === 3, 'perto do líder não ganha'); ok(vira([4, 4, 1]) === 3, 'quem não é o último não ganha');
-  ok(vira([4, 1, 4], { modo: 'coop' }) === 3 && vira([6, 1, 6, 1], { modo: 'duplas' }, 4) === 5, 'Todos Juntos não tem cesta; Duplas tem');
+  ok(vira([4, 1, 4]) === 4 && vira([3, 1, 3]) === 4, 'último 2 ou mais atrás ganha 1'); ok(vira([2, 1, 2]) === 3, 'perto do líder não ganha'); ok(vira([4, 4, 1]) === 3, 'quem não é o último não ganha');
+  ok(vira([4, 1, 4], { modo: 'coop' }) === 3 && vira([6, 1, 6, 1], { modo: 'duplas' }, 4) === 4, 'Todos Juntos não tem cesta; Duplas tem');
 }
 // Sangue nos Olhos: +2 por fuga (escapando ou não), até +6; vencer zera
 {
