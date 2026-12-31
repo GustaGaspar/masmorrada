@@ -443,3 +443,5 @@ html{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust
 .cel .meuH .s-mon{grid-column:4;grid-row:2}.cel .meuH .s-cap{grid-column:2;grid-row:3}
 .cel .meuH .extras,.cel .meuH .extras:has(.slot:nth-child(2)){grid-column:3/5;grid-row:3;flex-wrap:nowrap;justify-content:flex-start}
 .cel .meuH .extras:has(.slot:nth-child(3)){grid-column:1/-1;grid-row:4;flex-wrap:wrap;justify-content:center}
+.cel .meuH .boneco .rotEq{display:block;grid-column:1;grid-row:1;position:static;align-self:start;margin-top:26px;max-width:124px;font-size:12px;line-height:18px;pointer-events:none}
+.cel .meuH .livreE>span{font-size:11px!important}

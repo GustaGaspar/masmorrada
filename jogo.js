@@ -96,7 +96,7 @@ const ICO_SLOT = { cabeca: '🪖 Cabeça', armadura: '🦺 Armadura', pes: '👢
 function curto(c) {
   if (c.tipo === 'item') {
     const so = (c.txt.match(/Só [^·]+/) || [''])[0].trim();
-    return [c.slot === 'mao' ? (c.maos === 2 ? '🙌 2 mãos' : '✋ 1 mão') : ICO_SLOT[c.slot] || '🎒 Extra', c.grande ? 'Grande' : '', so ? `<b>${esc(so)}</b>` : ''].filter(Boolean).join(' · ');
+    return [c.slot === 'mao' ? (c.maos === 2 ? '🙌 2 mãos' : '✋ 1 mão') : ICO_SLOT[c.slot] || '🎒 Acessório', c.grande ? 'Grande' : '', so ? `<b>${esc(so)}</b>` : ''].filter(Boolean).join(' · ');
   }
   if (c.tipo === 'monstro') return c.esp ? `<b>${esc(c.esp)}</b>` : `💥 ${esc(c.txt)}`;
   return esc(c.txt || '');
@@ -1022,13 +1022,13 @@ function htmlBoneco(p) {
   // item com Jeitinho não ocupa lugar: vai para os extras
   const eq = p.equip.filter(k => !k.jeitinho), ach = s => eq.find(k => k.slot === s), maos = eq.filter(k => k.slot === 'mao'), ext = extrasDe(p);
   const m1 = maos[0], duas = m1 && m1.maos === 2, m2 = duas ? null : maos[1];
-  // no PC cabem 2: com mais que isso, o segundo lugar vira uma pilha com +N
-  const pil = !Movel.on && ext.length > 2 ? ext.splice(1) : [];
+  // sobra sempre um lugar vazio: no PC, com 2 ou mais, os acessórios viram uma pilha
+  const pil = !Movel.on && ext.length > 1 ? ext.splice(0) : [], gr = eq.filter(k => k.grande).length, anao = R.temRa(p, 'anao');
   const exc = k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'), `onclick="menuEquip('${k.id}')"`);
   return `<div class="boneco">${Apoio.moldura(p)}<div class="palcoH" onclick="${Movel.on ? 'verSkin' : 'verJogador'}(${E.jog.indexOf(p)})" title="Ver seu personagem">${figHTML(p, E.jog.indexOf(p))}<span class="lupaH">🔍</span></div>${slot('s-cab', 'cabeça', ach('cabeca'))}${slot('s-m1', 'mão', m1)}${slot('s-arm', 'armadura', ach('armadura'))}
     ${duas ? '<div class="slot s-m2 duas"><span>duas mãos</span></div>' : slot('s-m2', 'mão', m2)}${slot('s-pes', 'pés', ach('pes'))}${slot('s-mon', 'montaria', ach('montaria'))}${slot('s-cap', 'capanga', ach('capanga'))}
-    <div class="extras">${ext.map(k => `<div class="slot cheio">${exc(k)}</div>`).join('') || '<div class="slot"><span>acessório</span></div>'}${pil.length ? `<div class="slot cheio pilhaE n${Math.min(3, pil.length)}" onclick="telaExtras()" title="Ver todos os acessórios">${pil.slice(-3).map(k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'))).join('')}<b class="maisE">+${pil.length}</b></div>` : ''}</div>
-    <small class="rotEq">equipado</small></div>`;
+    <div class="extras">${ext.map(k => `<div class="slot cheio">${exc(k)}</div>`).join('')}${pil.length ? `<div class="slot cheio pilhaE n${Math.min(3, pil.length)}" onclick="telaExtras()" title="Ver todos os acessórios">${pil.slice(-3).map(k => cartaHTML(k, 'mini clic ' + (R.reqOk(p, k) ? '' : 'inativo'))).join('')}<b class="maisE">×${pil.length}</b></div>` : ''}<div class="slot livreE"><span>acessórios<i>sem limite</i></span></div></div>
+    <small class="rotEq ${gr && !anao ? 'cheia' : ''}" title="${anao ? 'Anão usa quantos itens grandes quiser' : 'Só 1 item grande por vez'}">Item grande <b>${anao ? gr + ' · sem limite' : gr + '/1'}</b></small></div>`;
 }
 // leque: posições calculadas pela largura da área
 // a mão fica sempre em ordem: por tipo e depois por nome
@@ -1760,7 +1760,7 @@ function verDescCarta(id, q) {
   abrir(cartaHTML(c, 'g') + `<div class="op"><button class="pri" onclick="verDescarte('${q}')">← Voltar ao descarte</button><button onclick="fechar()">Fechar</button></div>`);
 }
 const NOME_SLOT = { cabeca: 'cabeça', armadura: 'armadura', pes: 'pés', montaria: 'montaria', capanga: 'capanga' };
-function slotDe(k) { return k.slot === 'mao' ? (k.maos === 2 ? 'duas mãos' : 'uma mão') : NOME_SLOT[k.slot] || 'extra'; }
+function slotDe(k) { return k.slot === 'mao' ? (k.maos === 2 ? 'duas mãos' : 'uma mão') : NOME_SLOT[k.slot] || 'acessório'; }
 // carta grande, com volta para a ficha do jogador
 function verCartaJog(id, i) {
   const c = acharCarta(id); if (!c) return;
@@ -2112,7 +2112,7 @@ function mostrarRegras(voltar) {
   <p>Perdendo, você pode <b>vestir um item</b> da mão, <b>pedir ajuda</b> (os outros oferecem ajuda em troca de tesouros; você aceita, recusa ou faz contraoferta) ou <b>fugir</b>: role um dado para cada monstro, na ordem que quiser; 5 ou 6 escapa. Se um dado falhar, dá para usar uma carta de fuga (Pó de Fumaça, Dado Viciado…) ou deixar o seu capanga no lugar; sem isso, você sofre a <b>coisa ruim</b> dele. Quem ajudou corre depois de você.</p>
   <p>Se a luta mudar (força do monstro ou de alguém), as ofertas de ajuda feitas antes <b>expiram</b> e precisam ser refeitas.</p>
   <p>Qualquer um pode jogar poções a favor de qualquer lado, reforçar o monstro, soltar um Monstro Errante e amaldiçoar alguém a qualquer hora.</p>
-  <h4>Itens</h4><p>1 na cabeça, 1 armadura, 1 nos pés, até 2 mãos, 1 montaria, 1 capanga e só 1 item grande (Anão pode mais). Item com requisito só conta para quem cumpre. O <b>Jeitinho</b> fica preso a um item e libera tudo isso para ele, até o item ser descartado, vendido, trocado ou roubado.</p>
+  <h4>Itens</h4><p>1 na cabeça, 1 armadura, 1 nos pés, até 2 mãos, 1 montaria, 1 capanga, acessórios sem limite e só 1 item grande (Anão pode mais). Item com requisito só conta para quem cumpre. O <b>Jeitinho</b> fica preso a um item e libera tudo isso para ele, até o item ser descartado, vendido, trocado ou roubado.</p>
   <h4>Masmorras</h4><p>Quando uma carta de <b>Masmorra</b> aparece, a mesa inteira muda de lugar e a regra dela vale para <b>todo mundo</b>, até outra masmorra entrar. Se ela sair da porta, o turno segue como se não houvesse monstro. Da mão, você joga no seu turno, fora das lutas. Toque na placa com o nome do lugar para reler a regra.</p>
   <h4>Classes e raças</h4><p>${Object.values(R.CLASSES).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p><p>${Object.values(R.RACAS).map(k => `<b>${mini({ nome: k[0], e: k[1] })} ${k[0]}</b>: ${k[2]}`).join('<br>')}</p>
   <p>Super-Herói permite duas classes; Mestiço, duas raças (entram a qualquer hora fora da luta e ficam na mesa, mesmo que você ainda não tenha classe ou raça). Na <b>partida curta</b>, em qualquer modo, todo mundo já pode ter <b>2 raças e 2 classes</b>, e essas duas cartas ficam fora do baralho. Morrer tira a mão e os itens, mas você mantém nível, classe e raça.</p>
