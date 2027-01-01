@@ -168,7 +168,7 @@ function fim() {
     <li><b>Seu turno:</b> abra a porta. Monstro é luta; sem monstro, saqueie ou procure encrenca.</li>
     <li><b>Luta:</b> sua força precisa ser maior. Use poções, aceite ajuda ou fuja com 5 ou 6.</li>
     <li><b>Subir de nível:</b> matando monstro, com cartas de nível ou vendendo 1000 de ouro.</li>
-    <li><b>Ficou para trás?</b> Quem está em último ganha 2 tesouros por turno, e cada fuga dá +2 na luta seguinte.</li>
+    <li><b>Ficou para trás?</b> Quem está em último e longe do primeiro ganha 1 tesouro por turno, e cada fuga dá +2 na luta seguinte.</li>
     <li><b>Vestir, trocar e vender:</b> a qualquer hora, até no meio da luta, dá para vestir itens, trocar cartas com qualquer jogador e vender itens para subir de nível.</li>
     <li><b>Outros modos:</b> Duplas, Trio e Todos Juntos, na tela inicial.</li></ul>
     <div class="op"><button class="pri grande" onclick="telaInicio()">⚔️ Jogar de verdade</button><button onclick="fechar()">Continuar esta partida</button><button onclick="mostrarRegras()">📖 Regras completas</button></div></div>`);

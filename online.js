@@ -269,7 +269,9 @@ function abrirSala(cod) {
     if (primeiro && !JSON.parse(t).jog.some(p => p.uid === eu.uid)) { sairOnline(); return aviso('A mesa encheu e a partida começou sem você.'); }
     ON.jogo = true;
     if (t === ultimoTxt) return;
-    ultimoTxt = t; ON.andou = Date.now(); recebendo = true; E = JSON.parse(t);
+    const velho = E; ultimoTxt = t; ON.andou = Date.now(); recebendo = true; E = JSON.parse(t);
+    if (velho && velho.fim && !E.fim && !E.jog.some(p => p.uid === eu.uid)) { recebendo = false; sairOnline(); return aviso('A revanche começou sem você.'); }
+    Revanche.chegou(velho, E);
     if (primeiro || $('lobby')) fechar();
     desenhar(); recebendo = false;
     if (primeiro) drenarAcoes();
@@ -300,6 +302,7 @@ function acaoChegou(sn) {
   const j = E.jog.findIndex(p => p.uid === a.uid); if (j < 0) return;
   delete a.uid; a.j = j;
   const voltou = !!E.jog[j].ausente; if (voltou) voltouHumano(j);
+  if (a.t === 'revanche') { Revanche.aceitou(E.jog[j].uid); return; }
   if (a.t === 'visual') { E.jog[j].visual = typeof a.v === 'string' && (a.v === 'platina' || Apoio.AURAS[a.v]) ? a.v : ''; desenhar(); return; }
   // jogada estragada de um convidado não pode deixar a mesa pela metade
   const antes = JSON.stringify(E); let erro = 'só voltou';
@@ -450,10 +453,10 @@ function desenharSala() {
   <div class="op">${noCel && ON.host ? bIniciar : ''}<button onclick="telaMenu()">⚙️ Configurações</button><button onclick="sairOnline()">Sair da sala</button></div></div>`);
 }
 function copiarLink(t, b) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.innerHTML = ic('✔ Copiado!'); setTimeout(() => { if (b.isConnected) b.innerHTML = ic('📋 Copiar convite'); }, 1800); }, () => prompt('Copie o link:', t)); }
-function iniciarOnline() {
+function iniciarOnline(deNovo) {
   if (!ON || !ON.host || ON.jogo) return;
   const s = ON.sala, lug = naMesa();
-  const nb = [...NOMES_BOT].sort(() => Math.random() - .5), nBots = s.rapida ? 4 - lug.length : Math.min(s.bots || 0, 6 - lug.length);
+  const nb = [...new Set([...(deNovo || []), ...[...NOMES_BOT].sort(() => Math.random() - .5)])], nBots = s.rapida ? 4 - lug.length : Math.min(s.bots || 0, 6 - lug.length);
   const cfg = lug.map(([u, l]) => ({ nome: nomeSala(u), sexo: l.sexo, bot: false, uid: u })).concat(Array.from({ length: nBots }, (_, i) => ({ nome: nb[i % nb.length] + ' 🤖', bot: true })));
   // nome repetido ganha um número: o registro e as reações acham a pessoa pelo nome
   cfg.forEach((c, i) => { const n = c.nome; for (let k = 2; cfg.slice(0, i).some(q => q.nome === c.nome); k++) c.nome = n + ' ' + k; });
@@ -461,7 +464,7 @@ function iniciarOnline() {
   if (tamSala()) { if (cfg.length !== 6 && (cfg.length !== 4 || opc.modo === 'trio')) return; const ch = chavesSala(), at = timesSala(ch); cfg.forEach((c, i) => { c.time = at[ch[i]]; }); }
   E = s.rapida ? R.novoEstado(cfg, { curta: true, meta: 8 }) : opc.modo === 'coop' ? R.novoEstado(cfg, { modo: 'coop', dif: opc.dif, curta: opc.curta }) : opc.modo === 'duplas' ? R.novoEstado(cfg, { modo: 'duplas', curta: opc.curta, alvo: opc.curta ? 14 : 18 }) : opc.modo === 'trio' ? R.novoEstado(cfg, { modo: 'trio', curta: opc.curta, alvo: opc.curta ? 21 : 27 }) : R.novoEstado(cfg, opc.curta ? { curta: true, meta: 8 } : undefined);
   ON.jogo = true;
-  ON.ref.update({ ini: TS(), at: TS() }).catch(() => { });
+  ON.ref.update(deNovo ? { at: TS() } : { ini: TS(), at: TS() }).catch(() => { });
   if (s.pub) db.ref('masmorradaSalas/' + ON.cod).remove().catch(() => { });
   fechar(); desenhar();
 }

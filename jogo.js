@@ -189,11 +189,12 @@ const souHost = () => typeof ON === 'undefined' || !ON || ON.host;
 const horaJogo = () => typeof ON !== 'undefined' && ON ? agoraServ() : Date.now();
 
 // ===== Executar ações =====
-function executar(a) {
+function executar(a, solto) {
   a.j = meu(); if (a.j < 0 || !E) return;
   if (typeof semRede === 'function' && ON && ON.vivo === false) return aviso('Sem conexão: esperando a internet voltar…');
   fechar();
   const nao = Aula.on && Aula.veta(a); if (nao) return aviso(nao);
+  if (!solto && Dado.pegar(a)) return;
   if (souHost()) {
     if (E.jog[a.j].parado && typeof voltouHumano === 'function') voltouHumano(a.j);
     const r = R.aplicar(E, a, horaJogo());
@@ -1203,6 +1204,7 @@ function depoisDeTrocar(ev, m) {
     const x = E.combate.monstros[0].carta; ev.jogadas = ev.jogadas.filter(j => j.id !== x.id);
     if (ev.cenaLuta) ev.espera = cenaPorta(x, { porta: false, minha: E.combate.quem === m, alvo: () => arena.querySelector('.mon .quadro') });
   }
+  if (!E.combate) Provoca.calar(); else if (!ev.quieto && (ev.combateNovo || (ev.porta && ev.porta.c.tipo === 'monstro'))) Provoca.falar((ev.espera || 200) + 250);
   if (ev.espera) palcoAte = cenaAte = Math.max(palcoAte, Date.now() + ev.espera);
   ev.monsEntraram.forEach(id => { const el = arena.querySelector(`.mon[data-mid="${id}"]`); if (el) el.classList.add('surge'); });
   // cartas novas na minha mão
@@ -1561,9 +1563,9 @@ function girarCubo(cubo, v) {
 const dadoLonge = d => anim !== 'todas' && d.j !== meu() && !(E.combate && R.emCombate(E, meu()));
 function mostrarDado(d, linha) {
   const el = $('dado'), cubo = $('cubo'), tx = $('dtxt'), p = E.jog[d.j];
-  const longe = dadoLonge(d); el.classList.toggle('longe', longe); const lg = (longe ? ' longe' : '') + Apoio.dado(p);
+  const longe = dadoLonge(d), naMao = el.classList.contains('mao'); Dado.chegou(); el.classList.toggle('longe', longe); const lg = (longe ? ' longe' : '') + Apoio.dado(p);
   som('dado'); clearTimeout(mostrarDado.t); clearTimeout(mostrarDado.f);
-  el.className = ''; void el.offsetWidth;
+  if (!naMao) { el.className = ''; void el.offsetWidth; }
   el.className = 'on rolando' + lg; tx.textContent = `${p ? p.nome : ''} rola o dado…`;
   girarCubo(cubo, d.v);
   mostrarDado.f = setTimeout(() => {
@@ -2029,6 +2031,7 @@ function telaMenu() {
   <h4>Velocidade</h4><div class="cfgVel">${Object.entries(VEL).map(([k, v]) => `<button class="${k === va ? 'pri' : ''}" ${conv || Aula.on ? 'disabled' : ''} onclick="mudarVel('${k}');telaMenu()">${v[2]}</button>`).join('')}</div>
   <p class="sub">${Aula.on ? 'Na aula a velocidade é sempre a normal.' : conv ? 'Na sala online vale a velocidade do anfitrião.' : on ? 'Você é o anfitrião: vale para todos da sala.' : 'Tempo dos bots, das cenas e dos avisos.'}</p>
   ${animMenu()}
+  ${Dado.menu()}
   <h4>Som</h4>${barra('musica', '🎵 Música', Som.mudo || Som.musicaOff)}${barra('efeitos', '🎺 Efeitos', Som.mudo)}
   <div class="op"><button onclick="alternarMusica()">${Som.musicaOff ? 'Ligar música' : 'Desligar música'}</button><button onclick="alternarSom()">${Som.mudo ? 'Ligar todo o som' : 'Silenciar tudo'}</button>${Celular.botoes()}</div>
     ${E ? `<h4>Partida</h4><div class="op"><button onclick="alternarLog();fechar()">📜 ${log ? 'Esconder registro' : 'Mostrar registro'}</button><button onclick="mostrarRegras()">📖 Regras</button></div>` : ''}
@@ -2094,8 +2097,8 @@ function mostrarFim() {
   const on = typeof ON !== 'undefined' && ON;
   const sub = coop() ? `<p class="sub">${E.derrota ? `A turma ficou sem vidas${E.chefeAberto ? ` diante de ${esc(E.chefe.nome)}` : ' antes de achar o Chefão'}.` : `Sobraram ${E.vidas} de ${E.vidasMax} vidas.`} Dificuldade ${DIF_NOME[E.dif] || 'Normal'} · ${E.turnos} turnos · Fúria +${E.furia}.</p>`
     : dp ? `<p class="sub">${Array.from({ length: nTimes() }, (_, t) => `${nomeTime(t)}: ${R.somaTime(E, E.jog.findIndex(p => p.time === t))}`).join(' · ')} (meta ${E.alvo})</p>` : '';
-  abrir(`<h2 class="fimT">${E.derrota ? '☠️' : '🏆'} ${txtVenceu()}</h2>${Apoio.opiniao()}${sub}${Trofeus.html()}<div class="placares">${ord.map(([p, i], k) => `<div class="placar ${i === meu() ? 'eu' : ''} ${dp ? 'tm' + p.time : ''}"><span>${E.modo ? (dp ? '<i class="tmB"></i> ' : '') : (V_.includes(i) ? 1 : k + 1) + 'º '}${avatarHTML(p, 'p')} ${esc(p.nome)}</span><b>nível ${p.nivel}</b><small class="hist">${esc(historia(i))}</small></div>`).join('')}</div>
-  <div class="op"><button class="pri" onclick="${on ? 'sairOnline()' : 'telaInicio()'}">${on ? 'Sair da sala' : 'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
+  abrir(`<h2 class="fimT">${E.derrota ? '☠️' : '🏆'} ${txtVenceu()}</h2>${Apoio.opiniao()}${sub}${Trofeus.html()}${Revanche.html()}<div class="placares">${ord.map(([p, i], k) => `<div class="placar ${i === meu() ? 'eu' : ''} ${dp ? 'tm' + p.time : ''}"><span>${E.modo ? (dp ? '<i class="tmB"></i> ' : '') : (V_.includes(i) ? 1 : k + 1) + 'º '}${avatarHTML(p, 'p')} ${esc(p.nome)}</span><b>nível ${p.nivel}</b><small class="hist">${esc(historia(i))}</small></div>`).join('')}</div>
+  <div class="op"><button onclick="${on ? 'sairOnline()' : 'telaInicio()'}">${on ? 'Sair da sala' : 'Mudar a mesa'}</button><button onclick="fechar()">Ver mesa</button></div>`);
 }
 function mostrarRegras(voltar) {
   const mt = meta();

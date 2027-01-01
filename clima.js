@@ -45,10 +45,30 @@ function andar() { return Math.max(1, ...E.jog.map(p => p.nivel)); }
 function montarCena() {
   if ($('cenario')) return;
   const el = document.createElement('div'); el.id = 'cenario';
-  el.innerHTML = `<div class="sala"></div><div class="sala"></div><div class="nevoa"></div><div class="nevoa n2"></div><div class="po">${Array.from({ length: 16 }, () => `<i style="left:${Math.random() * 100 | 0}%;top:${20 + Math.random() * 75 | 0}%;animation-delay:-${(Math.random() * 14).toFixed(1)}s;animation-duration:${(9 + Math.random() * 9).toFixed(1)}s"></i>`).join('')}</div><div class="luzT"></div><div class="fundura"></div>`;
+  el.innerHTML = `<div class="sala"></div><div class="sala"></div><div class="nevoa"></div><div class="nevoa n2"></div><div class="po">${Array.from({ length: 16 }, () => `<i style="left:${Math.random() * 100 | 0}%;top:${20 + Math.random() * 75 | 0}%;animation-delay:-${(Math.random() * 14).toFixed(1)}s;animation-duration:${(9 + Math.random() * 9).toFixed(1)}s"></i>`).join('')}</div><div class="luzT"></div><div class="fundura"></div><div class="prof p1"></div><div class="prof p2">${[[29, 30], [68, 26], [60, 56], [34, 12]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:-${i * 3.1}s"></i>`).join('')}</div><div class="prof p3">${Array.from({ length: 12 }, (_, i) => `<i style="left:${4 + (i * 41) % 93}%;animation-delay:-${(i * 1.7 % 6).toFixed(1)}s;animation-duration:${5 + i % 4}s"></i>`).join('')}</div>`;
   $('meio').insertBefore(el, $('meio').firstChild);
   const p = document.createElement('div'); p.id = 'placaSala'; (Movel.on ? $('topo') : $('meio')).appendChild(p);
 }
+// quanto a mesa já avançou, de 0 a 1: quem está na frente puxa todo mundo para baixo
+function profundidade() {
+  const p = (a, b) => Math.max(0, Math.min(1, a / Math.max(1, b)));
+  if (E.modo === 'coop') return E.chefeAberto ? 1 : p(R.somaNiveis(E) - E.jog.length, E.chefeAlvo - E.jog.length);
+  if (E.modo === 'duplas') return p(Math.max(...E.jog.map((_, i) => R.somaTime(E, i))) - E.tam, E.alvo - 1 - E.tam);
+  return p(andar() - 1, meta() - 2);
+}
+const DESCEU = ['', 'A escada range. Aqui embaixo é úmido, frio, e alguma coisa pingou em você.', 'Mais um lance de escada. Tem olhos no escuro, e nenhum deles é de amigo.', 'Chegaram ao fundo. Está quente, cheira a enxofre, e a saída ficou lá em cima.'];
+let fundoAtual = -1;
+function afundar(f) {
+  const n = f >= .85 ? 3 : f >= .55 ? 2 : f >= .25 ? 1 : 0, c = $('cenario'), novo = ultimoFundo !== E.log[0]; if (n === fundoAtual && !novo) return;
+  // a descida espera a luta e as cenas acabarem; partida nova ou volta para a mesa não tem cena
+  const desce = !novo && n > fundoAtual; if (desce && (E.combate || Date.now() < palcoAte)) return;
+  fundoAtual = n; ultimoFundo = E.log[0]; [1, 2, 3].forEach(k => c.classList.toggle('f' + k, k === n));
+  if (!desce || E.fim || CALMO.matches) return;
+  c.classList.remove('desce'); $('placaSala').classList.remove('desceu'); void c.offsetWidth; c.classList.add('desce'); $('placaSala').classList.add('desceu');
+  setTimeout(() => { c.classList.remove('desce'); $('placaSala').classList.remove('desceu'); }, 2300);
+  som('fx:tremor'); vibrar([60, 40, 60]); comentar(DESCEU[n], 900);
+}
+let ultimoFundo = null;
 function atualizarSala() {
   montarCena(); document.body.classList.toggle('em-luta', !!E.combate);
   const t = tipoSala(), a = andar(), S = Arte.SALAS[t];
@@ -61,11 +81,11 @@ function atualizarSala() {
     $('cenario').style.setProperty('--luz', S.luz);
     if (typeof Som !== 'undefined' && Som.ambiente) Som.ambiente(t);
   }
-  const f = (a - 1) / Math.max(1, meta() - 1);
+  const f = profundidade(); afundar(f);
   document.querySelector('#cenario .fundura').style.opacity = (f * .55).toFixed(2);
   document.querySelector('#cenario .nevoa').style.opacity = (.25 + f * .5).toFixed(2);
   $('placaSala').classList.toggle('lugar', !!E.masm);
-  set($('placaSala'), E.masm ? `<button onclick="verMasm()" title="${esc(E.masm.txt)}"><b>${esc(E.masm.nome)}</b> <span>${Object.entries(E.masm.regra).map(([k, v]) => CURTO_MASM[k](v)).join(' · ')}</span></button>` : `<b>${S.nome}</b> · ${a}º andar`);
+  set($('placaSala'), E.masm ? `<button onclick="verMasm()" title="${esc(E.masm.txt)}"><b>${esc(E.masm.nome)}</b> <span>${Object.entries(E.masm.regra).map(([k, v]) => CURTO_MASM[k](v)).join(' · ')}</span></button>` : `<b>${S.nome}</b> · ${a}º subsolo`);
   // música conforme a situação
   const c = E.combate, chefe = c && c.monstros.some(x => Sabor.grau(x.carta) > 2);
   // monstro forte ganha tambores; chefe, tambores e coro
@@ -253,7 +273,7 @@ function clima(ev, m) {
   if (fum) cenaFumaca(fum.i, fum.mon, fum.nome, 150);
   if (ev.dano && ruimEm < 0) vibrar(120);
   if (ev.fim) { const V_ = vencedores(); V_.forEach(i => setTimeout(() => reagir(i, 'feliz'), 600)); if (V_.includes(m)) conquista('vitorias', 1); }
-  if (fala && (fala[2] > 2 || Math.random() < .6)) comentar(Sabor.narrar(fala[0], fala[1]), ruimEm >= 0 ? 500 : ev.porta ? temposCena(ev.porta.c, true).total : ev.combateNovo ? 2300 * ritmo() : 700);
+  if (fala && !(ev.combateNovo && !ev.quieto && !Aula.on) && (fala[2] > 2 || Math.random() < .6)) comentar(Sabor.narrar(fala[0], fala[1]), ruimEm >= 0 ? 500 : ev.porta ? temposCena(ev.porta.c, true).total : ev.combateNovo ? 2300 * ritmo() : 700);
   return { pego: ruimEm >= 0, fumaca: !!fum };
 }
 

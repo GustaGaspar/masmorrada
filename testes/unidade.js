@@ -1025,5 +1025,15 @@ for (const paga of ['item', 'masmorra']) {
   E.jog[1].fez = { traiu: 3 }; E.jog[1].sexo = 'f'; ok(T.premios(E)[1].t === 'Maior Traidora', 'prêmios: título no feminino');
 }
 
+// provocações: todo monstro tem a sua, a mesa inteira lê a mesma e nenhuma sobra com chave aberta
+{
+  const P = require('../provoca.js'), B = R.baralhos(), ms = [...B.portas.filter(k => k.tipo === 'monstro'), ...R.CHEFES.map(c => ({ nome: c[0], nivel: 20, chefe: true }))];
+  ok(ms.every(m => (P.PROPRIA[m.nome] || []).length), 'provocação: monstro sem fala');
+  ok(Object.keys(P.ITEM).every(n => B.tes.some(k => k.nome === n)), 'provocação: item que não existe');
+  let ruim = 0; const E = luta('Troll do Comentário'), p = E.jog[0]; p.racas = [{ ra: 'orc' }]; p.classes = [{ cl: 'bardo' }];
+  for (const sexo of ['m', 'f']) for (const k of B.tes.filter(k => k.tipo === 'item')) { p.sexo = sexo; p.equip = [k]; for (const m of ms) for (let n = 1; n < 10; n += 4) { p.nivel = n; const f = P.frase(E, 0, m); if (!f || /[{}|]|undefined/.test(f) || f !== P.frase(JSON.parse(JSON.stringify(E)), 0, m)) ruim++; } }
+  ok(!ruim, 'provocação: frase quebrada');
+}
+
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);
