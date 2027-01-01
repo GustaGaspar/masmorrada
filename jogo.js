@@ -2094,7 +2094,7 @@ function mostrarFim() {
   const on = typeof ON !== 'undefined' && ON;
   const sub = coop() ? `<p class="sub">${E.derrota ? `A turma ficou sem vidas${E.chefeAberto ? ` diante de ${esc(E.chefe.nome)}` : ' antes de achar o Chefão'}.` : `Sobraram ${E.vidas} de ${E.vidasMax} vidas.`} Dificuldade ${DIF_NOME[E.dif] || 'Normal'} · ${E.turnos} turnos · Fúria +${E.furia}.</p>`
     : dp ? `<p class="sub">${Array.from({ length: nTimes() }, (_, t) => `${nomeTime(t)}: ${R.somaTime(E, E.jog.findIndex(p => p.time === t))}`).join(' · ')} (meta ${E.alvo})</p>` : '';
-  abrir(`<h2 class="fimT">${E.derrota ? '☠️' : '🏆'} ${txtVenceu()}</h2>${Apoio.opiniao()}${sub}${ord.map(([p, i], k) => `<div class="placar ${i === meu() ? 'eu' : ''} ${dp ? 'tm' + p.time : ''}"><span>${E.modo ? (dp ? '<i class="tmB"></i> ' : '') : (V_.includes(i) ? 1 : k + 1) + 'º '}${avatarHTML(p, 'p')} ${esc(p.nome)}</span><b>nível ${p.nivel}</b><small class="hist">${esc(historia(i))}</small></div>`).join('')}${htmlFimExtra()}
+  abrir(`<h2 class="fimT">${E.derrota ? '☠️' : '🏆'} ${txtVenceu()}</h2>${Apoio.opiniao()}${sub}${Trofeus.html()}<div class="placares">${ord.map(([p, i], k) => `<div class="placar ${i === meu() ? 'eu' : ''} ${dp ? 'tm' + p.time : ''}"><span>${E.modo ? (dp ? '<i class="tmB"></i> ' : '') : (V_.includes(i) ? 1 : k + 1) + 'º '}${avatarHTML(p, 'p')} ${esc(p.nome)}</span><b>nível ${p.nivel}</b><small class="hist">${esc(historia(i))}</small></div>`).join('')}</div>
   <div class="op"><button class="pri" onclick="${on ? 'sairOnline()' : 'telaInicio()'}">${on ? 'Sair da sala' : 'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
 }
 function mostrarRegras(voltar) {

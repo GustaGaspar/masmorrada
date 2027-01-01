@@ -1015,5 +1015,15 @@ for (const paga of ['item', 'masmorra']) {
   ok(v.join() === 'd', 'bot perdendo veste o que ajuda, não piora a fuga e não fica trocando: ' + v);
 }
 
+// prêmios do fim: conta a luta vencida e dá um para cada um, sem repetir
+{
+  const T = require('../trofeus.js'), E = luta('Troll do Comentário'); E.jog[0].nivel = 9; E.jog[0].raiva = 6; E.combate = null;
+  R.aplicar(E, { t: 'porta', j: 0 }, 0); E.combate.her += 30; R.aplicar(E, { t: 'lutar', j: 0 }, 0);
+  for (let t = 1e3; E.combate && t < 6e4; t += 1e3) R.tique(E, t);
+  const f = E.jog[0].fez || {}; ok(f.venceu === 1 && f.sozinho === 1 && f.maior.nome === 'Troll do Comentário', 'prêmios: contou a vitória');
+  const P = T.premios(E); ok(P.length === 2 && P[0].t !== P[1].t && P.every((x, i) => x.i === i && x.t && x.d), 'prêmios: um para cada');
+  E.jog[1].fez = { traiu: 3 }; E.jog[1].sexo = 'f'; ok(T.premios(E)[1].t === 'Maior Traidora', 'prêmios: título no feminino');
+}
+
 console.log(falhas ? `${falhas} falha(s)` : 'unidade: tudo certo');
 process.exit(falhas ? 1 : 0);

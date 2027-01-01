@@ -195,11 +195,8 @@ function falaBot(i, s, espera = 1100) {
   const t = Sabor.falar(R.personalidade(p), s); if (t) setTimeout(() => { if (E && E.jog[i] && !lendo() && anim !== 'minimas') balao(i, '“' + t + '”', 2400); }, espera);
 }
 
-// ===== Contas da partida (para os prêmios) =====
-let conta = {}; // nome -> números
-const ZERO = () => ({ venceu: 0, ajudou: 0, traiu: 0, fugiu: 0, pego: 0, mal: 0, morreu: 0, vendeu: 0, recusou: 0, roubou: 0, maior: null });
-function zerarConta() { conta = {}; salaAtual = ''; }
-const c_ = i => conta[E.jog[i].nome + i] = conta[E.jog[i].nome + i] || ZERO();
+// ===== Narrador =====
+function zerarConta() { salaAtual = ''; }
 // lê as linhas novas do registro: conta, comenta e anima
 function clima(ev, m) {
   const quem = l => acharAtor([l]), nm = i => i === m ? E.jog[i].nome : E.jog[i].nome;
@@ -208,32 +205,31 @@ function clima(ev, m) {
   for (const l of ev.linhas) {
     const i = quem(l), N = i >= 0 ? nm(i) : ''; let x;
     if ((x = l.match(/abriu a porta: (.+) \(nível (\d+)\)!$/)) && i >= 0) diz(+x[2] >= 14 ? 'chefe' : 'portaMonstro', { p: N, m: x[1] }, +x[2] >= 14 ? 6 : 2);
-    else if (/caiu numa maldição/.test(l) && i >= 0) { c_(i).mal++; diz('maldicao', { p: N }, 4); setTimeout(() => reagir(i, 'dor'), 700); falaBot(i, 'apanhou', 2000); }
+    else if (/caiu numa maldição/.test(l) && i >= 0) { diz('maldicao', { p: N }, 4); setTimeout(() => reagir(i, 'dor'), 700); falaBot(i, 'apanhou', 2000); }
     else if ((x = l.match(/^⚔️ (.+) derrot(?:ou|aram) (.+)!$/))) {
       const nomes = x[1], L = E.jog.map((p, k) => k).filter(k => (' ' + nomes.replace(/,/g, ' ') + ' ').includes(' ' + E.jog[k].nome + ' '));
       const pr = L.find(k => nomes.startsWith(E.jog[k].nome)), q = pr == null ? L[0] : pr;
       const ms = x[2].split(' e ').map(acharMonstro).sort((a, b) => b.nivel - a.nivel)[0];
-      L.forEach(k => { const c = c_(k); if (k === q) { c.venceu++; if (!c.maior || ms.nivel > c.maior.nivel) c.maior = { nome: ms.nome, nivel: ms.nivel }; } else c.ajudou++; setTimeout(() => reagir(k, 'feliz'), 500); });
+      L.forEach(k => { setTimeout(() => reagir(k, 'feliz'), 500); });
       if (q != null) { diz(L.length > 1 ? 'ajudou' : 'vitoria', { p: nm(q), a: L.length > 1 ? nm(L.find(k => k !== q)) : '', m: x[2] }, 3); falaBot(q, 'venceu'); }
       if (L.includes(m)) { vibrar([30, 30, 60]); if (m === q) conquista('monstros', 1, ms.nivel); else conquista('ajudas', 1); }
     }
     else if ((x = l.match(/^🎲 .+ contra (.+): (não )?escapou[!.]$/) || l.match(/^😵 .+ não escapou de (.+)\.$/)) && i >= 0) {
-      if (x[2] || l.startsWith('😵')) { c_(i).pego++; ruimEm = i; mal = acharMonstro(x[1]); diz('pego', { p: N, m: x[1] }, 5); falaBot(i, 'apanhou', 600); }
-      else { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); esquivar(i); falaBot(i, 'fugiu', 1100); if (i === m) conquista('fugas', 1); }
+      if (x[2] || l.startsWith('😵')) { ruimEm = i; mal = acharMonstro(x[1]); diz('pego', { p: N, m: x[1] }, 5); falaBot(i, 'apanhou', 600); }
+      else { diz('escapou', { p: N, m: x[1] }, 4); esquivar(i); falaBot(i, 'fugiu', 1100); if (i === m) conquista('fugas', 1); }
     }
-    else if ((x = l.match(/^💨 .+ usou (.+) e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[2] }, 4); falaBot(i, 'fugiu', 2400); if (i === m) conquista('fugas', 1); fum = { i, mon: acharMonstro(x[2]), nome: x[1] }; }
-    else if ((x = l.match(/^🔮 .+ voou e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); esquivar(i); if (i === m) conquista('fugas', 1); }
-    else if ((x = l.match(/^🫡 .+ deixou .+ no lugar e escapou de (.+)!$/)) && i >= 0) { c_(i).fugiu++; diz('escapou', { p: N, m: x[1] }, 4); if (i === m) conquista('fugas', 1); }
-    else if (/💀 .+ morreu!/.test(l) && i >= 0) { c_(i).morreu++; diz('morte', { p: N }, 8); setTimeout(() => reagir(i, 'fantasma'), 300); }
-    else if ((x = l.match(/ A Masmorra jogou .+ em (.+)!$/))) { const alvo = E.jog.findIndex(p => p.nome === x[1]); if (alvo >= 0) { c_(alvo).mal++; setTimeout(() => reagir(alvo, 'dor'), 900); } }
+    else if ((x = l.match(/^💨 .+ usou (.+) e escapou de (.+)!$/)) && i >= 0) { diz('escapou', { p: N, m: x[2] }, 4); falaBot(i, 'fugiu', 2400); if (i === m) conquista('fugas', 1); fum = { i, mon: acharMonstro(x[2]), nome: x[1] }; }
+    else if ((x = l.match(/^🔮 .+ voou e escapou de (.+)!$/)) && i >= 0) { diz('escapou', { p: N, m: x[1] }, 4); esquivar(i); if (i === m) conquista('fugas', 1); }
+    else if ((x = l.match(/^🫡 .+ deixou .+ no lugar e escapou de (.+)!$/)) && i >= 0) { diz('escapou', { p: N, m: x[1] }, 4); if (i === m) conquista('fugas', 1); }
+    else if (/💀 .+ morreu!/.test(l) && i >= 0) { diz('morte', { p: N }, 8); setTimeout(() => reagir(i, 'fantasma'), 300); }
+    else if ((x = l.match(/ A Masmorra jogou .+ em (.+)!$/))) { const alvo = E.jog.findIndex(p => p.nome === x[1]); if (alvo >= 0) { setTimeout(() => reagir(alvo, 'dor'), 900); } }
     else if (/punhalada nas costas|soltou um monstro errante|a favor do monstro/.test(l) && i >= 0) trair(i);
     else if ((x = l.match(/ jogou (.+) em (.+)[!.]$/)) && i >= 0) {
       const alvo = E.jog.findIndex(p => p.nome === x[2]);
-      if (alvo >= 0) { if (alvo !== i) { c_(alvo).mal++; trair(i); setTimeout(() => reagir(alvo, 'dor'), 900); } }
+      if (alvo >= 0) { if (alvo !== i) { trair(i); setTimeout(() => reagir(alvo, 'dor'), 900); } }
       else if (E.combate && E.combate.quem !== i && !/Filhote|Baiano|Mineiro/.test(x[1])) trair(i);
     }
     else if (/não vai ajudar\.$/.test(l) && i >= 0) {
-      c_(i).recusou++;
       // o narrador comenta só a primeira recusa de cada luta
       const lt = E.combate && E.combate.inicio; if (lt != null && clima.recusa !== lt) { clima.recusa = lt; diz('recusa', { p: N }, 3); }
     }
@@ -244,11 +240,11 @@ function clima(ev, m) {
     else if ((x = l.match(/^🐲 (.+) soltou uma baforada/))) diz('baforada', { p: x[1] }, 3);
     else if ((x = l.match(/^🐂 (.+) viu vermelho/))) diz('vermelho', { p: x[1] }, 5);
     else if ((x = l.match(/^🐂 (.+) descartou .+ e deu meia-volta no labirinto: (.+) foi para o fundo/))) diz('labirinto', { p: x[1], m: x[2] }, 4);
-    else if (/^💰 .+ vendeu/.test(l) && i >= 0) { c_(i).vendeu++; diz('venda', { p: N }, 2); reagir(i, 'feliz'); }
+    else if (/^💰 .+ vendeu/.test(l) && i >= 0) { diz('venda', { p: N }, 2); reagir(i, 'feliz'); }
     else if (/saqueou a sala/.test(l) && i >= 0) { if (Math.random() < .4) diz('saque', { p: N }, 1); }
-    else if (/ e roubou .+ de /.test(l) && i >= 0) { c_(i).roubou++; diz('roubo', { p: N }, 5); }
+    else if (/ e roubou .+ de /.test(l) && i >= 0) { diz('roubo', { p: N }, 5); }
   }
-  function trair(i) { c_(i).traiu++; diz('traicao', { p: nm(i) }, 4); falaBot(i, 'traiu', 2000); if (i === m) conquista('traicoes', 1); }
+  function trair(i) { diz('traicao', { p: nm(i) }, 4); falaBot(i, 'traiu', 2000); if (i === m) conquista('traicoes', 1); }
   ev.niv.forEach(([i, d]) => { if (d > 0) setTimeout(() => reagir(i, 'feliz'), 200); else if (ruimEm < 0) reagir(i, 'dor'); if (d > 0 && !E.modo && E.jog[i].nivel === meta() - 1) diz('quase', { p: nm(i) }, 7); });
   // cena da derrota: durante a leitura ou com animações mínimas, só a minha
   const verRuim = j => j === m || (!ev.quieto && anim !== 'minimas'); if (ruimEm >= 0 && !verRuim(ruimEm)) ruimEm = -2; if (fum && !verRuim(fum.i)) fum = null;
@@ -261,22 +257,9 @@ function clima(ev, m) {
   return { pego: ruimEm >= 0, fumaca: !!fum };
 }
 
-// ===== Prêmios e história do fim =====
-function premios() {
-  const L = [
-    ['😈', 'Maior Traidor', 'traiu', n => `atrapalhou ${n} ${n > 1 ? 'vezes' : 'vez'}`], ['🤝', 'Melhor Amigo', 'ajudou', n => `ajudou em ${n} ${n > 1 ? 'lutas' : 'luta'}`],
-    ['🌧️', 'Mais Azarado', 'azar', n => `${n} ${n > 1 ? 'desgraças' : 'desgraça'}`], ['🏃', 'Pernas de Ouro', 'fugiu', n => `fugiu ${n} ${n > 1 ? 'vezes' : 'vez'}`],
-    ['⚔️', 'Caça-Monstros', 'venceu', n => `venceu ${n} ${n > 1 ? 'lutas' : 'luta'}`], ['💰', 'Rei da Feira', 'vendeu', n => `vendeu itens ${n} ${n > 1 ? 'vezes' : 'vez'}`], ['🙅', 'Ocupado Demais', 'recusou', n => `negou ajuda ${n} ${n > 1 ? 'vezes' : 'vez'}`],
-  ];
-  const tem = new Set(), out = [];
-  for (const [e, t, k, f] of L) {
-    const v = E.jog.map((p, i) => { const c = c_(i); return [i, k === 'azar' ? c.pego + c.mal + c.morreu : c[k]]; }).filter(x => x[1] > 0 && !tem.has(x[0])).sort((a, b) => b[1] - a[1])[0];
-    if (v) { tem.add(v[0]); out.push({ i: v[0], e, t, d: f(v[1]) }); }
-  }
-  return out;
-}
+// ===== História do fim =====
 function historia(i) {
-  const c = c_(i), P = [];
+  const c = E.jog[i].fez || {}, P = [];
   if (c.maior) P.push(`derrubou ${c.maior.nome} (nível ${c.maior.nivel})`);
   if (c.traiu) P.push(c.traiu > 1 ? `apunhalou os amigos ${c.traiu} vezes` : 'traiu um amigo');
   if (c.morreu) P.push(c.morreu > 1 ? `morreu ${c.morreu} vezes` : 'morreu e voltou');
@@ -286,10 +269,6 @@ function historia(i) {
   if (!P.length) return 'Passou pela masmorra sem ninguém notar.';
   const s = P.length > 1 ? P.slice(0, -1).join(', ') + ' e ' + P[P.length - 1] : P[0];
   return s[0].toUpperCase() + s.slice(1) + '.';
-}
-function htmlFimExtra() {
-  const pr = premios();
-  return pr.length ? `<div class="premios">${pr.map(x => `<div class="premio">${figHTML(E.jog[x.i], x.i)}<b>${x.e} ${x.t}</b><span>${esc(E.jog[x.i].nome)}</span><small>${x.d}</small></div>`).join('')}</div>` : '';
 }
 
 // ===== Conquistas e auras =====

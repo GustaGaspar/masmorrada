@@ -926,3 +926,7 @@ body.naFaixa #narrador,body:has(#chama.on) #faixa,body:has(#aviso.on) #faixa{opa
 .aulaB s{display:block;height:100%;border-radius:9px;background:#b5651d;transition:width .4s}
 .aulaFim ul{margin:6px auto 14px;padding-left:20px;max-width:620px;text-align:left;line-height:1.45}
 .aulaFim li{margin:6px 0}
+/* fim da partida: prêmios de todos e a foto para mandar */
+.premio{width:168px;font-size:15px;text-align:center;gap:3px}.premio .fig{height:150px}.premio b{font:400 18px/1.1 var(--tit)}.premio span{font-weight:700}.premio small{font-size:14px;line-height:1.2}.premio b,.premio small{text-wrap:balance}.premio span{max-width:100%;overflow-wrap:anywhere}@media (min-width:701px){.q4 .premio{width:148px;box-sizing:border-box}}
+.placares{margin-top:12px}.foto{min-height:200px;display:grid;place-items:center}.foto img{display:block;max-width:100%;max-height:66vh;margin:auto;border-radius:12px;animation:fotoVem .4s}@keyframes fotoVem{from{opacity:0}}
+@media (max-width:700px){.premio{width:calc(50% - 4px);box-sizing:border-box}.premio .fig{height:120px}}
